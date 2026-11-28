@@ -1,11 +1,28 @@
-# This workflow builds and publishes every MelloSilveiraTools NuGet package on push to main.
+# This workflow builds, tests, packs, and publishes every MelloSilveiraTools NuGet package.
+# It can be triggered manually on any chosen branch or called by centralized release workflows.
+# It does NOT create GitHub Releases.
 
-name: Build and publish .NET nuget packages
+name: Publish NuGet packages
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      skip_tests:
+        description: 'Skip unit and acceptance tests'
+        required: false
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      skip_tests:
+        description: 'Skip unit and acceptance tests'
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: 'VersionPrefix read from Directory.Build.props'
+        value: ${{ jobs.build.outputs.Version }}
 
 env:
   CONFIGURATION: Release
@@ -19,55 +36,64 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      Version: ${{ steps.tag.outputs.version }}
+      Version: ${{ steps.version.outputs.version }}
 
     steps:
     - uses: actions/checkout@v4
       with:
-        fetch-depth: 0 # fetch-depth is needed for GitVersion
+        fetch-depth: 0
 
-    # Read the latest tag and expose it as the release version.
-    - name: Get latest tag
-      id: tag
+    - name: Read VersionPrefix from Directory.Build.props
+      id: version
       run: |
-        latest_tag=$(git describe --abbrev=0 --tags)
-        echo "version=$latest_tag" >> $GITHUB_OUTPUT
-    - name: Display tag
-      run: echo "The tag value is ${{ steps.tag.outputs.version }}"
+        version=$(grep -oPm1 "(?<=<VersionPrefix>)[^<]+" Directory.Build.props | tr -d '\r' | xargs)
+        if [[ -z "$version" ]]; then
+          echo "::error::Could not extract <VersionPrefix> from Directory.Build.props."
+          exit 1
+        fi
+        echo "Detected VersionPrefix: $version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
 
-    # Restore + build the whole solution. Each csproj has GeneratePackageOnBuild=true, but we
-    # explicitly run dotnet pack on the solution to guarantee every contextual package and the
-    # meta-package are produced together with consistent metadata.
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
+
     - name: Restore solution
       run: dotnet restore MelloSilveiraTools.sln
+
     - name: Build solution
       run: dotnet build MelloSilveiraTools.sln --configuration ${{ env.CONFIGURATION }} --no-restore
+
     - name: Run unit tests with coverage
+      if: ${{ !inputs.skip_tests }}
       run: dotnet test test/UnitTests/UnitTests.csproj --configuration ${{ env.CONFIGURATION }} --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory build/test-results/unit --logger "trx;LogFileName=unit-tests.trx"
+
     - name: Run acceptance tests with coverage
+      if: ${{ !inputs.skip_tests }}
       run: dotnet test test/AcceptanceTests/AcceptanceTests.csproj --configuration ${{ env.CONFIGURATION }} --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory build/test-results/acceptance --logger "trx;LogFileName=acceptance-tests.trx"
+
     - name: Upload test and coverage results
-      if: always()
+      if: ${{ always() && !inputs.skip_tests }}
       uses: actions/upload-artifact@v4
       with:
-        name: test-results-main
+        name: test-results-nuget-${{ github.run_id }}
         path: build/test-results/
         if-no-files-found: ignore
+
     - name: Pack every NuGet package
       run: dotnet pack MelloSilveiraTools.sln --configuration ${{ env.CONFIGURATION }} --no-build --output ${{ env.UPLOAD_PATH }}
+
     - name: List produced packages
       run: ls -la ${{ env.UPLOAD_PATH }}
+
     - name: Upload NuGet packages artifact
       uses: actions/upload-artifact@v4
       with:
         name: ${{ env.ARTIFACT_NAME }}
         path: ${{ env.UPLOAD_PATH }}
 
-  release:
+  publish:
     environment: production_pakages
     runs-on: ubuntu-latest
     needs: build
@@ -81,22 +107,15 @@ jobs:
       with:
         name: ${{ env.ARTIFACT_NAME }}
         path: ${{ env.TARGET_PATH }}
+
     - name: List downloaded packages
       run: ls -la ${{ env.TARGET_PATH }}
-    # Get a short-lived NuGet API key
+
     - name: NuGet login (OIDC → temp API key)
       uses: NuGet/login@v1
       id: login
       with:
         user: ${{ env.NUGET_USER }}
-    - name: Publish all packages to nuget.org
-      run: dotnet nuget push "${{ env.TARGET_PATH }}/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
 
-    - name: Create Release
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ needs.build.outputs.Version }}
-        name: Release ${{ needs.build.outputs.Version }}
-        generate_release_notes: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Publish all packages to nuget.org
+      run: dotnet nuget push "${{ env.TARGET_PATH }}/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

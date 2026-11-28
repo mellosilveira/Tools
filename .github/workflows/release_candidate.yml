@@ -1,0 +1,181 @@
+# Centralized release candidate (RC) workflow.
+# Triggered only by:
+#   - push on a branch with an open PR (pull_request)
+#   - push on develop
+#   - manual dispatch (workflow_dispatch)
+# Validates that VersionPrefix is a new RC version, publishes NuGet RC packages and Launcher
+# executables via reusable workflows, and creates a single GitHub Pre-Release.
+
+name: Release Candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+  pull_request:
+    paths:
+      - '**/Directory.Build.props'
+      - '**/Directory.Build.targets'
+      - 'coverlet.runsettings'
+      - '**/*.cs'
+      - '**/*.razor'
+      - '**/*.js'
+      - '**/*.csproj'
+      - '**/*.sln'
+      - '.github/workflows/**'
+
+concurrency:
+  group: release-rc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Validate RC Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release_tag: ${{ steps.check.outputs.release_tag }}
+      should_publish: ${{ steps.check.outputs.should_publish }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if VersionPrefix is a new RC
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(grep -oPm1 "(?<=<VersionPrefix>)[^<]+" Directory.Build.props | tr -d '\r' | xargs)
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not extract <VersionPrefix> from Directory.Build.props."
+            exit 1
+          fi
+
+          release_tag="v${version#v}"
+          echo "Detected current version: $version (tag=$release_tag)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+
+          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+            echo "Fork PR detected. Skipping RC publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$version" != *rc* ]]; then
+            echo "Version '$version' does not contain 'rc'. Skipping RC publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          base_ref="${{ github.base_ref }}"
+          base_version=""
+          if [[ -n "$base_ref" ]] && git cat-file -e "origin/${base_ref}:Directory.Build.props" 2>/dev/null; then
+            base_version=$(git show "origin/${base_ref}:Directory.Build.props" | grep -oPm1 "(?<=<VersionPrefix>)[^<]+" | tr -d '\r' | xargs || true)
+          fi
+          echo "Detected base branch ($base_ref) version: ${base_version:-none}"
+
+          if [[ -n "$base_version" && "$base_version" == *rc* ]]; then
+            if [[ "$version" == "$base_version" ]]; then
+              echo "RC version '$version' was not incremented relative to base branch ('$base_version'). Skipping RC publish."
+              echo "should_publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            highest_version=$(printf '%s\n%s\n' "$base_version" "$version" | sort -V | tail -n1)
+            if [[ "$highest_version" != "$version" ]]; then
+              echo "RC version '$version' is lower than base branch version '$base_version'. Skipping RC publish."
+              echo "should_publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            echo "GitHub Release '$release_tag' already exists. Skipping RC publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          version_lower=$(echo "$version" | tr '[:upper:]' '[:lower:]')
+          nuget_versions=$(curl -s "https://api.nuget.org/v3-flatcontainer/mellosilveiratools/index.json" || true)
+          if echo "$nuget_versions" | grep -qi "\"${version_lower}\""; then
+            echo "RC version '$version' is already published on NuGet.org. Skipping RC publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "New RC version '$version' ($release_tag) approved for publish."
+          echo "should_publish=true" >> "$GITHUB_OUTPUT"
+
+  verify-without-publish:
+    name: Build & Test (No RC Publish)
+    needs: gate
+    if: needs.gate.outputs.should_publish != 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+
+      - name: Restore solution
+        run: dotnet restore MelloSilveiraTools.sln
+
+      - name: Build solution
+        run: dotnet build MelloSilveiraTools.sln --configuration Release --no-restore
+
+      - name: Run unit tests with coverage
+        run: dotnet test test/UnitTests/UnitTests.csproj --configuration Release --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory build/test-results/unit --logger "trx;LogFileName=unit-tests.trx"
+
+      - name: Run acceptance tests with coverage
+        run: dotnet test test/AcceptanceTests/AcceptanceTests.csproj --configuration Release --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory build/test-results/acceptance --logger "trx;LogFileName=acceptance-tests.trx"
+
+  publish-nuget:
+    name: Publish RC NuGet Packages
+    needs: gate
+    if: needs.gate.outputs.should_publish == 'true'
+    uses: ./.github/workflows/publish_nuget_package.yml
+    secrets: inherit
+
+  publish-launcher:
+    name: Publish RC Launcher Executables
+    needs: gate
+    if: needs.gate.outputs.should_publish == 'true'
+    uses: ./.github/workflows/publish_launcher_executables.yml
+    secrets: inherit
+
+  create-release:
+    name: Create GitHub Pre-Release
+    needs: [gate, publish-nuget, publish-launcher]
+    if: needs.gate.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Launcher release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.publish-launcher.outputs.bundle_artifact_name }}
+          path: build/launcher-release
+
+      - name: Create GitHub Pre-Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.gate.outputs.release_tag }}
+          target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          name: Release ${{ needs.gate.outputs.release_tag }}
+          prerelease: true
+          files: build/launcher-release/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
