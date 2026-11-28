@@ -1,32 +1,24 @@
 # This workflow builds self-contained single-file executables of MelloSilveiraTools.Launcher
 # for Windows (x64, arm64), macOS (x64, arm64), and Linux (x64, arm64), versioned from
-# Directory.Build.props, ensuring at most one published executable bundle per version
-# (both final releases and release candidates) and attaching them to GitHub Releases.
+# Directory.Build.props, and packages them with SHA-256 checksums as a workflow artifact.
+# It can be triggered manually on any chosen branch or called by centralized release workflows.
+# It does NOT create GitHub Releases.
 
-name: Build and publish Launcher executables
+name: Publish Launcher executables
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
-  push:
-    branches: [main]
-    tags:
-      - 'v*'
-    paths:
-      - 'Directory.Build.props'
-      - 'src/MelloSilveiraTools.Launcher/**'
-      - 'src/MelloSilveiraTools.Database.Migrator/**'
-      - '.github/workflows/publish_launcher_executables.yml'
-  pull_request:
-    paths:
-      - 'Directory.Build.props'
-      - 'src/MelloSilveiraTools.Launcher/**'
-      - 'src/MelloSilveiraTools.Database.Migrator/**'
-      - '.github/workflows/publish_launcher_executables.yml'
+  workflow_call:
+    outputs:
+      version:
+        description: 'VersionPrefix read from Directory.Build.props'
+        value: ${{ jobs.resolve-version.outputs.version }}
+      bundle_artifact_name:
+        description: 'Artifact name containing all platform archives and SHA256SUMS.txt'
+        value: ${{ jobs.bundle-launcher.outputs.bundle_artifact_name }}
 
 concurrency:
-  group: launcher-${{ github.repository }}
+  group: launcher-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
@@ -36,71 +28,25 @@ env:
 
 jobs:
   resolve-version:
-    name: Resolve Version & Publication Gate
+    name: Resolve Version
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      release_tag: ${{ steps.version.outputs.release_tag }}
-      is_rc: ${{ steps.version.outputs.is_rc }}
-      should_publish: ${{ steps.version.outputs.should_publish }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Read VersionPrefix and enforce single publish per version
+      - name: Read VersionPrefix from Directory.Build.props
         id: version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(grep -oPm1 "(?<=<VersionPrefix>)[^<]+" Directory.Build.props | tr -d '\r' | xargs)
           if [[ -z "$version" ]]; then
             echo "::error::Could not extract <VersionPrefix> from Directory.Build.props."
             exit 1
           fi
-
-          release_tag="v${version#v}"
-          is_rc="false"
-          if [[ "$version" == *-* || "$version" == *rc* ]]; then
-            is_rc="true"
-          fi
-
-          echo "Detected VersionPrefix: $version (tag=$release_tag, is_rc=$is_rc)"
+          echo "Detected VersionPrefix: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
-          echo "is_rc=$is_rc" >> "$GITHUB_OUTPUT"
-
-          # Determine if this trigger is eligible to publish to GitHub Releases:
-          # - Final versions publish only on non-PR refs (main push, tag v*, published release, manual dispatch).
-          # - RC versions publish on PRs (same-repo), develop/main push, tag v*, published release, or manual dispatch.
-          eligible="false"
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            if [[ "$is_rc" == "true" && "${{ github.event.pull_request.head.repo.full_name }}" == "${{ github.repository }}" ]]; then
-              eligible="true"
-            fi
-          else
-            eligible="true"
-          fi
-
-          if [[ "$eligible" != "true" ]]; then
-            echo "Trigger '${{ github.event_name }}' is verification-only for version '$version' (final release requires merge/tag/dispatch). Skipping GitHub Release publish."
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Guarantee at most one executable bundle per version: skip if GitHub Release for this tag
-          # already contains MelloSilveiraTools.Launcher-${version}-* assets.
-          existing_assets=$(gh release view "$release_tag" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          if echo "$existing_assets" | grep -qF "MelloSilveiraTools.Launcher-${version}-"; then
-            echo "Executables for version '$version' ($release_tag) are already published on GitHub Releases. Skipping duplicate publish."
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "No existing Launcher executables found for '$version' ($release_tag). Publication approved."
-          echo "should_publish=true" >> "$GITHUB_OUTPUT"
 
   publish-launcher:
     name: Publish Launcher (${{ matrix.rid }})
@@ -194,18 +140,14 @@ jobs:
           name: launcher-${{ needs.resolve-version.outputs.version }}-${{ matrix.rid }}
           path: build/launcher-dist/MelloSilveiraTools.Launcher-${{ needs.resolve-version.outputs.version }}-${{ matrix.rid }}.${{ matrix.archive_ext }}
 
-  release-launcher:
-    name: Bundle Checksums & Publish to GitHub Releases
+  bundle-launcher:
+    name: Bundle Checksums & Upload Artifact
     needs: [resolve-version, publish-launcher]
     runs-on: ubuntu-latest
-    if: needs.resolve-version.outputs.should_publish == 'true'
-    permissions:
-      contents: write
+    outputs:
+      bundle_artifact_name: launcher-${{ needs.resolve-version.outputs.version }}-all-platforms
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Download all Launcher archives
         uses: actions/download-artifact@v4
         with:
@@ -225,30 +167,3 @@ jobs:
         with:
           name: launcher-${{ needs.resolve-version.outputs.version }}-all-platforms
           path: build/launcher-release/
-
-      - name: Guard against concurrent duplicate release assets
-        id: guard
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          version="${{ needs.resolve-version.outputs.version }}"
-          release_tag="${{ needs.resolve-version.outputs.release_tag }}"
-          existing_assets=$(gh release view "$release_tag" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          if echo "$existing_assets" | grep -qF "MelloSilveiraTools.Launcher-${version}-"; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Publish executables to GitHub Release (RC or Final)
-        if: steps.guard.outputs.skip != 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.resolve-version.outputs.release_tag }}
-          target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
-          name: Release ${{ needs.resolve-version.outputs.release_tag }}
-          prerelease: ${{ needs.resolve-version.outputs.is_rc == 'true' }}
-          files: build/launcher-release/*
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

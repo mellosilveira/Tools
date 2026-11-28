@@ -1,0 +1,101 @@
+# Centralized release workflow triggered only on merges/pushes to main.
+# Validates that VersionPrefix is a new final (non-RC) version, publishes NuGet packages
+# and Launcher executables via reusable workflows, and creates a single GitHub Release.
+
+name: Release (main)
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-main-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Validate Final Release Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release_tag: ${{ steps.check.outputs.release_tag }}
+      should_publish: ${{ steps.check.outputs.should_publish }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check VersionPrefix and existing GitHub Release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(grep -oPm1 "(?<=<VersionPrefix>)[^<]+" Directory.Build.props | tr -d '\r' | xargs)
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not extract <VersionPrefix> from Directory.Build.props."
+            exit 1
+          fi
+
+          release_tag="v${version#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+
+          if [[ "$version" == *rc* || "$version" == *-* ]]; then
+            echo "Version '$version' is a pre-release/RC. Skipping final release on main."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            echo "GitHub Release '$release_tag' already exists. Skipping duplicate release."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "New final version '$version' ($release_tag) approved for release."
+          echo "should_publish=true" >> "$GITHUB_OUTPUT"
+
+  publish-nuget:
+    name: Publish NuGet Packages
+    needs: gate
+    if: needs.gate.outputs.should_publish == 'true'
+    uses: ./.github/workflows/publish_nuget_package.yml
+    secrets: inherit
+
+  publish-launcher:
+    name: Publish Launcher Executables
+    needs: gate
+    if: needs.gate.outputs.should_publish == 'true'
+    uses: ./.github/workflows/publish_launcher_executables.yml
+    secrets: inherit
+
+  create-release:
+    name: Create GitHub Release
+    needs: [gate, publish-nuget, publish-launcher]
+    if: needs.gate.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Launcher release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.publish-launcher.outputs.bundle_artifact_name }}
+          path: build/launcher-release
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.gate.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: Release ${{ needs.gate.outputs.release_tag }}
+          prerelease: false
+          files: build/launcher-release/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
