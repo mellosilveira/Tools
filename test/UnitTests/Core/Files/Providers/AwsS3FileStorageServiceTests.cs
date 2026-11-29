@@ -240,8 +240,8 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
 
         // Assert
         Assert.Equal(StorageProvider.AwsS3, meta.StorageProvider);
+        Assert.Equal(StorageEntryType.File, meta.StorageEntryType);
         Assert.Equal("dir/file.csv", meta.Location);
-        Assert.Equal("dir", meta.Directory);
         Assert.Equal("file.csv", meta.FileName);
         Assert.Equal(512L, meta.SizeBytes);
 
@@ -305,7 +305,7 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
 
         // Act
         List<StorageEntryMetadata> results = [];
-        await foreach (StorageEntryMetadata item in _service.ListFilesAsync("id", "ctx"))
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File))
             results.Add(item);
 
         // Assert
@@ -348,7 +348,7 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies ListFilesAsync and ListEntriesAsync propagate errors from the S3 client.
+    /// Verifies ListEntriesAsync propagates errors from the S3 client across file and hierarchy modes.
     /// </summary>
     [Fact]
     public async Task ListMethods_WhenClientThrows_PropagatesException()
@@ -361,7 +361,7 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
         // Act & Assert
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
-            await foreach (StorageEntryMetadata _ in _service.ListFilesAsync("id", "ctx")) { }
+            await foreach (StorageEntryMetadata _ in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File)) { }
         });
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -395,8 +395,8 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
         public string ProbeBuildPrefix(string identifier, string context)
             => BuildDirectoryPrefix(identifier, context);
 
-        public static (string Directory, string? FileName) ProbeExtractCloudPath(string key)
-            => ExtractCloudPath(key);
+        public static string? ProbeExtractFileName(string key)
+            => ExtractFileName(key);
     }
 
     /// <summary>
@@ -446,15 +446,15 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
         Assert.False(await _service.DeleteAsync("bad400.txt"));
         Assert.False(await _service.DeleteAsync("del-nsk.txt"));
 
-        // ListFilesAsync & ListEntriesAsync: null LastModified/Size fallbacks
+        // ListEntriesAsync: null LastModified/Size fallbacks in both file and hierarchy modes
         _s3Mock.Setup(c => c.ListObjectsV2Async(It.Is<ListObjectsV2Request>(r => r.Delimiter == null), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ListObjectsV2Response
             {
                 IsTruncated = false,
-                S3Objects = [new S3Object { Key = "prefix/id/nulls.csv", LastModified = null, Size = null }]
+                S3Objects = [new S3Object { Key = "prefix/id/ctx/nulls.csv", LastModified = null, Size = null }]
             });
         List<StorageEntryMetadata> listed = [];
-        await foreach (StorageEntryMetadata m in _service.ListFilesAsync("id", string.Empty))
+        await foreach (StorageEntryMetadata m in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File))
             listed.Add(m);
         Assert.Single(listed);
         Assert.Equal(0L, listed[0].SizeBytes);
@@ -473,7 +473,7 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
         Assert.Single(listedEntries);
         Assert.Equal(0L, listedEntries[0].SizeBytes);
 
-        // CloudFileStorageServiceBase helpers: empty/context/basePrefix & ExtractCloudPath edge cases
+        // CloudFileStorageServiceBase helpers: empty/basePrefix & ExtractFileName edge cases
         CloudPathProbeService probeWithRoot = new(
             NullLogger<AwsS3FileStorageService>.Instance,
             _defaultStorage,
@@ -489,12 +489,13 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
             _settings with { BasePrefix = string.Empty },
             _pipeline);
 
-        Assert.Equal("id1/", probeEmptyPrefix.ProbeBuildPrefix("id1", string.Empty));
+        Assert.Throws<ArgumentException>(() => probeEmptyPrefix.ProbeBuildPrefix("id1", string.Empty));
+        Assert.Equal("id1/ctx1/", probeEmptyPrefix.ProbeBuildPrefix("id1", "ctx1"));
         Assert.Equal("root/id1/ctx1/", probeWithRoot.ProbeBuildPrefix("id1", "ctx1"));
-        Assert.Equal((string.Empty, null), CloudPathProbeService.ProbeExtractCloudPath(string.Empty));
-        Assert.Equal((string.Empty, null), CloudPathProbeService.ProbeExtractCloudPath("dir/"));
-        Assert.Equal(("parent", null), CloudPathProbeService.ProbeExtractCloudPath("parent/child/"));
-        Assert.Equal((string.Empty, "plain.txt"), CloudPathProbeService.ProbeExtractCloudPath("plain.txt"));
+        Assert.Null(CloudPathProbeService.ProbeExtractFileName(string.Empty));
+        Assert.Null(CloudPathProbeService.ProbeExtractFileName("dir/"));
+        Assert.Null(CloudPathProbeService.ProbeExtractFileName("parent/child/"));
+        Assert.Equal("plain.txt", CloudPathProbeService.ProbeExtractFileName("plain.txt"));
     }
 
     /// <summary>
@@ -507,8 +508,7 @@ public sealed class AwsS3FileStorageServiceTests : IDisposable
         string withContext = _service.ResolveLocation("run-1", "exports", "data.csv");
         Assert.Equal(("run-1", "exports", "data.csv"), _service.ParseLocation(withContext));
 
-        string withoutContext = _service.ResolveLocation("run-1", string.Empty, "data.csv");
-        Assert.Throws<FormatException>(() => _service.ParseLocation(withoutContext));
+        Assert.Throws<ArgumentException>(() => _service.ResolveLocation("run-1", string.Empty, "data.csv"));
 
         string nestedKey = _service.ResolveLocation("exp-2", "raw/nested", "stress.csv");
         Assert.Throws<FormatException>(() => _service.ParseLocation(nestedKey));

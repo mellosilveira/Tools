@@ -8,7 +8,7 @@ namespace MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 /// Halves the search range iteratively to guarantee convergence towards the exact target condition.
 /// </summary>
 /// <param name="logger">Optional logger for telemetry and failure reporting.</param>
-public class BisectionMethod(ILogger<BisectionMethod>? logger = null) : RootFinding(logger)
+public class BisectionMethod(ILogger<BisectionMethod> logger) : RootFinding(logger)
 {
     /// <inheritdoc/>
     public override (double Root, double Error) FindRoot(RootFindingInput input, Func<double, double> function)

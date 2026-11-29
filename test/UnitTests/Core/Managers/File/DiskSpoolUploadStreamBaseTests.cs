@@ -56,7 +56,7 @@ public sealed class DiskSpoolUploadStreamBaseTests
 
         defaultStorageMock
             .Setup(s => s.GetMetadataAsync(tempLocation, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, tempLocation, "storage/temp/upload_01", "file.bin", 1024L, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, tempLocation, "temp", "upload_01", 1024L, DateTimeOffset.UtcNow, "file.bin"));
 
         defaultStorageMock
             .Setup(s => s.OpenReadAsync(tempLocation, It.IsAny<CancellationToken>()))
@@ -108,7 +108,7 @@ public sealed class DiskSpoolUploadStreamBaseTests
 
         defaultStorageMock
             .Setup(s => s.GetMetadataAsync(tempLocation, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, tempLocation, "storage/temp/upload_03", "file.bin", 512L, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, tempLocation, "temp", "upload_03", 512L, DateTimeOffset.UtcNow, "file.bin"));
 
         defaultStorageMock
             .Setup(s => s.OpenReadAsync(tempLocation, It.IsAny<CancellationToken>()))

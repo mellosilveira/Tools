@@ -3,6 +3,7 @@ using MelloSilveiraTools.Core.Files.Providers;
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Core.Providers.Dynamics;
+using MelloSilveiraTools.Core.Security;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Filters;
 using MelloSilveiraTools.Database.Repositories;
@@ -163,7 +164,7 @@ public sealed class StorageEntryMetadataControllerTests
     {
         const string location = "storage/exp-1/ExperimentalData/strain.csv";
         DateTimeOffset now = TimeProvider.System.GetUtcNow();
-        StorageEntryMetadata storedMetadata = new(StorageProvider.Local, location, "storage/exp-1/ExperimentalData", "strain.csv", 8, now);
+        StorageEntryMetadata storedMetadata = new(StorageProvider.Local, StorageEntryType.File, location, "exp-1", "ExperimentalData", 8, now, "strain.csv");
 
         _fileStorageServiceMock.SetupGet(s => s.Provider).Returns(StorageProvider.Local);
         _fileStorageServiceMock
@@ -183,7 +184,8 @@ public sealed class StorageEntryMetadataControllerTests
             NullLogger<AddStorageEntryCommand>.Instance,
             new AddStorageEntryValidator(),
             _repositoryMock.Object,
-            serviceLocator);
+            serviceLocator,
+            new StorageEntryResultMapper());
 
         byte[] content = Encoding.UTF8.GetBytes("t,e\n0,0\n");
         IFormFile formFile = new FormFile(new MemoryStream(content), 0, content.Length, "file", "strain.csv")
@@ -207,6 +209,70 @@ public sealed class StorageEntryMetadataControllerTests
         Assert.True(payload.Success);
         Assert.Equal(77L, payload.Data!.EntityId);
         Assert.Equal(location, payload.Data.Metadata.Location);
+        Assert.Equal("exp-1", payload.Data.Metadata.Identifier);
+        Assert.Equal("ExperimentalData", payload.Data.Metadata.Context);
+        Assert.Equal("exp-1", payload.Data.ExternalIdentifier);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithoutExternalIdentifier_GeneratesGuidAndBackfillsPartitionMetadata()
+    {
+        const string location = "custom-mock-location.csv";
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+        StorageEntryMetadata storedMetadata = new(StorageProvider.Local, StorageEntryType.File, location, string.Empty, string.Empty, 8, now, "strain.csv");
+
+        _fileStorageServiceMock.SetupGet(s => s.Provider).Returns(StorageProvider.Local);
+        _fileStorageServiceMock
+            .Setup(s => s.CreateWriteAsync("exp-99", "ExperimentalData", "strain.csv", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new MemoryStream(), location));
+        _fileStorageServiceMock
+            .Setup(s => s.GetMetadataAsync(location, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(storedMetadata);
+
+        StorageEntryMetadataEntity? capturedEntity = null;
+        _repositoryMock
+            .Setup(r => r.TryInsertAsync(It.IsAny<StorageEntryMetadataEntity>(), It.IsAny<CancellationToken>()))
+            .Callback<StorageEntryMetadataEntity, CancellationToken>((e, _) => capturedEntity = e)
+            .ReturnsAsync(Result.CreateSuccessCreated(88L));
+
+        ServiceLocator serviceLocator = CreateServiceLocator(services =>
+            services.AddSingleton(_fileStorageServiceMock.Object));
+        AddStorageEntryCommand command = new(
+            NullLogger<AddStorageEntryCommand>.Instance,
+            new AddStorageEntryValidator(),
+            _repositoryMock.Object,
+            serviceLocator,
+            new StorageEntryResultMapper());
+
+        byte[] content = Encoding.UTF8.GetBytes("t,e\n0,0\n");
+        IFormFile formFile = new FormFile(new MemoryStream(content), 0, content.Length, "file", "strain.csv")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "text/csv"
+        };
+
+        IActionResult result = await _controller.CreateAsync(command, new AddStorageEntryRequest
+        {
+            File = formFile,
+            Identifier = "exp-99",
+            Context = "ExperimentalData",
+            ExternalIdentifier = null,
+            StorageProvider = null
+        });
+
+        JsonResult jsonResult = Assert.IsType<JsonResult>(result);
+        Assert.Equal(StatusCodes.Status200OK, jsonResult.StatusCode);
+        Result<StorageEntryResultData> payload = Assert.IsType<Result<StorageEntryResultData>>(jsonResult.Value);
+        Assert.True(payload.Success);
+        Assert.NotNull(payload.Data);
+        Assert.False(string.IsNullOrWhiteSpace(payload.Data.ExternalIdentifier));
+        Assert.True(Guid.TryParseExact(payload.Data.ExternalIdentifier, "N", out _));
+        Assert.Equal("exp-99", payload.Data.Metadata.Identifier);
+        Assert.Equal("ExperimentalData", payload.Data.Metadata.Context);
+        Assert.NotNull(capturedEntity);
+        Assert.Equal("exp-99", capturedEntity.Identifier);
+        Assert.Equal("ExperimentalData", capturedEntity.Context);
+        Assert.Equal(payload.Data.ExternalIdentifier, capturedEntity.ExternalIdentifier);
     }
 
     [Fact]
@@ -216,19 +282,23 @@ public sealed class StorageEntryMetadataControllerTests
         {
             Id = 10L,
             ExternalIdentifier = "exp-1",
-            FileName = "strain.csv",
+            StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "storage/exp-1/ExperimentalData/strain.csv",
-            Directory = "storage/exp-1/ExperimentalData",
-            ContentType = "text/csv",
-            StorageProvider = StorageProvider.Local
+            Identifier = "exp-1",
+            Context = "ExperimentalData",
+            FileName = "strain.csv",
+            ContentType = "text/csv"
         };
         StorageEntryMetadata updatedMetadata = new(
             StorageProvider.Local,
+            StorageEntryType.File,
             existing.Location,
-            existing.Directory,
-            existing.FileName,
+            "exp-1",
+            "ExperimentalData",
             10,
-            TimeProvider.System.GetUtcNow());
+            TimeProvider.System.GetUtcNow(),
+            existing.FileName);
 
         _repositoryMock
             .Setup(r => r.GetAsync<StorageEntryMetadataEntity>(10L, It.IsAny<CancellationToken>()))
@@ -245,11 +315,16 @@ public sealed class StorageEntryMetadataControllerTests
 
         ServiceLocator serviceLocator = CreateServiceLocator(services =>
             services.AddKeyedSingleton<IFileStorageService>(StorageProvider.Local, _fileStorageServiceMock.Object));
+        CurrentUserProvider currentUser = new();
+        using IDisposable adminScope = currentUser.BeginScope(1L, isSuperuser: true);
+
         UpdateStorageEntryFileCommand command = new(
             NullLogger<UpdateStorageEntryFileCommand>.Instance,
             new UpdateStorageEntryFileValidator(),
+            currentUser,
             _repositoryMock.Object,
-            serviceLocator);
+            serviceLocator,
+            new StorageEntryResultMapper());
 
         byte[] content = Encoding.UTF8.GetBytes("t,e\n0,0.1\n");
         IFormFile formFile = new FormFile(new MemoryStream(content), 0, content.Length, "file", "strain.csv");
@@ -277,9 +352,13 @@ public sealed class StorageEntryMetadataControllerTests
 
         ServiceLocator serviceLocator = CreateServiceLocator(services =>
             services.AddSingleton(_fileStorageServiceMock.Object));
+        CurrentUserProvider currentUser = new();
+        using IDisposable adminScope = currentUser.BeginScope(1L, isSuperuser: true);
+
         DeleteStorageEntryCommand command = new(
             NullLogger<DeleteStorageEntryCommand>.Instance,
             new DeleteStorageEntryValidator(),
+            currentUser,
             _repositoryMock.Object,
             serviceLocator);
 
@@ -309,9 +388,13 @@ public sealed class StorageEntryMetadataControllerTests
 
         ServiceLocator serviceLocator = CreateServiceLocator(services =>
             services.AddSingleton(_fileStorageServiceMock.Object));
+        CurrentUserProvider currentUser = new();
+        using IDisposable adminScope = currentUser.BeginScope(1L, isSuperuser: true);
+
         DeleteStorageEntryCommand command = new(
             NullLogger<DeleteStorageEntryCommand>.Instance,
             new DeleteStorageEntryValidator(),
+            currentUser,
             _repositoryMock.Object,
             serviceLocator);
 
@@ -335,8 +418,10 @@ public sealed class StorageEntryMetadataControllerTests
             Id = 1L,
             ExternalIdentifier = "exp-1",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "storage/exp-1/ExperimentalData/strain.csv",
-            Directory = "storage/exp-1/ExperimentalData",
+            Identifier = "exp-1",
+            Context = "ExperimentalData",
             FileName = "strain.csv",
             SizeBytes = 120,
             CreationTimestamp = now
@@ -346,15 +431,17 @@ public sealed class StorageEntryMetadataControllerTests
             Id = 2L,
             ExternalIdentifier = "exp-1",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "storage/exp-1/ExperimentalData/stress.csv",
-            Directory = "storage/exp-1/ExperimentalData",
+            Identifier = "exp-1",
+            Context = "ExperimentalData",
             FileName = "stress.csv",
             SizeBytes = 240,
             CreationTimestamp = now
         };
 
-        StorageEntryMetadata metadata1 = new(StorageProvider.Local, entity1.Location, entity1.Directory, entity1.FileName, entity1.SizeBytes, now);
-        StorageEntryMetadata metadata2 = new(StorageProvider.Local, entity2.Location, entity2.Directory, entity2.FileName, entity2.SizeBytes, now);
+        StorageEntryMetadata metadata1 = new(StorageProvider.Local, StorageEntryType.File, entity1.Location, "exp-1", "ExperimentalData", entity1.SizeBytes, now, entity1.FileName);
+        StorageEntryMetadata metadata2 = new(StorageProvider.Local, StorageEntryType.File, entity2.Location, "exp-1", "ExperimentalData", entity2.SizeBytes, now, entity2.FileName);
 
         _repositoryMock
             .Setup(r => r.GetAsync<StorageEntryMetadataEntity, StorageEntryMetadataFilter>(
@@ -372,7 +459,7 @@ public sealed class StorageEntryMetadataControllerTests
 
         ServiceLocator serviceLocator = CreateServiceLocator(services =>
             services.AddSingleton(_fileStorageServiceMock.Object));
-        ReadStorageEntriesCommand command = new(_repositoryMock.Object, serviceLocator);
+        ReadStorageEntriesCommand command = new(_repositoryMock.Object, serviceLocator, new StorageEntryResultMapper());
 
         IActionResult result = await _controller.ReadAsync(command, new ReadStorageEntriesRequest());
 
@@ -385,6 +472,31 @@ public sealed class StorageEntryMetadataControllerTests
         Assert.Equal("strain.csv", payload.Data[0].Metadata.FileName);
         Assert.Equal(2L, payload.Data[1].EntityId);
         Assert.Equal("stress.csv", payload.Data[1].Metadata.FileName);
+    }
+
+    [Fact]
+    public void StorageEntryResultMapper_MapsPositionalOrder_MetadataEntityIdExternalIdentifier()
+    {
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+        StorageEntryMetadata metadata = new(
+            StorageProvider.Local,
+            StorageEntryType.File,
+            "/storage/exp-1/ExperimentalData/strain.csv",
+            string.Empty,
+            string.Empty,
+            128L,
+            now,
+            "strain.csv");
+
+        StorageEntryResultMapper mapper = new();
+        StorageEntryResultData result = mapper.Map(42L, metadata, "ext-42", "exp-1", "ExperimentalData");
+
+        (StorageEntryMetadata deconstructedMetadata, long entityId, string? externalIdentifier) = result;
+        Assert.Equal(42L, entityId);
+        Assert.Equal("ext-42", externalIdentifier);
+        Assert.Equal("exp-1", deconstructedMetadata.Identifier);
+        Assert.Equal("ExperimentalData", deconstructedMetadata.Context);
+        Assert.Equal(result, new StorageEntryResultData(deconstructedMetadata, 42L, "ext-42"));
     }
 
     private static async IAsyncEnumerable<T> ToAsyncEnumerable<T>(IEnumerable<T> items)

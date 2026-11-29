@@ -1,6 +1,7 @@
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace UnitTests.Mathematics.NumericalMethods.RootFindingAlgorithms;
 
@@ -9,7 +10,7 @@ public class BisectionMethodTests
     [Fact]
     public void FindRoot_ShouldConvergeToKnownRoot()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         // f(x) = x^2 - 4, root at x = 2
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 3.0, Tolerance: 1e-5, MaxIterations: 100);
@@ -23,7 +24,7 @@ public class BisectionMethodTests
     [Fact]
     public void FindRoot_WhenSignsDoNotDiffer_ShouldThrowInvalidOperationException()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         // f(x) = x^2 - 4, on [3, 5] both points yield positive values (5 and 21)
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 3.0, FinalPoint: 5.0, Tolerance: 1e-5, MaxIterations: 100);
@@ -37,7 +38,7 @@ public class BisectionMethodTests
     [Fact]
     public void FindRoot_WhenMaxIterationsExceeded_ShouldThrowNonConvergenceException()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 3.0, Tolerance: 1e-12, MaxIterations: 2);
 
@@ -50,7 +51,7 @@ public class BisectionMethodTests
     [Fact]
     public void TryFindRoot_ShouldReturnSuccess_WhenConvergenceSucceeds()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 3.0, Tolerance: 1e-5, MaxIterations: 100);
 
@@ -64,7 +65,7 @@ public class BisectionMethodTests
     [Fact]
     public void TryFindRoot_ShouldReturnFailure_WhenSignsDoNotDiffer()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 3.0, FinalPoint: 5.0, Tolerance: 1e-5, MaxIterations: 100);
 
@@ -76,7 +77,7 @@ public class BisectionMethodTests
     [Fact]
     public void TryFindRoot_ShouldReturnFailure_WhenMaxIterationsExceeded()
     {
-        BisectionMethod bisection = new();
+        BisectionMethod bisection = new(NullLogger<BisectionMethod>.Instance);
         Func<double, double> func = x => x * x - 4.0;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 3.0, Tolerance: 1e-12, MaxIterations: 2);
 

@@ -53,8 +53,8 @@ public class RejectPluginSubmission(
             StorageEntryMetadataEntity archivedFile = fileMetadata with
             {
                 UserId = currentUserProvider.GetCurrentUserId(),
-                Location = rejectedLocation,
-                Directory = fileStorageService.ExtractDirectory(rejectedLocation, PluginStoragePartitions.Rejected)
+                Context = PluginStoragePartitions.Rejected,
+                Location = rejectedLocation
             };
 
             await repository.TryUpdateAsync(archivedFile, cancellationToken).ConfigureAwait(false);

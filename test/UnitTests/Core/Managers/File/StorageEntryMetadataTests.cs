@@ -4,20 +4,19 @@ namespace UnitTests.Core.Managers.File;
 
 /// <summary>
 /// Unit tests for <see cref="StorageEntryMetadata"/> verifying property resolution,
-/// file vs directory discrimination, file name normalization, and non-destructive record mutations.
+/// entry type discrimination, file name normalization, required fields, and non-destructive record mutations.
 /// </summary>
 public sealed class StorageEntryMetadataTests
 {
     /// <summary>
-    /// Verifies that constructing metadata for a file preserves the file name and correctly identifies it as a file.
+    /// Verifies that constructing metadata for a file preserves all properties including the file name.
     /// </summary>
     [Theory]
-    [InlineData(@"C:\storage\data.csv", @"C:\storage", "data.csv", 1024L)]
-    [InlineData("/var/storage/output.parquet", "/var/storage", "output.parquet", 2048L)]
-    [InlineData("s3://bucket/folder/simulation.csv", "s3://bucket/folder", "simulation.csv", 4096L)]
-    public void Constructor_ForFile_PreservesPropertiesAndFlagsAsFile(
+    [InlineData(@"C:\storage\exp-1\ExperimentalData\data.csv", "data.csv", 1024L)]
+    [InlineData("/var/storage/exp-1/ExperimentalData/output.parquet", "output.parquet", 2048L)]
+    [InlineData("s3://bucket/exp-1/ExperimentalData/simulation.csv", "simulation.csv", 4096L)]
+    public void Constructor_ForFile_PreservesProperties(
         string fullPath,
-        string directory,
         string fileName,
         long sizeBytes)
     {
@@ -27,30 +26,35 @@ public sealed class StorageEntryMetadataTests
         // Act
         StorageEntryMetadata metadata = new(
             StorageProvider.Local,
+            StorageEntryType.File,
             fullPath,
-            directory,
-            fileName,
+            "exp-1",
+            "ExperimentalData",
             sizeBytes,
-            now);
+            now,
+            fileName);
 
         // Assert
         Assert.Equal(StorageProvider.Local, metadata.StorageProvider);
+        Assert.Equal(StorageEntryType.File, metadata.StorageEntryType);
         Assert.Equal(fullPath, metadata.Location);
-        Assert.Equal(directory, metadata.Directory);
-        Assert.Equal(fileName, metadata.FileName);
+        Assert.Equal("exp-1", metadata.Identifier);
+        Assert.Equal("ExperimentalData", metadata.Context);
         Assert.Equal(sizeBytes, metadata.SizeBytes);
         Assert.Equal(now, metadata.CreatedAt);
-        Assert.True(metadata.IsFile);
-        Assert.False(metadata.IsDirectory);
+        Assert.Equal(fileName, metadata.FileName);
     }
 
     /// <summary>
-    /// Verifies that constructing metadata with null or empty file name normalizes it to null and flags as directory.
+    /// Verifies that constructing metadata for a directory or with an empty file name normalizes FileName to null.
     /// </summary>
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public void Constructor_WithNullOrEmptyFileName_NormalizesToNullAndFlagsAsDirectory(string? inputFileName)
+    [InlineData(StorageEntryType.Directory, "ignored.csv")]
+    [InlineData(StorageEntryType.File, null)]
+    [InlineData(StorageEntryType.File, "")]
+    public void Constructor_DirectoryOrEmptyFileName_NormalizesFileNameToNull(
+        StorageEntryType entryType,
+        string? inputFileName)
     {
         // Arrange
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -58,20 +62,21 @@ public sealed class StorageEntryMetadataTests
         // Act
         StorageEntryMetadata metadata = new(
             StorageProvider.Local,
-            @"C:\storage\subfolder",
-            @"C:\storage",
-            inputFileName,
+            entryType,
+            @"C:\storage\exp-2\Folders",
+            "exp-2",
+            "Folders",
             5120L,
-            now);
+            now,
+            inputFileName);
 
         // Assert
+        Assert.Equal(entryType, metadata.StorageEntryType);
         Assert.Null(metadata.FileName);
-        Assert.False(metadata.IsFile);
-        Assert.True(metadata.IsDirectory);
     }
 
     /// <summary>
-    /// Verifies that non-destructive record mutation via 'with' preserves unchanged fields and normalizes modified file names.
+    /// Verifies that non-destructive record mutation via 'with' preserves unchanged fields and normalizes modified file names and entry types.
     /// </summary>
     [Fact]
     public void RecordWith_AllowsNonDestructiveMutationAndNormalizesFileName()
@@ -80,11 +85,13 @@ public sealed class StorageEntryMetadataTests
         DateTimeOffset now = DateTimeOffset.UtcNow;
         StorageEntryMetadata metadata = new(
             StorageProvider.Local,
-            @"C:\storage\data.csv",
-            @"C:\storage",
-            "data.csv",
+            StorageEntryType.File,
+            @"C:\storage\exp-3\ExperimentalData\data.csv",
+            "exp-3",
+            "ExperimentalData",
             500L,
-            now);
+            now,
+            "data.csv");
 
         // Act - size update
         StorageEntryMetadata sizeUpdated = metadata with { SizeBytes = 1024L };
@@ -93,14 +100,15 @@ public sealed class StorageEntryMetadataTests
         Assert.Equal(1024L, sizeUpdated.SizeBytes);
         Assert.Equal(metadata.Location, sizeUpdated.Location);
         Assert.Equal(metadata.FileName, sizeUpdated.FileName);
-        Assert.True(sizeUpdated.IsFile);
+        Assert.Equal(StorageEntryType.File, sizeUpdated.StorageEntryType);
 
-        // Act - convert to directory via empty file name
-        StorageEntryMetadata dirConverted = sizeUpdated with { FileName = string.Empty };
+        // Act - convert to directory via StorageEntryType
+        StorageEntryMetadata dirConverted = sizeUpdated with { StorageEntryType = StorageEntryType.Directory };
 
         // Assert
+        Assert.Equal(StorageEntryType.Directory, dirConverted.StorageEntryType);
         Assert.Null(dirConverted.FileName);
-        Assert.True(dirConverted.IsDirectory);
-        Assert.False(dirConverted.IsFile);
+        Assert.Equal("exp-3", dirConverted.Identifier);
+        Assert.Equal("ExperimentalData", dirConverted.Context);
     }
 }

@@ -221,8 +221,9 @@
             <param name="validator">Validator for create requests.</param>
             <param name="repository">Relational repository for metadata persistence.</param>
             <param name="serviceLocator">Service locator used to resolve keyed or default <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper)">
             <summary>
             Stores a file in the resolved <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> and persists its <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> record.
             </summary>
@@ -230,6 +231,7 @@
             <param name="validator">Validator for create requests.</param>
             <param name="repository">Relational repository for metadata persistence.</param>
             <param name="serviceLocator">Service locator used to resolve keyed or default <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -278,9 +280,9 @@
             <param name="validator">Validator for delete requests.</param>
             <param name="repository">Relational repository for metadata deletion.</param>
             <param name="serviceLocator">Service locator used to resolve <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
-            <param name="currentUserProvider">Optional current user provider used to enforce tenant ownership.</param>
+            <param name="currentUserProvider">Current user provider used to enforce tenant ownership.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.Core.Security.ICurrentUserProvider)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryRequest},MelloSilveiraTools.Core.Security.ICurrentUserProvider,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator)">
             <summary>
             Idempotently deletes a file from both <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> and the database repository,
             failing only if the target is missing in both locations or if deletion fails in either store.
@@ -291,7 +293,7 @@
             <param name="validator">Validator for delete requests.</param>
             <param name="repository">Relational repository for metadata deletion.</param>
             <param name="serviceLocator">Service locator used to resolve <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
-            <param name="currentUserProvider">Optional current user provider used to enforce tenant ownership.</param>
+            <param name="currentUserProvider">Current user provider used to enforce tenant ownership.</param>
         </member>
         <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -382,13 +384,15 @@
             </summary>
             <param name="repository">Relational repository for persisted metadata.</param>
             <param name="serviceLocator">Service locator used to resolve <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesCommand.#ctor(MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesCommand.#ctor(MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper)">
             <summary>
             Reads file metadata from both the database repository and <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.
             </summary>
             <param name="repository">Relational repository for persisted metadata.</param>
             <param name="serviceLocator">Service locator used to resolve <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -413,6 +417,52 @@
             Optional storage provider filter.
             </summary>
         </member>
+        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData">
+            <summary>
+            API response payload pairing a persisted metadata entity ID with its physical storage metadata
+            and external correlation identifier.
+            </summary>
+            <param name="Metadata">Physical storage entry metadata snapshot including partition <c>Identifier</c> and <c>Context</c>.</param>
+            <param name="EntityId">Database primary key of the <c>storage_entry_metadata</c> record.</param>
+            <param name="ExternalIdentifier">External correlation identifier linking the file to an experiment or run.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData.#ctor(MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata,System.Int64,System.String)">
+            <summary>
+            API response payload pairing a persisted metadata entity ID with its physical storage metadata
+            and external correlation identifier.
+            </summary>
+            <param name="Metadata">Physical storage entry metadata snapshot including partition <c>Identifier</c> and <c>Context</c>.</param>
+            <param name="EntityId">Database primary key of the <c>storage_entry_metadata</c> record.</param>
+            <param name="ExternalIdentifier">External correlation identifier linking the file to an experiment or run.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData.Metadata">
+            <summary>Physical storage entry metadata snapshot including partition <c>Identifier</c> and <c>Context</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData.EntityId">
+            <summary>Database primary key of the <c>storage_entry_metadata</c> record.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData.ExternalIdentifier">
+            <summary>External correlation identifier linking the file to an experiment or run.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper">
+            <summary>
+            Maps persisted <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/>
+            and <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> snapshots into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/> DTOs.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper.Map(System.Int64,MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata,System.String,System.String,System.String)">
+            <summary>
+            Builds a <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/> DTO from the given entity ID, physical storage metadata,
+            and external correlation identifier, backfilling partition coordinates onto <paramref name="metadata"/>
+            when a storage provider mock or legacy location omits them.
+            </summary>
+            <param name="entityId">Database metadata entity primary key.</param>
+            <param name="metadata">Physical storage entry metadata snapshot.</param>
+            <param name="externalIdentifier">External correlation identifier.</param>
+            <param name="fallbackIdentifier">Optional partition identifier used when <paramref name="metadata"/> has an empty identifier.</param>
+            <param name="fallbackContext">Optional domain context used when <paramref name="metadata"/> has an empty context.</param>
+            <returns>The mapped <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/> record.</returns>
+        </member>
         <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand">
             <summary>
             Overwrites only the physical file in <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>, deletes the old metadata record,
@@ -424,8 +474,9 @@
             <param name="repository">Relational repository for metadata persistence.</param>
             <param name="serviceLocator">Service locator used to resolve the target <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
             <param name="currentUserProvider">Optional user context provider used to enforce file ownership before overwriting.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.Core.Security.ICurrentUserProvider)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileRequest},MelloSilveiraTools.Core.Security.ICurrentUserProvider,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper)">
             <summary>
             Overwrites only the physical file in <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>, deletes the old metadata record,
             and inserts a new metadata record in the repository.
@@ -436,6 +487,7 @@
             <param name="repository">Relational repository for metadata persistence.</param>
             <param name="serviceLocator">Service locator used to resolve the target <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
             <param name="currentUserProvider">Optional user context provider used to enforce file ownership before overwriting.</param>
+            <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload.UpdateStorageEntryFileRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -1165,6 +1217,27 @@
             Per-user (or per-IP fallback) fixed-window policy throttling plugin assembly uploads and community submissions.
             </summary>
         </member>
+        <member name="T:MelloSilveiraTools.WebApi.Application.Serializers.AnonymousStorageLocationJsonTypeInfoResolver">
+            <summary>
+            Wraps an <see cref="T:System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver"/> so <see cref="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Location"/> is serialized
+            only when an authenticated user context (<see cref="M:MelloSilveiraTools.Core.Security.ICurrentUserProvider.GetCurrentUserId"/> non-null) is active.
+            Anonymous requests omit <c>location</c> from serialized JSON payloads while keeping <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> intact.
+            </summary>
+            <param name="innerResolver">Underlying JSON type-info resolver to delegate contract creation to.</param>
+            <param name="currentUserProvider">Provider resolving the current authenticated user identifier, if any.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.WebApi.Application.Serializers.AnonymousStorageLocationJsonTypeInfoResolver.#ctor(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver,MelloSilveiraTools.Core.Security.ICurrentUserProvider)">
+            <summary>
+            Wraps an <see cref="T:System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver"/> so <see cref="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Location"/> is serialized
+            only when an authenticated user context (<see cref="M:MelloSilveiraTools.Core.Security.ICurrentUserProvider.GetCurrentUserId"/> non-null) is active.
+            Anonymous requests omit <c>location</c> from serialized JSON payloads while keeping <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> intact.
+            </summary>
+            <param name="innerResolver">Underlying JSON type-info resolver to delegate contract creation to.</param>
+            <param name="currentUserProvider">Provider resolving the current authenticated user identifier, if any.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.WebApi.Application.Serializers.AnonymousStorageLocationJsonTypeInfoResolver.GetTypeInfo(System.Type,System.Text.Json.JsonSerializerOptions)">
+            <inheritdoc/>
+        </member>
         <member name="T:MelloSilveiraTools.WebApi.Authentication.AuthenticationToken">
             <summary>
             Represents an issued authentication token along with its expiration timestamp.
@@ -1523,8 +1596,8 @@
         <member name="M:MelloSilveiraTools.WebApi.WebApiDependencyInjection.&lt;G&gt;$7B30185E57B8298C6754F16C0BCF4773.ConfigureToolsHttpJsonOptions">
             <summary>
             Configures ASP.NET Core minimal API HTTP JSON serialization options required by MelloSilveiraTools
-            polymorphic contracts (<see cref="P:System.Text.Json.JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>)
-            and string-based enum serialization (<see cref="T:System.Text.Json.Serialization.JsonStringEnumConverter"/>).
+            polymorphic contracts (<see cref="P:System.Text.Json.JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>),
+            string-based enum serialization (<see cref="T:System.Text.Json.Serialization.JsonStringEnumConverter"/>), and anonymous <c>Location</c> redaction.
             </summary>
             <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
         </member>

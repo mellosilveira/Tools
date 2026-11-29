@@ -1,5 +1,6 @@
 using MelloSilveiraTools.Core.ExtensionMethods;
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.ProcessFromExperimentalData;
 using MelloSilveiraTools.WebApi.Application.Endpoints;
@@ -28,6 +29,15 @@ public static class ParametricSweepEndpoints
         string pattern = "/api/v1/parametric-sweeps")
     {
         RouteGroupBuilder group = builder.MapGroup(pattern).WithTags("ParametricSweeps");
+
+        group
+            .MapGet("/models", async (HttpContext httpContext, [FromServices] GetParametricSweepModelsCommand command) => await command
+                .ExecuteAsync(httpContext.RequestAborted)
+                .ToHttpResultAsync()
+                .ConfigureAwait(false))
+            .Produces<ListedResult<ParametricSweepModelMetadata>>(StatusCodes.Status200OK)
+            .WithName("GetParametricSweepModels")
+            .WithSummary("Lists mechanical models supported by parametric sweeps along with their ConstantVariables and ArrayVariables keys.");
 
         group
             .MapPost("/process", async (HttpContext httpContext, [FromServices] ExecuteParametricSweepPipeline command, [FromBody] ExecuteParametricSweepPipelineRequest request) => await command

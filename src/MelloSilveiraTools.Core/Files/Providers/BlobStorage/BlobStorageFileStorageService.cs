@@ -87,9 +87,7 @@ public class BlobStorageFileStorageService(
     /// <inheritdoc />
     public override async ValueTask<Stream> OpenWriteAsync(string location, CancellationToken cancellationToken = default)
     {
-        string fileName = ExtractCloudPath(location).FileName!;
-        string uploadId = Guid.NewGuid().ToString("N");
-        (Stream localStream, string tempLocation) = await defaultStorage.CreateWriteAsync(uploadId, "blob-uploads", fileName, cancellationToken).ConfigureAwait(false);
+        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(defaultStorage, "blob-uploads", location, cancellationToken).ConfigureAwait(false);
 
         logger.LogDebug("Starting temporary buffer for Azure Blob Storage upload. Container: {ContainerName}, Blob: {BlobName}, TempLocation: {TempLocation}", settings.ContainerName, location, tempLocation);
         return new BlobDiskUploadStream(logger, defaultStorage, containerClient.GetBlobClient(location), settings.ContainerName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
@@ -158,9 +156,7 @@ public class BlobStorageFileStorageService(
                 return response.Value;
             }).ConfigureAwait(false);
 
-            DateTimeOffset createdAt = properties.LastModified.ToUniversalTime();
-            (string path, string? fileName) = ExtractCloudPath(location);
-            return new StorageEntryMetadata(StorageProvider.BlobStorage, location, path, fileName, properties.ContentLength, createdAt);
+            return CreateMetadataFromLocation(location, properties.ContentLength, properties.LastModified);
         }
         catch (RequestFailedException ex) when (ex.Status == (int)HttpStatusCode.NotFound
                                              || string.Equals(ex.ErrorCode, "BlobNotFound", StringComparison.OrdinalIgnoreCase)
@@ -200,88 +196,50 @@ public class BlobStorageFileStorageService(
     }
 
     /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListFilesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(
+        string identifier,
+        string context,
+        StorageEntryType? entryType = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         string prefix = BuildDirectoryPrefix(identifier, context);
         string? continuationToken = null;
 
-        do
+        if (entryType == StorageEntryType.File)
         {
-            Page<BlobItem>? page;
-            try
+            do
             {
-                page = await resiliencePipeline
-                    .ExecuteAsync(async _ =>
-                    {
-                        await foreach (Page<BlobItem> p in containerClient
-                            .GetBlobsAsync(BlobTraits.None, BlobStates.None, prefix, cancellationToken)
-                            .AsPages(continuationToken)
-                            .WithCancellation(cancellationToken)
-                            .ConfigureAwait(false))
-                        {
-                            return p;
-                        }
+                Page<BlobItem>? page = await FetchNextPageAsync(
+                    ct => containerClient.GetBlobsAsync(BlobTraits.None, BlobStates.None, prefix, ct).AsPages(continuationToken),
+                    nameof(ListEntriesAsync),
+                    prefix,
+                    cancellationToken).ConfigureAwait(false);
 
-                        return null;
-                    })
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                LogBlobError(ex, nameof(ListFilesAsync), prefix);
-                throw;
-            }
+                if (page is null)
+                    break;
 
-            if (page is null)
-                break;
+                foreach (BlobItem blobItem in page.Values)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (blobItem.Name.EndsWith('/'))
+                        continue;
 
-            foreach (BlobItem blobItem in page.Values)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (blobItem.Name.EndsWith('/'))
-                    continue;
+                    yield return CreateCloudEntryMetadata(StorageEntryType.File, blobItem.Name, identifier, context, blobItem.Properties.ContentLength ?? 0L, blobItem.Properties.LastModified);
+                }
 
-                (string path, string? fileName) = ExtractCloudPath(blobItem.Name);
-                DateTimeOffset createdAt = blobItem.Properties.LastModified?.ToUniversalTime() ?? TimeProvider.GetUtcNow();
-                yield return new StorageEntryMetadata(StorageProvider.BlobStorage, blobItem.Name, path, fileName, blobItem.Properties.ContentLength ?? 0L, createdAt);
-            }
+                continuationToken = page.ContinuationToken;
+            } while (!string.IsNullOrEmpty(continuationToken));
 
-            continuationToken = page.ContinuationToken;
-        } while (!string.IsNullOrEmpty(continuationToken));
-    }
-
-    /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        string prefix = BuildDirectoryPrefix(identifier, context);
-        string? continuationToken = null;
+            yield break;
+        }
 
         do
         {
-            Page<BlobHierarchyItem>? page;
-            try
-            {
-                page = await resiliencePipeline
-                    .ExecuteAsync(async _ =>
-                    {
-                        await foreach (Page<BlobHierarchyItem> p in containerClient
-                            .GetBlobsByHierarchyAsync(BlobTraits.None, BlobStates.None, "/", prefix, cancellationToken)
-                            .AsPages(continuationToken)
-                            .WithCancellation(cancellationToken)
-                            .ConfigureAwait(false))
-                        {
-                            return p;
-                        }
-
-                        return null;
-                    })
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                LogBlobError(ex, nameof(ListEntriesAsync), prefix);
-                throw;
-            }
+            Page<BlobHierarchyItem>? page = await FetchNextPageAsync(
+                ct => containerClient.GetBlobsByHierarchyAsync(BlobTraits.None, BlobStates.None, "/", prefix, ct).AsPages(continuationToken),
+                nameof(ListEntriesAsync),
+                prefix,
+                cancellationToken).ConfigureAwait(false);
 
             if (page is null)
                 break;
@@ -292,22 +250,46 @@ public class BlobStorageFileStorageService(
 
                 if (item.IsPrefix)
                 {
-                    string directory = ExtractCloudPath(item.Prefix).Directory;
-                    yield return new StorageEntryMetadata(StorageProvider.BlobStorage, item.Prefix, directory, null, 0L, TimeProvider.GetUtcNow());
+                    yield return CreateCloudEntryMetadata(StorageEntryType.Directory, item.Prefix, identifier, context, 0L);
                 }
-                else if (item.IsBlob)
+                else if (item.IsBlob && entryType != StorageEntryType.Directory)
                 {
                     if (item.Blob.Name.EndsWith('/') || item.Blob.Name == prefix)
                         continue;
 
-                    (string path, string? fileName) = ExtractCloudPath(item.Blob.Name);
-                    DateTimeOffset createdAt = item.Blob.Properties.LastModified?.ToUniversalTime() ?? TimeProvider.GetUtcNow();
-                    yield return new StorageEntryMetadata(StorageProvider.BlobStorage, item.Blob.Name, path, fileName, item.Blob.Properties.ContentLength ?? 0L, createdAt);
+                    yield return CreateCloudEntryMetadata(StorageEntryType.File, item.Blob.Name, identifier, context, item.Blob.Properties.ContentLength ?? 0L, item.Blob.Properties.LastModified);
                 }
             }
 
             continuationToken = page.ContinuationToken;
         } while (!string.IsNullOrEmpty(continuationToken));
+    }
+
+    private async Task<Page<T>?> FetchNextPageAsync<T>(
+        Func<CancellationToken, IAsyncEnumerable<Page<T>>> pageFactory,
+        string operation,
+        string prefix,
+        CancellationToken cancellationToken) where T : notnull
+    {
+        try
+        {
+            return await resiliencePipeline
+                .ExecuteAsync(async _ =>
+                {
+                    await foreach (Page<T> page in pageFactory(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    {
+                        return page;
+                    }
+
+                    return null;
+                })
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            LogBlobError(ex, operation, prefix);
+            throw;
+        }
     }
 
     private void LogBlobError(Exception ex, string operation, string location)

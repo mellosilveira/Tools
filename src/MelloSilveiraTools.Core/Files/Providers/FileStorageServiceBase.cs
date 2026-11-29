@@ -4,8 +4,8 @@ using System.Security.Cryptography;
 namespace MelloSilveiraTools.Core.Files.Providers;
 
 /// <summary>
-/// Abstract base implementation of <see cref="IFileStorageService"/> providing common functionality,
-/// path resolution, time-based file naming, and bridging between location-based and context-based operations.
+/// Abstract base implementation of <see cref="IFileStorageService"/> providing shared partition validation,
+/// canonical segment parsing, time-based file naming, streaming hash persistence, and move orchestration.
 /// </summary>
 /// <param name="timeProvider">The time provider instance used for temporal operations.</param>
 public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileStorageService
@@ -23,14 +23,6 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
 
     /// <inheritdoc />
     public abstract (string Identifier, string Context, string FileName) ParseLocation(string location);
-
-    /// <inheritdoc />
-    public string ExtractDirectory(string location, string? fallbackDirectory = null)
-    {
-        string normalized = location.Replace('\\', '/');
-        int lastSlash = normalized.LastIndexOf('/');
-        return lastSlash > 0 ? normalized[..lastSlash] : fallbackDirectory ?? string.Empty;
-    }
 
     /// <inheritdoc />
     public async ValueTask<(Stream Stream, string Location)> CreateWriteAsync(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
@@ -58,38 +50,6 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
     }
 
     /// <inheritdoc />
-    public ValueTask<Stream> OpenReadAsync(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string location = ResolveLocation(identifier, context, fileName);
-        return OpenReadAsync(location, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public ValueTask<bool> ExistsAsync(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string location = ResolveLocation(identifier, context, fileName);
-        return ExistsAsync(location, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public ValueTask<StorageEntryMetadata> GetMetadataAsync(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string location = ResolveLocation(identifier, context, fileName);
-        return GetMetadataAsync(location, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public ValueTask<bool> DeleteAsync(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string location = ResolveLocation(identifier, context, fileName);
-        return DeleteAsync(location, cancellationToken);
-    }
-
-    /// <inheritdoc />
     public async ValueTask MoveAsync(string sourceLocation, string destinationLocation, bool overwrite = true, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -110,15 +70,6 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
     }
 
     /// <inheritdoc />
-    public async ValueTask<string> MoveAsync(string sourceLocation, string destinationIdentifier, string destinationContext, string destinationFileName, bool overwrite = true, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string destinationLocation = ResolveLocation(destinationIdentifier, destinationContext, destinationFileName);
-        await MoveAsync(sourceLocation, destinationLocation, overwrite, cancellationToken).ConfigureAwait(false);
-        return destinationLocation;
-    }
-
-    /// <inheritdoc />
     public async ValueTask<string> ComputeSha256Async(string location, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -128,15 +79,7 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
     }
 
     /// <inheritdoc />
-    public ValueTask<string> ComputeSha256Async(string identifier, string context, string fileName, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string location = ResolveLocation(identifier, context, fileName);
-        return ComputeSha256Async(location, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<(string Location, string Directory, string Sha256Hash, long SizeBytes)> WriteAndHashAsync(string identifier, string context, string fileName, Stream sourceStream, CancellationToken cancellationToken = default)
+    public async ValueTask<(string Location, string Sha256Hash, long SizeBytes)> WriteAndHashAsync(string identifier, string context, string fileName, Stream sourceStream, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string targetLocation = ResolveLocation(identifier, context, fileName);
@@ -156,8 +99,7 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
 
         await targetStream.FlushAsync(cancellationToken).ConfigureAwait(false);
         string sha256Hash = Convert.ToHexStringLower(hasher.GetHashAndReset());
-        string directory = ExtractDirectory(targetLocation, context);
-        return (targetLocation, directory, sha256Hash, bytesWritten);
+        return (targetLocation, sha256Hash, bytesWritten);
     }
 
     /// <inheritdoc />
@@ -179,10 +121,7 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
     public abstract ValueTask<bool> DeleteAsync(string location, CancellationToken cancellationToken = default);
 
     /// <inheritdoc />
-    public abstract IAsyncEnumerable<StorageEntryMetadata> ListFilesAsync(string identifier, string context, CancellationToken cancellationToken = default);
-
-    /// <inheritdoc />
-    public abstract IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, CancellationToken cancellationToken = default);
+    public abstract IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, StorageEntryType? entryType = null, CancellationToken cancellationToken = default);
 
     /// <inheritdoc />
     public virtual void Dispose()
@@ -195,6 +134,58 @@ public abstract class FileStorageServiceBase(TimeProvider timeProvider) : IFileS
     {
         GC.SuppressFinalize(this);
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Ensures both <paramref name="identifier"/> and <paramref name="context"/> are non-empty, non-whitespace strings.
+    /// </summary>
+    /// <param name="identifier">Unique run, experiment, or analysis identifier.</param>
+    /// <param name="context">Business domain context.</param>
+    protected static void ValidatePartition(string identifier, string context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
+        ArgumentException.ThrowIfNullOrWhiteSpace(context);
+    }
+
+    /// <summary>
+    /// Validates and splits a provider-relative path into exact canonical <c>(Identifier, Context, FileName)</c> segments.
+    /// </summary>
+    /// <param name="relative">Provider-relative path stripped of base directory or prefix.</param>
+    /// <param name="originalLocation">Original full location reported in diagnostics.</param>
+    /// <param name="provider">Storage provider reporting diagnostics.</param>
+    /// <param name="separators">Directory separator characters.</param>
+    /// <returns>The parsed canonical segments.</returns>
+    /// <exception cref="FormatException">Thrown when the path does not have exactly 3 segments.</exception>
+    protected static (string Identifier, string Context, string FileName) ParseCanonicalSegments(string relative, string originalLocation, StorageProvider provider, char[] separators)
+    {
+        string[] segments = relative.Split(separators, StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length != 3)
+            throw new FormatException($"Storage location '{originalLocation}' does not conform to the canonical '{{identifier}}/{{context}}/{{fileName}}' layout for provider '{provider}'.");
+
+        return (segments[0], segments[1], segments[2]);
+    }
+
+    /// <summary>
+    /// Extracts canonical <c>(Identifier, Context)</c> segments from a provider-relative path without throwing
+    /// for custom/mock locations that omit canonical partition segments.
+    /// </summary>
+    /// <param name="relative">Provider-relative path stripped of base directory or prefix.</param>
+    /// <param name="entryType">Whether the path represents a file or directory.</param>
+    /// <param name="separators">Directory separator characters.</param>
+    /// <returns>The resolved partition coordinates, or empty strings when non-canonical.</returns>
+    protected static (string Identifier, string Context) ExtractPartitionSegments(
+        string relative,
+        StorageEntryType entryType,
+        char[] separators)
+    {
+        if (string.IsNullOrEmpty(relative))
+            return (string.Empty, string.Empty);
+
+        string[] segments = relative.Split(separators, StringSplitOptions.RemoveEmptyEntries);
+        int minimumSegments = entryType == StorageEntryType.Directory ? 2 : 3;
+        return segments.Length >= minimumSegments
+            ? (segments[0], segments[1])
+            : (string.Empty, string.Empty);
     }
 
     /// <summary>

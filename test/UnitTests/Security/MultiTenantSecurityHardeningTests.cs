@@ -74,9 +74,9 @@ public sealed class MultiTenantSecurityHardeningTests
         DeleteStorageEntryCommand command = new(
             Mock.Of<ILogger<DeleteStorageEntryCommand>>(),
             new DeleteStorageEntryValidator(),
+            currentUser,
             repoMock.Object,
-            provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            provider.GetRequiredService<ServiceLocator>());
 
         using (currentUser.BeginScope(10L))
         {
@@ -205,8 +205,10 @@ public sealed class MultiTenantSecurityHardeningTests
                 Id = 77L,
                 UserId = null,
                 StorageProvider = StorageProvider.Local,
+                StorageEntryType = StorageEntryType.File,
                 Location = "/storage/samples/SamplesData/acl.csv",
-                Directory = "/storage/samples/SamplesData",
+                Identifier = "samples",
+                Context = "SamplesData",
                 FileName = "acl.csv",
                 SizeBytes = 100L,
                 ExternalIdentifier = "samples",
@@ -227,16 +229,17 @@ public sealed class MultiTenantSecurityHardeningTests
         UpdateStorageEntryFileCommand updateCommand = new(
             Mock.Of<ILogger<UpdateStorageEntryFileCommand>>(),
             validatorMock.Object,
+            currentUser,
             repoMock.Object,
             provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            new StorageEntryResultMapper());
 
         DeleteStorageEntryCommand deleteCommand = new(
             Mock.Of<ILogger<DeleteStorageEntryCommand>>(),
             new DeleteStorageEntryValidator(),
+            currentUser,
             repoMock.Object,
-            provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            provider.GetRequiredService<ServiceLocator>());
 
         await using MemoryStream content = new("malicious"u8.ToArray());
         FormFile formFile = new(content, 0, content.Length, "file", "acl.csv");
@@ -288,9 +291,9 @@ public sealed class MultiTenantSecurityHardeningTests
         DeleteStorageEntryCommand command = new(
             Mock.Of<ILogger<DeleteStorageEntryCommand>>(),
             new DeleteStorageEntryValidator(),
+            currentUser,
             repoMock.Object,
-            provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            provider.GetRequiredService<ServiceLocator>());
 
         using (currentUser.BeginScope(10L))
         {
@@ -425,8 +428,10 @@ public sealed class MultiTenantSecurityHardeningTests
             Id = 88L,
             UserId = 20L,
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "/storage/u_20/exp/data.csv",
-            Directory = "/storage/u_20/exp",
+            Identifier = "u_20",
+            Context = "exp",
             FileName = "data.csv",
             SizeBytes = 10L,
             ExternalIdentifier = "exp",
@@ -443,7 +448,7 @@ public sealed class MultiTenantSecurityHardeningTests
         Mock<IFileStorageService> storageMock = new();
         storageMock.Setup(s => s.OpenWriteAsync(tenantFile.Location, It.IsAny<CancellationToken>())).ReturnsAsync(() => new MemoryStream());
         storageMock.Setup(s => s.GetMetadataAsync(tenantFile.Location, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, tenantFile.Location, tenantFile.Directory, tenantFile.FileName, 12L, TimeProvider.System.GetUtcNow()));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, tenantFile.Location, "u_20", "exp", 12L, TimeProvider.System.GetUtcNow(), tenantFile.FileName));
 
         ServiceCollection services = new();
         services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
@@ -455,9 +460,9 @@ public sealed class MultiTenantSecurityHardeningTests
         DeleteStorageEntryCommand deleteCommand = new(
             Mock.Of<ILogger<DeleteStorageEntryCommand>>(),
             new DeleteStorageEntryValidator(),
+            currentUser,
             repoMock.Object,
-            provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            provider.GetRequiredService<ServiceLocator>());
 
         Result unauthDelete = await deleteCommand.ExecuteAsync(new DeleteStorageEntryRequest { Location = "/storage/u_20/exp/data.csv" });
         Assert.False(unauthDelete.Success);
@@ -469,9 +474,10 @@ public sealed class MultiTenantSecurityHardeningTests
         UpdateStorageEntryFileCommand updateCommand = new(
             Mock.Of<ILogger<UpdateStorageEntryFileCommand>>(),
             updateValidator.Object,
+            currentUser,
             repoMock.Object,
             provider.GetRequiredService<ServiceLocator>(),
-            currentUser);
+            new StorageEntryResultMapper());
 
         await using MemoryStream content = new("updated-data"u8.ToArray());
         FormFile formFile = new(content, 0, content.Length, "file", "data.csv");

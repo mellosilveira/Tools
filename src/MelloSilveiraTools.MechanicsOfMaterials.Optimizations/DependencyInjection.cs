@@ -15,6 +15,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Fac
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.ProcessFromExperimentalData;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines;
@@ -76,6 +77,7 @@ public static class DependencyInjection
             {
                 services
                     .AddSingleton(experimentalDataSettings)
+                    .AddSingleton<ExperimentalDataGroupLocationResolver>()
                     .AddSingleton<ExecuteExperimentalDataPipeline>()
                     .AddSingleton<ExecuteBatchExperimentalDataPipeline>()
                     .AddSingleton<UploadExperimentalDataCommand>()
@@ -89,6 +91,7 @@ public static class DependencyInjection
             {
                 services
                     .AddSingleton(parametricSweepSettings)
+                    .AddSingleton<GetParametricSweepModelsCommand>()
                     .AddSingleton<ExecuteParametricSweepPipeline>()
                     .AddSingleton<ExecuteParametricSweepFromExperimentalDataCommand>()
                     .AddSingleton<IValidator<ExecuteParametricSweepPipelineRequest>, ExecuteParametricSweepValidator>()

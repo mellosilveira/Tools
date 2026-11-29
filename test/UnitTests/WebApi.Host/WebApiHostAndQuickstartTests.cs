@@ -304,7 +304,7 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -332,11 +332,11 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("stress")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/stress.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/stress.csv", "/storage/upload-1/ExperimentalUploads", "stress.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/stress.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "stress.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -365,11 +365,11 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("stress")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/stress.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/stress.csv", "/storage/upload-1/ExperimentalUploads", "stress.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/stress.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "stress.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -651,7 +651,7 @@ public class WebApiHostAndQuickstartTests
             .ReturnsAsync(() => ((Stream)captureStream, "/storage/spec-1/Elastic/Disregard.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("/storage/spec-1/Elastic/Disregard.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/spec-1/Elastic/Disregard.csv", "/storage/spec-1/Elastic", "Disregard.csv", 128, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/spec-1/Elastic/Disregard.csv", "spec-1", "Elastic", 128, DateTimeOffset.UtcNow, "Disregard.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -751,8 +751,10 @@ public class WebApiHostAndQuickstartTests
             Id = 42,
             ExternalIdentifier = GetSampleDatasetsCommand.SampleIdentifier,
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "/storage/strain/SamplesData/strain.csv",
-            Directory = "/storage/strain/SamplesData",
+            Identifier = GetSampleDatasetsCommand.SampleIdentifier,
+            Context = GetSampleDatasetsCommand.SampleContext,
             FileName = "strain.csv",
             SizeBytes = 256,
             ContentType = "text/csv"
@@ -769,7 +771,7 @@ public class WebApiHostAndQuickstartTests
         Mock<IFileStorageService> storageMock = new();
         storageMock
             .Setup(s => s.GetMetadataAsync(storedEntity.Location, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, storedEntity.Location, storedEntity.Directory, storedEntity.FileName!, storedEntity.SizeBytes, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, storedEntity.Location, GetSampleDatasetsCommand.SampleIdentifier, GetSampleDatasetsCommand.SampleContext, storedEntity.SizeBytes, DateTimeOffset.UtcNow, storedEntity.FileName!));
 
         ServiceCollection services = new();
         services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
@@ -777,7 +779,7 @@ public class WebApiHostAndQuickstartTests
         services.AddSingleton(storageMock.Object);
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        ReadStorageEntriesCommand readCommand = new(repoMock.Object, provider.GetRequiredService<ServiceLocator>());
+        ReadStorageEntriesCommand readCommand = new(repoMock.Object, provider.GetRequiredService<ServiceLocator>(), new StorageEntryResultMapper());
         GetSampleDatasetsCommand command = new(readCommand);
         SamplesController controller = new();
 

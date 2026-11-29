@@ -23,16 +23,16 @@ public record StorageEntryMetadataFilter : FilterBase
     public StorageProvider? StorageProvider { get; init; }
 
     /// <summary>
+    /// Optional storage entry kind (<see cref="Core.Files.Models.StorageEntryType.File"/> or <see cref="Core.Files.Models.StorageEntryType.Directory"/>).
+    /// </summary>
+    [FilterColumn(FilterClause.Equal)]
+    public StorageEntryType? StorageEntryType { get; init; }
+
+    /// <summary>
     /// Optional absolute file system path, URI, or cloud blob key where the file can be retrieved.
     /// </summary>
     [FilterColumn(FilterClause.Like)]
-    public string? Location => string.IsNullOrWhiteSpace(Identifier) && string.IsNullOrWhiteSpace(Context) ? null : string.Join('%', Identifier, Context);
-
-    /// <summary>
-    /// Optional directory path or prefix where the file is stored.
-    /// </summary>
-    [FilterColumn(FilterClause.Like)]
-    public string? Directory { get; init; }
+    public string? Location { get; init; }
 
     /// <summary>
     /// Optional physical file name including extension.
@@ -46,7 +46,15 @@ public record StorageEntryMetadataFilter : FilterBase
     [FilterColumn(FilterClause.Equal)]
     public string? ContentType { get; init; }
 
+    /// <summary>
+    /// Optional storage partition identifier.
+    /// </summary>
+    [FilterColumn(FilterClause.Equal)]
     public string? Identifier { get; init; }
 
+    /// <summary>
+    /// Optional storage domain context partition.
+    /// </summary>
+    [FilterColumn(FilterClause.ILike)]
     public string? Context { get; init; }
 }

@@ -104,7 +104,7 @@ public sealed class ExperimentalDataSegmenterStep(
                         break;
                 }
 
-                segmentResults = ExtractSegments(segmentResults, currentSegmentType, buffer.AsSpan(0, bufferCount), in options);
+                segmentResults = ExtractSegments(segmentResults, currentSegmentType, buffer.AsSpan(0, bufferCount - 1), in options);
                 foreach ((SegmentType segmentType, Range range) in segmentResults)
                 {
                     int start = range.Start.Value;

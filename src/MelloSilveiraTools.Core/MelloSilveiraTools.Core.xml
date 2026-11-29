@@ -1335,35 +1335,45 @@
         <member name="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata">
             <summary>
             Immutable snapshot representing persistent storage entry (file or directory) metadata returned by <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.
-            Encapsulates the resolved storage location, directory, file name, size, creation date, and underlying storage provider.
+            Encapsulates the storage provider, entry type, physical location, partition coordinates, size, creation timestamp, and optional file name.
             </summary>
             <param name="StorageProvider">The underlying storage provider technology where the entry resides.</param>
+            <param name="StorageEntryType">Indicates whether this entry represents a file or a directory.</param>
             <param name="Location">The physical path or canonical storage URI.</param>
-            <param name="Directory">The containing directory path or prefix.</param>
-            <param name="FileName">The file name with extension if this entry represents a file; otherwise, <c>null</c> if it represents a directory.</param>
+            <param name="Identifier">The storage partition identifier (e.g., experiment or analysis identifier).</param>
+            <param name="Context">The storage domain context partition (e.g., <c>ExperimentalData</c>).</param>
             <param name="SizeBytes">The size in bytes (file size or cumulative directory size).</param>
             <param name="CreatedAt">UTC timestamp when the entry was created or persisted.</param>
+            <param name="FileName">The file name with extension when <paramref name="StorageEntryType"/> is <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageEntryType.File"/>; otherwise, <c>null</c>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider,System.String,System.String,System.String,System.Int64,System.DateTimeOffset)">
+        <member name="M:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider,MelloSilveiraTools.Core.Files.Models.StorageEntryType,System.String,System.String,System.String,System.Int64,System.DateTimeOffset,System.String)">
             <summary>
             Immutable snapshot representing persistent storage entry (file or directory) metadata returned by <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.
-            Encapsulates the resolved storage location, directory, file name, size, creation date, and underlying storage provider.
+            Encapsulates the storage provider, entry type, physical location, partition coordinates, size, creation timestamp, and optional file name.
             </summary>
             <param name="StorageProvider">The underlying storage provider technology where the entry resides.</param>
+            <param name="StorageEntryType">Indicates whether this entry represents a file or a directory.</param>
             <param name="Location">The physical path or canonical storage URI.</param>
-            <param name="Directory">The containing directory path or prefix.</param>
-            <param name="FileName">The file name with extension if this entry represents a file; otherwise, <c>null</c> if it represents a directory.</param>
+            <param name="Identifier">The storage partition identifier (e.g., experiment or analysis identifier).</param>
+            <param name="Context">The storage domain context partition (e.g., <c>ExperimentalData</c>).</param>
             <param name="SizeBytes">The size in bytes (file size or cumulative directory size).</param>
             <param name="CreatedAt">UTC timestamp when the entry was created or persisted.</param>
+            <param name="FileName">The file name with extension when <paramref name="StorageEntryType"/> is <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageEntryType.File"/>; otherwise, <c>null</c>.</param>
         </member>
         <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.StorageProvider">
             <summary>The underlying storage provider technology where the entry resides.</summary>
         </member>
+        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.StorageEntryType">
+            <summary>Indicates whether this entry represents a file or a directory.</summary>
+        </member>
         <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Location">
             <summary>The physical path or canonical storage URI.</summary>
         </member>
-        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Directory">
-            <summary>The containing directory path or prefix.</summary>
+        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Identifier">
+            <summary>The storage partition identifier (e.g., experiment or analysis identifier).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.Context">
+            <summary>The storage domain context partition (e.g., <c>ExperimentalData</c>).</summary>
         </member>
         <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.SizeBytes">
             <summary>The size in bytes (file size or cumulative directory size).</summary>
@@ -1373,17 +1383,22 @@
         </member>
         <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.FileName">
             <summary>
-            Gets the file name with extension if this entry represents a file; otherwise, <c>null</c> if it represents a directory.
+            Gets the file name with extension when <see cref="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.StorageEntryType"/> is <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageEntryType.File"/>; otherwise, <c>null</c>.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.IsDirectory">
+        <member name="T:MelloSilveiraTools.Core.Files.Models.StorageEntryType">
             <summary>
-            Gets a value indicating whether this storage entry represents a directory.
+            Identifies whether a storage entry represents a file or a directory.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata.IsFile">
+        <member name="F:MelloSilveiraTools.Core.Files.Models.StorageEntryType.File">
             <summary>
-            Gets a value indicating whether this storage entry represents a file.
+            A stored file entry with binary or text content.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Core.Files.Models.StorageEntryType.Directory">
+            <summary>
+            A directory or virtual key prefix container.
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.Core.Files.Models.StorageProvider">
@@ -1542,10 +1557,7 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.AwsS3.AwsS3FileStorageService.DeleteAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.AwsS3.AwsS3FileStorageService.ListFilesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.AwsS3.AwsS3FileStorageService.ListEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.AwsS3.AwsS3FileStorageService.ListEntriesAsync(System.String,System.String,System.Nullable{MelloSilveiraTools.Core.Files.Models.StorageEntryType},System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.AwsS3.AwsS3FileStorageService.Dispose">
@@ -1737,10 +1749,7 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.BlobStorage.BlobStorageFileStorageService.DeleteAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.BlobStorage.BlobStorageFileStorageService.ListFilesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.BlobStorage.BlobStorageFileStorageService.ListEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.BlobStorage.BlobStorageFileStorageService.ListEntriesAsync(System.String,System.String,System.Nullable{MelloSilveiraTools.Core.Files.Models.StorageEntryType},System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.BlobStorage.BlobStorageFileStorageService.Dispose">
@@ -1794,7 +1803,8 @@
         <member name="T:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase">
             <summary>
             Abstract base implementation for cloud object storage providers (such as Azure Blob Storage and AWS S3),
-            providing forward-slash virtual directory prefix construction and cloud object key path extraction.
+            consolidating virtual directory prefix construction, canonical key parsing, metadata factory construction,
+            local disk spool initialization, and read-write-delete health probing.
             </summary>
             <param name="logger">Logger instance for tracing cloud storage operations and health probes.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
@@ -1803,7 +1813,8 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.#ctor(Microsoft.Extensions.Logging.ILogger,System.TimeProvider,System.String)">
             <summary>
             Abstract base implementation for cloud object storage providers (such as Azure Blob Storage and AWS S3),
-            providing forward-slash virtual directory prefix construction and cloud object key path extraction.
+            consolidating virtual directory prefix construction, canonical key parsing, metadata factory construction,
+            local disk spool initialization, and read-write-delete health probing.
             </summary>
             <param name="logger">Logger instance for tracing cloud storage operations and health probes.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
@@ -1826,19 +1837,49 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.BuildDirectoryPrefix(System.String,System.String)">
             <summary>
             Builds a standardized forward-slash delimited virtual directory prefix for the active cloud provider,
-            applying the configured base prefix.
+            enforcing non-empty identifier and context segments and applying the configured base prefix.
             </summary>
             <param name="identifier">The unique identifier.</param>
             <param name="context">The contextual domain or category.</param>
             <returns>A formatted directory prefix ending with a forward slash.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.ExtractCloudPath(System.String)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.ExtractFileName(System.String)">
             <summary>
-            Deconstructs a cloud object key or URI into its forward-slash delimited virtual directory path and file name.
-            Ensures consistent behavior across Windows and Unix platforms without backslash replacement.
+            Extracts the terminal file name segment from a cloud object key, returning <see langword="null"/> for directories or keys ending with a slash.
             </summary>
             <param name="location">The cloud object key or URI.</param>
-            <returns>A tuple containing the virtual directory prefix (without trailing slash) and the file name (or <c>null</c> if the key represents a directory or ends with a slash).</returns>
+            <returns>The file name, or <see langword="null"/> when the key represents a directory prefix.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.OpenSpoolWriteAsync(MelloSilveiraTools.Core.Files.Providers.IFileStorageService,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Opens an isolated local disk spool write stream via <paramref name="defaultStorage"/> before uploading to the cloud object key.
+            </summary>
+            <param name="defaultStorage">Local backing storage service.</param>
+            <param name="spoolContext">Temporary spool context partition (e.g., <c>"s3-uploads"</c> or <c>"blob-uploads"</c>).</param>
+            <param name="location">Target cloud object key.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>A tuple containing the writable local spool stream and temporary file location.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.CreateCloudEntryMetadata(MelloSilveiraTools.Core.Files.Models.StorageEntryType,System.String,System.String,System.String,System.Int64,System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Creates a <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> snapshot from an enumerated cloud entry whose partition coordinates are already known.
+            </summary>
+            <param name="entryType">Whether the entry represents a file or directory.</param>
+            <param name="location">Cloud object key or virtual prefix.</param>
+            <param name="identifier">Partition identifier.</param>
+            <param name="context">Partition domain context.</param>
+            <param name="sizeBytes">Object payload size in bytes (0 for directories).</param>
+            <param name="lastModified">Optional remote last-modified timestamp (defaults to UTC now via <see cref="P:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.TimeProvider"/>).</param>
+            <returns>A populated <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> instance.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.CloudFileStorageServiceBase.CreateMetadataFromLocation(System.String,System.Int64,System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Creates a <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> snapshot by inferring entry type and partition coordinates from a cloud object key.
+            </summary>
+            <param name="location">Cloud object key or virtual prefix.</param>
+            <param name="sizeBytes">Object payload size in bytes.</param>
+            <param name="lastModified">Optional remote last-modified timestamp.</param>
+            <returns>A populated <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> instance.</returns>
         </member>
         <member name="T:MelloSilveiraTools.Core.Files.Providers.Dfs.DfsFileStorageService">
             <summary>
@@ -1890,15 +1931,15 @@
         </member>
         <member name="T:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase">
             <summary>
-            Abstract base implementation of <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> providing common functionality,
-            path resolution, time-based file naming, and bridging between location-based and context-based operations.
+            Abstract base implementation of <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> providing shared partition validation,
+            canonical segment parsing, time-based file naming, streaming hash persistence, and move orchestration.
             </summary>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.#ctor(System.TimeProvider)">
             <summary>
-            Abstract base implementation of <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> providing common functionality,
-            path resolution, time-based file naming, and bridging between location-based and context-based operations.
+            Abstract base implementation of <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> providing shared partition validation,
+            canonical segment parsing, time-based file naming, streaming hash persistence, and move orchestration.
             </summary>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
         </member>
@@ -1916,9 +1957,6 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ParseLocation(System.String)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ExtractDirectory(System.String,System.String)">
-            <inheritdoc />
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.CreateWriteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
@@ -1928,28 +1966,10 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.CreateWriteTimebasedAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.OpenReadAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ExistsAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.GetMetadataAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.DeleteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.MoveAsync(System.String,System.String,System.Boolean,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.MoveAsync(System.String,System.String,System.String,System.String,System.Boolean,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ComputeSha256Async(System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ComputeSha256Async(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.WriteAndHashAsync(System.String,System.String,System.String,System.IO.Stream,System.Threading.CancellationToken)">
@@ -1973,10 +1993,7 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.DeleteAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ListFilesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ListEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ListEntriesAsync(System.String,System.String,System.Nullable{MelloSilveiraTools.Core.Files.Models.StorageEntryType},System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.Dispose">
@@ -1984,6 +2001,34 @@
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.DisposeAsync">
             <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ValidatePartition(System.String,System.String)">
+            <summary>
+            Ensures both <paramref name="identifier"/> and <paramref name="context"/> are non-empty, non-whitespace strings.
+            </summary>
+            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
+            <param name="context">Business domain context.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ParseCanonicalSegments(System.String,System.String,MelloSilveiraTools.Core.Files.Models.StorageProvider,System.Char[])">
+            <summary>
+            Validates and splits a provider-relative path into exact canonical <c>(Identifier, Context, FileName)</c> segments.
+            </summary>
+            <param name="relative">Provider-relative path stripped of base directory or prefix.</param>
+            <param name="originalLocation">Original full location reported in diagnostics.</param>
+            <param name="provider">Storage provider reporting diagnostics.</param>
+            <param name="separators">Directory separator characters.</param>
+            <returns>The parsed canonical segments.</returns>
+            <exception cref="T:System.FormatException">Thrown when the path does not have exactly 3 segments.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.ExtractPartitionSegments(System.String,MelloSilveiraTools.Core.Files.Models.StorageEntryType,System.Char[])">
+            <summary>
+            Extracts canonical <c>(Identifier, Context)</c> segments from a provider-relative path without throwing
+            for custom/mock locations that omit canonical partition segments.
+            </summary>
+            <param name="relative">Provider-relative path stripped of base directory or prefix.</param>
+            <param name="entryType">Whether the path represents a file or directory.</param>
+            <param name="separators">Directory separator characters.</param>
+            <returns>The resolved partition coordinates, or empty strings when non-canonical.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.FileStorageServiceBase.GenerateTimebasedFileName(System.String,System.String)">
             <summary>
@@ -2028,9 +2073,9 @@
         </member>
         <member name="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService">
             <summary>
-            Storage-agnostic abstraction for file and directory management, location resolution, and stream handling.
-            Encapsulates knowledge of internal canonical directory layouts ("storage/{identifier}/{context}/")
-            independent of the underlying storage technology (e.g., Local File System, Blob Storage, Distributed File System, Amazon S3).
+            Storage-agnostic abstraction for file and partition management, location resolution, and stream handling.
+            Enforces the canonical <c>{identifier}/{context}/{fileName}</c> partition layout independent of the
+            underlying storage technology (Local File System, DFS, Azure Blob Storage, Amazon S3).
             Implementations are registered in dependency injection as keyed services by <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageProvider"/>.
             </summary>
         </member>
@@ -2043,8 +2088,8 @@
             <summary>
             Resolves the canonical storage location or URI for a file within the specified identifier and domain context partition.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
             <param name="fileName">Target file name including extension.</param>
             <returns>The canonical physical path or storage URI.</returns>
         </member>
@@ -2057,54 +2102,44 @@
             <returns>A tuple containing the extracted identifier, domain context, and file name.</returns>
             <exception cref="T:System.FormatException">Thrown when <paramref name="location"/> does not conform to this provider's canonical layout.</exception>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ExtractDirectory(System.String,System.String)">
-            <summary>
-            Extracts the normalized forward-slash directory prefix from a storage <paramref name="location"/>,
-            falling back to <paramref name="fallbackDirectory"/> (or <see cref="F:System.String.Empty"/> when <see langword="null"/>)
-            when no directory separator is present.
-            </summary>
-            <param name="location">Physical path or storage URI.</param>
-            <param name="fallbackDirectory">Optional fallback directory returned when <paramref name="location"/> has no directory separator.</param>
-            <returns>The normalized forward-slash directory path.</returns>
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.OpenWriteAsync(System.String,System.Threading.CancellationToken)">
             <summary>
             Asynchronously opens a stream for writing to the specified physical path or storage URI.
             </summary>
             <param name="location">Physical path or storage URI.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task representing the asynchronous operation, returning a writable <see cref="T:System.IO.Stream"/>.</returns>
+            <returns>A writable <see cref="T:System.IO.Stream"/>.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.CreateWriteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Asynchronously creates or overwrites a file at the contextually resolved location and opens a stream for writing, returning both stream and canonical location.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
             <param name="fileName">Target file name including extension.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
+            <returns>A tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.CreateWriteTimebasedAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Asynchronously creates a timestamped file at the contextually resolved location and opens a stream for writing, returning both stream and canonical location.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
             <param name="filePrefix">Business identifier prefix.</param>
             <param name="fileExtension">File extension including dot (e.g., ".csv").</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
+            <returns>A tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.CreateWriteTimebasedAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Asynchronously creates a timestamped file at the contextually resolved location and opens a stream for writing, returning both stream and canonical location.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
             <param name="fileExtension">File extension including dot (e.g., ".csv").</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
+            <returns>A tuple containing the writable <see cref="T:System.IO.Stream"/> and the canonical storage location.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.OpenReadAsync(System.String,System.Threading.CancellationToken)">
             <summary>
@@ -2112,35 +2147,15 @@
             </summary>
             <param name="location">Physical path or storage URI.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a readable <see cref="T:System.IO.Stream"/>.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.OpenReadAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously opens a stream for reading from a contextually resolved file location.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="fileName">Target file name including extension.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a readable <see cref="T:System.IO.Stream"/>.</returns>
+            <returns>A readable <see cref="T:System.IO.Stream"/>.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ExistsAsync(System.String,System.Threading.CancellationToken)">
             <summary>
-            Asynchronously checks whether the file exists at the specified physical path or storage URI.
+            Asynchronously checks whether the file or directory exists at the specified physical path or storage URI.
             </summary>
             <param name="location">Physical path or storage URI.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning <c>true</c> if the file exists; otherwise, <c>false</c>.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ExistsAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously checks whether the file exists at the contextually resolved file location.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="fileName">Target file name including extension.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning <c>true</c> if the file exists; otherwise, <c>false</c>.</returns>
+            <returns><see langword="true"/> if the entry exists; otherwise, <see langword="false"/>.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.GetMetadataAsync(System.String,System.Threading.CancellationToken)">
             <summary>
@@ -2148,51 +2163,24 @@
             </summary>
             <param name="location">Physical path or storage URI.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a populated <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> instance.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.GetMetadataAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously retrieves storage entry metadata for a contextually resolved file location.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="fileName">Target file name including extension.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning a populated <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> instance.</returns>
+            <returns>A populated <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> instance.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.DeleteAsync(System.String,System.Threading.CancellationToken)">
             <summary>
-            Asynchronously deletes the file at the specified physical path or storage URI if it exists.
+            Asynchronously deletes the file or directory at the specified physical path or storage URI if it exists.
             </summary>
             <param name="location">Physical path or storage URI.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning <c>true</c> if the file was deleted; otherwise, <c>false</c>.</returns>
+            <returns><see langword="true"/> if the entry was deleted; otherwise, <see langword="false"/>.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.DeleteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ListEntriesAsync(System.String,System.String,System.Nullable{MelloSilveiraTools.Core.Files.Models.StorageEntryType},System.Threading.CancellationToken)">
             <summary>
-            Asynchronously deletes the file within the specified identifier and context partition if it exists.
+            Asynchronously lists storage entries within the specified <paramref name="identifier"/> and <paramref name="context"/> partition,
+            optionally filtered to only files or directories via <paramref name="entryType"/>.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="fileName">Target file name including extension.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>A value task returning <c>true</c> if the file was deleted; otherwise, <c>false</c>.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ListFilesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously lists all file metadata for files residing within the specified identifier and context partition.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>An asynchronous stream of <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> items.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ListEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously lists all storage entry metadata (both files and directories) residing within the specified identifier and context partition.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
+            <param name="entryType">Optional entry type filter; <see langword="null"/> returns both files and directories.</param>
             <param name="cancellationToken">Cancellation token.</param>
             <returns>An asynchronous stream of <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> items.</returns>
         </member>
@@ -2206,20 +2194,6 @@
             <param name="cancellationToken">Cancellation token.</param>
             <exception cref="T:System.IO.IOException">Thrown when <paramref name="overwrite"/> is <see langword="false"/> and <paramref name="destinationLocation"/> already exists.</exception>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.MoveAsync(System.String,System.String,System.String,System.String,System.Boolean,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously moves a file from <paramref name="sourceLocation"/> into the destination partition resolved from
-            <paramref name="destinationIdentifier"/>, <paramref name="destinationContext"/>, and <paramref name="destinationFileName"/>.
-            </summary>
-            <param name="sourceLocation">Current physical path or storage URI of the source file.</param>
-            <param name="destinationIdentifier">Destination identifier.</param>
-            <param name="destinationContext">Destination domain context.</param>
-            <param name="destinationFileName">Destination file name including extension.</param>
-            <param name="overwrite">When <see langword="true"/>, replaces any existing destination file; when <see langword="false"/>, throws <see cref="T:System.IO.IOException"/> if the destination already exists.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>The resolved canonical storage location of the moved file.</returns>
-            <exception cref="T:System.IO.IOException">Thrown when <paramref name="overwrite"/> is <see langword="false"/> and the destination already exists.</exception>
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ComputeSha256Async(System.String,System.Threading.CancellationToken)">
             <summary>
             Asynchronously computes the lowercase hexadecimal SHA-256 digest of the file at <paramref name="location"/>.
@@ -2228,27 +2202,17 @@
             <param name="cancellationToken">Cancellation token.</param>
             <returns>The lowercase hexadecimal SHA-256 hash string.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.ComputeSha256Async(System.String,System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Asynchronously computes the lowercase hexadecimal SHA-256 digest of the file at the contextually resolved location.
-            </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
-            <param name="fileName">Target file name including extension.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>The lowercase hexadecimal SHA-256 hash string.</returns>
-        </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.WriteAndHashAsync(System.String,System.String,System.String,System.IO.Stream,System.Threading.CancellationToken)">
             <summary>
             Asynchronously streams <paramref name="sourceStream"/> into the contextually resolved location while computing
             its lowercase hexadecimal SHA-256 digest and written byte count in a single pass.
             </summary>
-            <param name="identifier">Unique run, experiment, or analysis identifier.</param>
-            <param name="context">Business domain context.</param>
+            <param name="identifier">Mandatory unique run, experiment, or analysis identifier.</param>
+            <param name="context">Mandatory business domain context.</param>
             <param name="fileName">Target file name including extension.</param>
             <param name="sourceStream">Readable source stream to persist.</param>
             <param name="cancellationToken">Cancellation token.</param>
-            <returns>A tuple containing the resolved storage location, normalized directory, lowercase SHA-256 hash, and total written bytes.</returns>
+            <returns>A tuple containing the resolved storage location, lowercase SHA-256 hash, and total written bytes.</returns>
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.IFileStorageService.IsHealthAsync(System.Threading.CancellationToken)">
             <summary>
@@ -2325,15 +2289,12 @@
         <member name="M:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService.DeleteAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService.ListFilesAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService.ListEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService.ListEntriesAsync(System.String,System.String,System.Nullable{MelloSilveiraTools.Core.Files.Models.StorageEntryType},System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService.GetDirectory(System.String,System.String)">
             <summary>
-            Computes the directory path for the given identifier and context partition.
+            Computes the directory path for the mandatory identifier and context partition.
             </summary>
             <param name="identifier">Unique run, experiment, or analysis identifier.</param>
             <param name="context">Business domain context.</param>
@@ -3284,6 +3245,14 @@
         </member>
         <member name="M:MelloSilveiraTools.Core.Pipelines.Commands.ExecutePipeline`3.ExecuteCommandAsync(`0,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Core.Pipelines.Commands.ExecutePipeline`3.ResolveInputAsync(`0,System.Threading.CancellationToken)">
+            <summary>
+            Resolves <paramref name="request"/> into a pipeline execution input before background dispatch.
+            </summary>
+            <param name="request">Validated command request.</param>
+            <param name="cancellationToken">Token used to cancel asynchronous resolution.</param>
+            <returns>A <see cref="T:MelloSilveiraTools.Core.Models.Result`1"/> wrapping the resolved input or an error status.</returns>
         </member>
         <member name="T:MelloSilveiraTools.Core.Pipelines.Dataflow.DataflowExtensions">
             <summary>

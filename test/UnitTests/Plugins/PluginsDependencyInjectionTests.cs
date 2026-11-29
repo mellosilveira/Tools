@@ -29,10 +29,10 @@ public sealed class PluginsDependencyInjectionTests
         Mock<IFileStorageService> awsS3StorageMock)
     {
         localStorageMock
-            .Setup(s => s.ListFilesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StorageEntryType?>(), It.IsAny<CancellationToken>()))
             .Returns(EmptyEntries());
         awsS3StorageMock
-            .Setup(s => s.ListFilesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StorageEntryType?>(), It.IsAny<CancellationToken>()))
             .Returns(EmptyEntries());
 
         services.AddLogging();
@@ -190,6 +190,6 @@ public sealed class PluginsDependencyInjectionTests
 
         // Assert
         Assert.Same(settings, registeredSettings);
-        localStorageMock.Verify(s => s.ListFilesAsync(It.IsAny<string>(), PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()), Times.Once);
+        localStorageMock.Verify(s => s.ListEntriesAsync(It.IsAny<string>(), PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

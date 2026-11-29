@@ -20,13 +20,13 @@ namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.De
 /// <param name="validator">Validator for delete requests.</param>
 /// <param name="repository">Relational repository for metadata deletion.</param>
 /// <param name="serviceLocator">Service locator used to resolve <see cref="IFileStorageService"/>.</param>
-/// <param name="currentUserProvider">Optional current user provider used to enforce tenant ownership.</param>
+/// <param name="currentUserProvider">Current user provider used to enforce tenant ownership.</param>
 public sealed class DeleteStorageEntryCommand(
     ILogger<DeleteStorageEntryCommand> logger,
     IValidator<DeleteStorageEntryRequest> validator,
+    ICurrentUserProvider currentUserProvider,
     IRepository repository,
-    ServiceLocator serviceLocator,
-    ICurrentUserProvider? currentUserProvider = null)
+    ServiceLocator serviceLocator)
     : CommandBaseWithDefaultResponse<DeleteStorageEntryRequest>(validator)
 {
     /// <inheritdoc/>
@@ -42,10 +42,8 @@ public sealed class DeleteStorageEntryCommand(
             ? await repository.GetAsync<StorageEntryMetadataEntity>(request.FileId.Value, cancellationToken).ConfigureAwait(false)
             : null;
 
-        bool isSuperuser = currentUserProvider?.IsSuperuser() == true;
-        bool canDeleteEntity = currentUserProvider is null
-            || isSuperuser
-            || (entity?.UserId is long ownerId && currentUserProvider.GetCurrentUserId() == ownerId);
+        bool isSuperuser = currentUserProvider.IsSuperuser();
+        bool canDeleteEntity = isSuperuser || (entity?.UserId is long ownerId && currentUserProvider.GetCurrentUserId() == ownerId);
 
         if (entity is not null && !canDeleteEntity)
             return Result.CreateForbidden("You do not have permission to delete a public file or a file owned by another user.");
