@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Added `StorageEntryType` (`File`, `Directory`) in `MelloSilveiraTools.Core.Files.Models`.
+- Added mandatory `StorageEntryType`, `Identifier`, and `Context` columns to `storage_entry_metadata` (`0003_add_identifier_context_to_storage_entry_metadata.sql`) and direct filters on `StorageEntryMetadataEntity` / `StorageEntryMetadataFilter` matching `StorageEntryMetadata`.
+- Added `AnonymousStorageLocationJsonTypeInfoResolver` in `MelloSilveiraTools.WebApi` (wired into `AddWebApiServices` and `ConfigureToolsHttpJsonOptions`) so serialized HTTP JSON responses omit `StorageEntryMetadata.Location` for anonymous callers while preserving it for authenticated users and keeping `Core.StorageEntryMetadata` unchanged.
+- Added `StrainStorageEntryId` and `StressStorageEntryId` support on `ExperimentalDataGroupRequest` (and `WebUi`'s `ExperimentalDataGroupDto`), `ExperimentalDataGroupLocationResolver`, and `ExecutePipeline.ResolveInputAsync` so anonymous callers and the `WebUi` workbench can run pipelines using storage metadata IDs without exposing physical paths.
+- Added `GET /api/v1/parametric-sweeps/models` (`GetParametricSweepModelsCommand`) and shared folder/spooling helpers across `FileStorageServiceBase` and `CloudFileStorageServiceBase`.
+
+### Changed
+- Standardized `StorageEntryMetadata`, `StorageEntryMetadataEntity`, and `StorageEntryMetadataFilter` around `(StorageProvider, StorageEntryType, Location, Identifier, Context, SizeBytes, CreatedAt/CreationTimestamp, FileName)` and extracted `StorageEntryResultMapper` as a pure DI mapper for `StorageEntryResultData`.
+- Consolidated `LocalFileStorageService`, `AwsS3FileStorageService`, and `BlobStorageFileStorageService` directory, partition, spooling, and listing logic into `FileStorageServiceBase` and `CloudFileStorageServiceBase`.
+- Aligned `WebUi`'s `ExperimentalUploadResponseDto` (`StrainFileMetadata` / `StressFileMetadata`) and `SampleDatasetDto` with redacted anonymous `Location` handling.
+
+### Fixed
+- Fixed swapped `(Context, pipelineIdentifier)` order in `ExperimentalDataFileWriterStep.CreateAsync` so artifacts persist under the canonical `{Identifier}/{Context}/{FileName}` layout.
+
+### Breaking
+- Replaced `protected abstract ExecutePipeline<TRequest, TInput, TOutput>.MapToInput(TRequest)` with `protected abstract ResolveInputAsync(TRequest, CancellationToken)` returning `Task<Result<TInput>>`.
+- Removed `Directory`, `IsFile`, and `IsDirectory` from `StorageEntryMetadata`, removed `Directory` and `ExtractDirectory` from `StorageEntryMetadataEntity`, and removed `Directory` from `StorageEntryMetadataFilter` and migration `0003_add_identifier_context_to_storage_entry_metadata.sql`.
+- Simplified `IFileStorageService` and `FileStorageServiceBase`: merged `ListFilesAsync` and `ListEntriesAsync` into `ListEntriesAsync(identifier, context, StorageEntryType? entryType = null, cancellationToken)`, removed `ExtractDirectory` and redundant 3-arg `(identifier, context, fileName)` overloads of `OpenReadAsync`/`ExistsAsync`/`GetMetadataAsync`/`DeleteAsync`/`ComputeSha256Async`/`MoveAsync`, dropped `Directory` from `WriteAndHashAsync` tuple output, and strictly enforced non-empty `Identifier` and `Context` partitions across all storage providers.
+- Removed optional `= null` defaults and redundant `Identifier`/`Context` properties from `StorageEntryResultData` (now read via `StorageEntryResultData.Metadata`).
+
 ## [3.0.0] - 2026-11-27
 ### Added
 - **Turnkey Quickstart, Web Workbench & Multi-Platform Launcher (`WebApi.Host`, `WebUi`, `Launcher`, `Docker`, `CI`)**:

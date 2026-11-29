@@ -1,5 +1,6 @@
 using MelloSilveiraTools.WebUi.Models;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -11,14 +12,36 @@ using System.Text.Json.Serialization;
 namespace MelloSilveiraTools.WebUi.Services;
 
 /// <summary>
+/// Represents the session state restored from browser <c>sessionStorage</c> on startup.
+/// </summary>
+public enum RestoredSessionMode
+{
+    /// <summary>No active authenticated or anonymous session was found.</summary>
+    None = 0,
+
+    /// <summary>A valid JWE bearer token was restored and verified with the server.</summary>
+    Authenticated = 1,
+
+    /// <summary>The user previously selected anonymous public mode in this browser tab.</summary>
+    Anonymous = 2,
+
+    /// <summary>A stored JWE token was present but expired or rejected by the server.</summary>
+    Expired = 3
+}
+
+/// <summary>
 /// Typed HTTP client encapsulating every <c>MelloSilveiraTools.WebApi.Host</c> surface:
 /// JWE authentication, sample datasets, experimental data single/batch pipelines,
 /// parametric sensitivity sweeps, NDJSON streaming, CRUD queries, Mechanics of Materials,
 /// storage entry metadata, and dynamic plugin management.
 /// </summary>
-public sealed class ApiClientService(HttpClient httpClient)
+public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProvider, HttpClient httpClient)
 {
     private const long MaxUploadSizeBytes = 50L * 1024 * 1024;
+    private const string SessionTokenStorageKey = "mst.webui.jwe";
+    private const string SessionEntryModeStorageKey = "mst.webui.entryMode";
+    private const string AnonymousModeValue = "anonymous";
+    private const string AuthenticatedModeValue = "authenticated";
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -43,6 +66,65 @@ public sealed class ApiClientService(HttpClient httpClient)
     /// <summary>Gets whether the authenticated caller currently holds superuser privileges.</summary>
     public bool IsSuperuser => CurrentUser?.IsSuperuser == true;
 
+    /// <summary>
+    /// Restores either an authenticated JWE session or an explicit anonymous mode selection from <c>sessionStorage</c>.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The restored session state.</returns>
+    public async Task<RestoredSessionMode> RestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        string? storedTokenJson = await GetSessionItemAsync(SessionTokenStorageKey, cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(storedTokenJson))
+        {
+            AuthTokenDto? storedToken = DeserializeTokenSafe(storedTokenJson);
+            if (storedToken is not null
+                && !string.IsNullOrWhiteSpace(storedToken.Value)
+                && storedToken.ExpiresOn > timeProvider.GetUtcNow())
+            {
+                SetToken(storedToken);
+                CurrentUserInfoDto? user = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+                if (user is not null)
+                {
+                    CurrentUser = user;
+                    return RestoredSessionMode.Authenticated;
+                }
+            }
+
+            await ClearStoredSessionAsync(cancellationToken).ConfigureAwait(false);
+            Logout();
+            return RestoredSessionMode.Expired;
+        }
+
+        string? entryMode = await GetSessionItemAsync(SessionEntryModeStorageKey, cancellationToken).ConfigureAwait(false);
+        if (string.Equals(entryMode, AnonymousModeValue, StringComparison.Ordinal))
+            return RestoredSessionMode.Anonymous;
+
+        return RestoredSessionMode.None;
+    }
+
+    /// <summary>
+    /// Persists anonymous public mode for the active browser tab and clears any stored credentials.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task EnterAnonymousModeAsync(CancellationToken cancellationToken = default)
+    {
+        Logout();
+        await RemoveSessionItemAsync(SessionTokenStorageKey, cancellationToken).ConfigureAwait(false);
+        await SetSessionItemAsync(SessionEntryModeStorageKey, AnonymousModeValue, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Clears any active session or anonymous mode preference so the user returns to the login gate.</summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task LogoutAsync(CancellationToken cancellationToken = default)
+    {
+        Logout();
+        await ClearStoredSessionAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Fetches aggregated backend health status from <c>GET /api/health</c>.</summary>
+    public Task<ApiResultDto<HealthCheckResultDto>> GetHealthStatusAsync(CancellationToken cancellationToken = default) =>
+        GetApiResultAsync<HealthCheckResultDto>("/api/health", cancellationToken);
+
     /// <summary>Authenticates an existing user via <c>POST /api/v1/auth/login</c>.</summary>
     public Task<ApiResultDto<AuthTokenDto>> LoginAsync(string username, string password, CancellationToken cancellationToken = default) =>
         AuthenticateAsync("/api/v1/auth/login", username, password, cancellationToken);
@@ -66,6 +148,7 @@ public sealed class ApiClientService(HttpClient httpClient)
         {
             SetToken(result.Data);
             CurrentUser = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            await PersistAuthenticatedSessionAsync(result.Data, cancellationToken).ConfigureAwait(false);
         }
 
         return result;
@@ -137,6 +220,8 @@ public sealed class ApiClientService(HttpClient httpClient)
                 Name = pair.Key.Replace('_', ' '),
                 StrainFileLocation = pair.Value.Strain.Metadata.Location,
                 StressFileLocation = pair.Value.Stress.Metadata.Location,
+                StrainFileName = pair.Value.Strain.Metadata.FileName ?? string.Empty,
+                StressFileName = pair.Value.Stress.Metadata.FileName ?? string.Empty,
                 StrainEntityId = pair.Value.Strain.EntityId,
                 StressEntityId = pair.Value.Stress.EntityId
             });
@@ -260,6 +345,13 @@ public sealed class ApiClientService(HttpClient httpClient)
         ExecuteParametricSweepFromExperimentalDataRequestDto request,
         CancellationToken cancellationToken = default) =>
         PostNdjsonStringsAsync("/api/v1/parametric-sweeps/process/experimental-data", request, cancellationToken);
+
+    /// <summary>Lists parametric sweep supported models and their ConstantVariables/ArrayVariables keys via <c>GET /api/v1/parametric-sweeps/models</c>.</summary>
+    public async Task<List<ParametricSweepModelMetadataDto>> GetParametricSweepModelsAsync(CancellationToken cancellationToken = default)
+    {
+        ApiResultDto<List<ParametricSweepModelMetadataDto>> result = await GetApiResultAsync<List<ParametricSweepModelMetadataDto>>("/api/v1/parametric-sweeps/models", cancellationToken).ConfigureAwait(false);
+        return result.Success && result.Data is not null ? result.Data : [];
+    }
 
     /// <summary>Lists all registered mechanical constitutive models and their JSON Schemas via <c>GET /api/v1/mechanics/models</c>.</summary>
     public async Task<List<MechanicalModelMetadataDto>> GetMechanicalModelsAsync(CancellationToken cancellationToken = default)
@@ -546,9 +638,69 @@ public sealed class ApiClientService(HttpClient httpClient)
         {
             SetToken(result.Data);
             CurrentUser = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            await PersistAuthenticatedSessionAsync(result.Data, cancellationToken).ConfigureAwait(false);
         }
 
         return result;
+    }
+
+    private async Task PersistAuthenticatedSessionAsync(AuthTokenDto authToken, CancellationToken cancellationToken)
+    {
+        string tokenJson = JsonSerializer.Serialize(authToken, _jsonOptions);
+        await SetSessionItemAsync(SessionTokenStorageKey, tokenJson, cancellationToken).ConfigureAwait(false);
+        await SetSessionItemAsync(SessionEntryModeStorageKey, AuthenticatedModeValue, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ClearStoredSessionAsync(CancellationToken cancellationToken)
+    {
+        await RemoveSessionItemAsync(SessionTokenStorageKey, cancellationToken).ConfigureAwait(false);
+        await RemoveSessionItemAsync(SessionEntryModeStorageKey, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<string?> GetSessionItemAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await jsRuntime.InvokeAsync<string?>("sessionStorage.getItem", cancellationToken, key).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private async Task SetSessionItemAsync(string key, string value, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", cancellationToken, key, value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    private async Task RemoveSessionItemAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", cancellationToken, key).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    private static AuthTokenDto? DeserializeTokenSafe(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<AuthTokenDto>(json, _jsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private async Task<CurrentUserInfoDto?> FetchCurrentUserAsync(CancellationToken cancellationToken)

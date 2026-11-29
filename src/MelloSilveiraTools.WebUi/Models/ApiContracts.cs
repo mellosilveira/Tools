@@ -76,20 +76,26 @@ public sealed record StorageEntryMetadataInfoDto
     /// <summary>Gets the storage provider name (e.g., <c>Local</c>).</summary>
     public string StorageProvider { get; init; } = string.Empty;
 
-    /// <summary>Gets the canonical physical path or URI.</summary>
-    public string Location { get; init; } = string.Empty;
+    /// <summary>Gets the storage entry kind (<c>File</c> or <c>Directory</c>).</summary>
+    public string StorageEntryType { get; init; } = string.Empty;
 
-    /// <summary>Gets the containing directory or prefix.</summary>
-    public string Directory { get; init; } = string.Empty;
+    /// <summary>Gets the canonical physical path or URI when the caller is authenticated; omitted for anonymous callers.</summary>
+    public string? Location { get; init; }
 
-    /// <summary>Gets the stored file name, if applicable.</summary>
-    public string? FileName { get; init; }
+    /// <summary>Gets the storage partition identifier.</summary>
+    public string Identifier { get; init; } = string.Empty;
+
+    /// <summary>Gets the storage domain context partition.</summary>
+    public string Context { get; init; } = string.Empty;
 
     /// <summary>Gets the file size in bytes.</summary>
     public long SizeBytes { get; init; }
 
     /// <summary>Gets the creation UTC timestamp.</summary>
     public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Gets the stored file name, if applicable.</summary>
+    public string? FileName { get; init; }
 }
 
 /// <summary>
@@ -97,11 +103,14 @@ public sealed record StorageEntryMetadataInfoDto
 /// </summary>
 public sealed record StorageEntryResultDto
 {
+    /// <summary>Gets the physical storage metadata.</summary>
+    public StorageEntryMetadataInfoDto Metadata { get; init; } = new();
+
     /// <summary>Gets the database metadata entity identifier.</summary>
     public long EntityId { get; init; }
 
-    /// <summary>Gets the physical storage metadata.</summary>
-    public StorageEntryMetadataInfoDto Metadata { get; init; } = new();
+    /// <summary>Gets the optional external correlation identifier.</summary>
+    public string? ExternalIdentifier { get; init; }
 }
 
 /// <summary>
@@ -115,11 +124,17 @@ public sealed record SampleDatasetDto
     /// <summary>Gets the human-readable dataset name.</summary>
     public string Name { get; init; } = string.Empty;
 
-    /// <summary>Gets the resolved storage location of the raw strain CSV file.</summary>
-    public string StrainFileLocation { get; init; } = string.Empty;
+    /// <summary>Gets the resolved storage location of the raw strain CSV file when authenticated; <see langword="null"/> when anonymous.</summary>
+    public string? StrainFileLocation { get; init; }
 
-    /// <summary>Gets the resolved storage location of the raw stress CSV file.</summary>
-    public string StressFileLocation { get; init; } = string.Empty;
+    /// <summary>Gets the resolved storage location of the raw stress CSV file when authenticated; <see langword="null"/> when anonymous.</summary>
+    public string? StressFileLocation { get; init; }
+
+    /// <summary>Gets the raw strain CSV file name.</summary>
+    public string StrainFileName { get; init; } = string.Empty;
+
+    /// <summary>Gets the raw stress CSV file name.</summary>
+    public string StressFileName { get; init; } = string.Empty;
 
     /// <summary>Gets the database entity ID of the strain CSV.</summary>
     public long StrainEntityId { get; init; }
@@ -136,11 +151,19 @@ public sealed record ExperimentalUploadResponseDto
     /// <summary>Gets the unique correlation identifier assigned to the upload.</summary>
     public string UploadIdentifier { get; init; } = string.Empty;
 
-    /// <summary>Gets the canonical storage location of the strain CSV.</summary>
-    public string StrainFileLocation { get; init; } = string.Empty;
+    /// <summary>Gets the stored metadata for the uploaded strain CSV.</summary>
+    public StorageEntryMetadataInfoDto? StrainFileMetadata { get; init; }
 
-    /// <summary>Gets the canonical storage location of the stress CSV.</summary>
-    public string StressFileLocation { get; init; } = string.Empty;
+    /// <summary>Gets the stored metadata for the uploaded stress CSV.</summary>
+    public StorageEntryMetadataInfoDto? StressFileMetadata { get; init; }
+
+    /// <summary>Gets the canonical storage location of the strain CSV when authenticated.</summary>
+    [JsonIgnore]
+    public string? StrainFileLocation => StrainFileMetadata?.Location;
+
+    /// <summary>Gets the canonical storage location of the stress CSV when authenticated.</summary>
+    [JsonIgnore]
+    public string? StressFileLocation => StressFileMetadata?.Location;
 
     /// <summary>Gets the database metadata ID of the stored strain CSV.</summary>
     public long StrainStorageEntryId { get; init; }
@@ -160,11 +183,42 @@ public sealed record ExperimentalDataGroupDto
     /// <summary>Gets the optional initial time threshold to ignore transient data.</summary>
     public double? StartExperimentalTimeThreshold { get; init; }
 
-    /// <summary>Gets the storage location of the raw strain CSV file.</summary>
-    public required string StrainFileLocation { get; init; }
+    /// <summary>Gets the optional storage location of the raw strain CSV file.</summary>
+    public string? StrainFileLocation { get; init; }
 
-    /// <summary>Gets the storage location of the raw stress CSV file.</summary>
-    public required string StressFileLocation { get; init; }
+    /// <summary>Gets the optional storage location of the raw stress CSV file.</summary>
+    public string? StressFileLocation { get; init; }
+
+    /// <summary>Gets the optional database storage entry ID of the raw strain CSV file.</summary>
+    public long? StrainStorageEntryId { get; init; }
+
+    /// <summary>Gets the optional database storage entry ID of the raw stress CSV file.</summary>
+    public long? StressStorageEntryId { get; init; }
+
+    /// <summary>Gets an optional client-side display label for queued batch groups.</summary>
+    [JsonIgnore]
+    public string? DisplayLabel { get; init; }
+}
+
+/// <summary>
+/// Optional segmentation tolerances and smoothing configuration mirroring <c>ExperimentalDataProcessingOptions</c>.
+/// </summary>
+public sealed record ExperimentalDataProcessingOptionsDto
+{
+    /// <summary>Gets the moving-window buffer size used for derivative smoothing.</summary>
+    public ushort BufferSize { get; init; } = 10;
+
+    /// <summary>Gets the absolute numerical tolerance.</summary>
+    public double Tolerance { get; init; } = 1e-10;
+
+    /// <summary>Gets the relative numerical comparison tolerance.</summary>
+    public double RelativeTolerance { get; init; } = 1e-8;
+
+    /// <summary>Gets the strain-rate transition tolerance.</summary>
+    public double RateTolerance { get; init; } = 1e-10;
+
+    /// <summary>Gets the strain-acceleration transition tolerance.</summary>
+    public double AccelerationTolerance { get; init; } = 1e-10;
 }
 
 /// <summary>
@@ -185,10 +239,25 @@ public sealed record ExecuteExperimentalDataRequestDto
     public string CurveFitterType { get; init; } = "Alglib";
 
     /// <summary>Gets the target R-squared determination coefficient threshold.</summary>
-    public double TargetRSquared { get; init; } = 0.90;
+    public double TargetRSquared { get; init; } = 0.99;
+
+    /// <summary>Gets the confidence level for parameter interval estimation (strictly between 0 and 1).</summary>
+    public double ConfidenceLevel { get; init; } = 0.95;
+
+    /// <summary>Gets the consecutive points threshold required to detect a steady-state asymptote.</summary>
+    public int AsymptoteConsecutivePointsThreshold { get; init; } = 5;
+
+    /// <summary>Gets the optional time step used during extended simulation.</summary>
+    public double? SimulationTimeStep { get; init; }
+
+    /// <summary>Gets the optional target final simulation time.</summary>
+    public double? FinalSimulationTime { get; init; }
 
     /// <summary>Gets the optional downsampling skip time step.</summary>
     public double? DownsamplingSkipTimeStep { get; init; }
+
+    /// <summary>Gets optional segmentation tolerances and buffer smoothing options.</summary>
+    public ExperimentalDataProcessingOptionsDto? Options { get; init; }
 }
 
 /// <summary>
@@ -209,13 +278,31 @@ public sealed record ExecuteBatchExperimentalDataRequestDto
     public string CurveFitterType { get; init; } = "Alglib";
 
     /// <summary>Gets the target R-squared determination coefficient threshold.</summary>
-    public double TargetRSquared { get; init; } = 0.90;
+    public double TargetRSquared { get; init; } = 0.99;
+
+    /// <summary>Gets the confidence level for parameter interval estimation (strictly between 0 and 1).</summary>
+    public double ConfidenceLevel { get; init; } = 0.95;
+
+    /// <summary>Gets the consecutive points threshold required to detect a steady-state asymptote.</summary>
+    public int AsymptoteConsecutivePointsThreshold { get; init; } = 5;
+
+    /// <summary>Gets the optional time step used during extended simulation.</summary>
+    public double? SimulationTimeStep { get; init; }
+
+    /// <summary>Gets the optional target final simulation time.</summary>
+    public double? FinalSimulationTime { get; init; }
 
     /// <summary>Gets the execution mode (<c>Sequential</c> or <c>Parallel</c>).</summary>
     public string ExecutionMode { get; init; } = "Sequential";
 
+    /// <summary>Gets the optional maximum degree of parallelism when running in parallel mode.</summary>
+    public int? MaxDegreeOfParallelism { get; init; }
+
     /// <summary>Gets the optional downsampling skip time step.</summary>
     public double? DownsamplingSkipTimeStep { get; init; }
+
+    /// <summary>Gets optional segmentation tolerances and buffer smoothing options.</summary>
+    public ExperimentalDataProcessingOptionsDto? Options { get; init; }
 }
 
 /// <summary>
@@ -342,11 +429,29 @@ public sealed record RangeParametersDto
     /// <summary>Gets the sweep start value.</summary>
     public double InitialPoint { get; init; }
 
-    /// <summary>Gets the sweep end value.</summary>
-    public double FinalPoint { get; init; }
+    /// <summary>Gets the optional sweep end value.</summary>
+    public double? FinalPoint { get; init; }
 
-    /// <summary>Gets the discretization increment.</summary>
-    public double Step { get; init; }
+    /// <summary>Gets the optional additive discretization increment.</summary>
+    public double? Step { get; init; }
+
+    /// <summary>Gets the optional multiplicative factor used to iterate geometrically (&gt; 1).</summary>
+    public double? MultiplicativeFactor { get; init; }
+}
+
+/// <summary>
+/// Parametric sweep model metadata returned by <c>GET /api/v1/parametric-sweeps/models</c>.
+/// </summary>
+public sealed record ParametricSweepModelMetadataDto
+{
+    /// <summary>Gets the registered mechanical constitutive model name.</summary>
+    public string MechanicalModelName { get; init; } = string.Empty;
+
+    /// <summary>Gets the scalar variable keys supported in <c>ConstantVariables</c>.</summary>
+    public List<string> ConstantVariableNames { get; init; } = [];
+
+    /// <summary>Gets the array variable keys supported in <c>ArrayVariables</c>.</summary>
+    public List<string> ArrayVariableNames { get; init; } = [];
 }
 
 /// <summary>
@@ -381,8 +486,14 @@ public sealed record ExecuteDirectParametricSweepRequestDto
     /// <summary>Gets optional scalar constitutive variable sweep ranges.</summary>
     public Dictionary<string, RangeParametersDto> ConstantVariables { get; init; } = [];
 
+    /// <summary>Gets optional indexed array constitutive variable sweep ranges.</summary>
+    public Dictionary<string, Dictionary<int, RangeParametersDto>> ArrayVariables { get; init; } = [];
+
     /// <summary>Gets the ramp-time consideration regime.</summary>
     public string RampTimeConsideration { get; init; } = "Disregard";
+
+    /// <summary>Gets the optional loading ramp duration in seconds.</summary>
+    public double? RampTime { get; init; }
 
     /// <summary>Gets the simulation initial time.</summary>
     public double InitialTime { get; init; } = 1.0;
@@ -414,17 +525,26 @@ public sealed record ExecuteParametricSweepFromExperimentalDataRequestDto
     /// <summary>Gets the execution mode (<c>Sequential</c> or <c>Parallel</c>).</summary>
     public string ExecutionMode { get; init; } = "Sequential";
 
+    /// <summary>Gets the optional maximum degree of parallelism when running in parallel mode.</summary>
+    public int? MaxDegreeOfParallelism { get; init; }
+
     /// <summary>Gets the baseline strain value.</summary>
     public double BaseStrain { get; init; } = 0.04;
 
-    /// <summary>Gets the strain range definition.</summary>
-    public required RangeParametersDto StrainRange { get; init; }
+    /// <summary>Gets the optional strain range definition.</summary>
+    public RangeParametersDto? StrainRange { get; init; }
 
-    /// <summary>Gets optional additional constitutive variable sweep ranges.</summary>
+    /// <summary>Gets optional scalar constitutive variable sweep ranges.</summary>
     public Dictionary<string, RangeParametersDto> ConstantVariables { get; init; } = [];
+
+    /// <summary>Gets optional indexed array constitutive variable sweep ranges.</summary>
+    public Dictionary<string, Dictionary<int, RangeParametersDto>> ArrayVariables { get; init; } = [];
 
     /// <summary>Gets the ramp-time consideration regime.</summary>
     public string RampTimeConsideration { get; init; } = "Disregard";
+
+    /// <summary>Gets the optional loading ramp duration in seconds.</summary>
+    public double? RampTime { get; init; }
 
     /// <summary>Gets the simulation initial time.</summary>
     public double InitialTime { get; init; } = 1.0;
@@ -700,3 +820,39 @@ public sealed record ChartDataPoint(double Time, double Strain, double Stress, s
 /// <param name="FinalStress">Final stress at tf.</param>
 /// <param name="PercentageDeltaStress">Relative stress relaxation percentage.</param>
 public sealed record SensitivityPoint(double VariableValue, double InitialStress, double FinalStress, double PercentageDeltaStress);
+
+/// <summary>
+/// Aggregated backend health-check payload returned by <c>GET /api/health</c>.
+/// </summary>
+public sealed record HealthCheckResultDto
+{
+    /// <summary>Gets the overall backend status (<c>Healthy</c>, <c>Degraded</c>, or <c>Unhealthy</c>).</summary>
+    public string Status { get; init; } = string.Empty;
+
+    /// <summary>Gets the total evaluation duration in milliseconds.</summary>
+    public double TotalDurationMs { get; init; }
+
+    /// <summary>Gets individual health checks keyed by registration name.</summary>
+    public Dictionary<string, HealthCheckEntryResultDto> Checks { get; init; } = [];
+}
+
+/// <summary>
+/// Individual backend health-check entry within <see cref="HealthCheckResultDto.Checks"/>.
+/// </summary>
+public sealed record HealthCheckEntryResultDto
+{
+    /// <summary>Gets the entry status (<c>Healthy</c>, <c>Degraded</c>, or <c>Unhealthy</c>).</summary>
+    public string Status { get; init; } = string.Empty;
+
+    /// <summary>Gets the entry execution duration in milliseconds.</summary>
+    public double DurationMs { get; init; }
+
+    /// <summary>Gets an optional human-readable status description.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Gets an optional failure message when the check failed.</summary>
+    public string? Error { get; init; }
+
+    /// <summary>Gets optional structured check metadata.</summary>
+    public Dictionary<string, JsonElement>? Data { get; init; }
+}

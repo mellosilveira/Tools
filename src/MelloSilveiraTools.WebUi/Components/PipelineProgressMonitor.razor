@@ -1,34 +1,36 @@
-<div class="card">
+<div class="card stack-gap">
     <h2>Real-Time Pipeline Progress (NDJSON Stream)</h2>
     @if (Events.Count == 0)
     {
-        <p style="color: var(--muted); font-size: 0.9rem;">No pipeline telemetry received yet.</p>
+        <p class="muted">No pipeline telemetry received yet.</p>
     }
     else
     {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Step</th>
-                    <th>State</th>
-                    <th>Items (Processed / Received)</th>
-                    <th>Progress</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (PipelineProgressEventDto item in LatestByStep)
-                {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
                     <tr>
-                        <td>@item.StepName</td>
-                        <td>
-                            <span class="badge @GetStateClass(item.State)">@item.State</span>
-                        </td>
-                        <td>@item.ProcessedItems / @item.ReceivedItems</td>
-                        <td>@item.ProgressPercentage.ToString("F1")%</td>
+                        <th>Step</th>
+                        <th>State</th>
+                        <th>Items (Processed / Received)</th>
+                        <th>Progress</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (PipelineProgressEventDto item in LatestByStep)
+                    {
+                        <tr>
+                            <td>@item.StepName</td>
+                            <td>
+                                <span class="badge @GetStateClass(item.State)">@item.State</span>
+                            </td>
+                            <td>@item.ProcessedItems / @item.ReceivedItems</td>
+                            <td>@item.ProgressPercentage.ToString("F1")%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
 </div>
 

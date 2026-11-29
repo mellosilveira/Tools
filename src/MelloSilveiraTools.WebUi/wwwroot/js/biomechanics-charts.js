@@ -10,7 +10,12 @@ window.biomechanicsCharts = {
         const chart = echarts.init(el, null, { renderer: 'canvas' });
         const resizeHandler = () => chart.resize();
         window.addEventListener('resize', resizeHandler);
-        this.instances[elementId] = { chart, resizeHandler };
+        let resizeObserver = null;
+        if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(() => chart.resize());
+            resizeObserver.observe(el);
+        }
+        this.instances[elementId] = { chart, resizeHandler, resizeObserver };
         return chart;
     },
 
@@ -153,6 +158,9 @@ window.biomechanicsCharts = {
         const entry = this.instances[elementId];
         if (entry) {
             window.removeEventListener('resize', entry.resizeHandler);
+            if (entry.resizeObserver) {
+                entry.resizeObserver.disconnect();
+            }
             entry.chart.dispose();
             delete this.instances[elementId];
         }

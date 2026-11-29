@@ -5,6 +5,10 @@
         <h2>Upload Storage Entry</h2>
         <div class="form-grid">
             <div class="form-group">
+                <label for="st-ext">External Identifier</label>
+                <input id="st-ext" type="text" class="form-control" placeholder="Optional (e.g. Sim_ACL_01)" @bind="_uploadExternalId" />
+            </div>
+            <div class="form-group">
                 <label for="st-id">Identifier</label>
                 <input id="st-id" type="text" class="form-control" placeholder="e.g. experiment-01" @bind="_uploadIdentifier" />
             </div>
@@ -12,14 +16,10 @@
                 <label for="st-ctx">Context</label>
                 <input id="st-ctx" type="text" class="form-control" placeholder="e.g. datasets" @bind="_uploadContext" />
             </div>
-            <div class="form-group">
-                <label for="st-ext">External Identifier (optional)</label>
-                <input id="st-ext" type="text" class="form-control" placeholder="Correlation ID" @bind="_uploadExternalId" />
-            </div>
         </div>
         <div class="form-group">
-            <label>Select File</label>
-            <InputFile OnChange="OnUploadFileSelected" class="form-control" />
+            <label for="st-file">File</label>
+            <InputFile id="st-file" OnChange="OnUploadFileSelected" class="form-control" />
         </div>
         <button class="btn btn-primary" @onclick="UploadFileAsync" disabled="@(_isBusy || _selectedFile is null)">
             Upload to Storage
@@ -31,15 +31,15 @@
         <div class="form-grid">
             <div class="form-group">
                 <label for="flt-ext">External Identifier</label>
-                <input id="flt-ext" type="text" class="form-control" @bind="_filterExternalId" />
+                <input id="flt-ext" type="text" class="form-control" placeholder="Filter by external identifier" @bind="_filterExternalId" />
             </div>
             <div class="form-group">
                 <label for="flt-id">Identifier</label>
-                <input id="flt-id" type="text" class="form-control" @bind="_filterIdentifier" />
+                <input id="flt-id" type="text" class="form-control" placeholder="Filter by identifier" @bind="_filterIdentifier" />
             </div>
             <div class="form-group">
                 <label for="flt-ctx">Context</label>
-                <input id="flt-ctx" type="text" class="form-control" @bind="_filterContext" />
+                <input id="flt-ctx" type="text" class="form-control" placeholder="Filter by context" @bind="_filterContext" />
             </div>
         </div>
         <div class="btn-row">
@@ -63,6 +63,9 @@
             <thead>
                 <tr>
                     <th>ID</th>
+                    <th>External Identifier</th>
+                    <th>Identifier</th>
+                    <th>Context</th>
                     <th>File Name</th>
                     <th>Provider</th>
                     <th>Size</th>
@@ -71,26 +74,38 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (StorageEntryResultDto entry in _entries)
+                @if (_entries.Count == 0)
                 {
                     <tr>
-                        <td>@entry.EntityId</td>
-                        <td><strong>@(entry.Metadata.FileName ?? "(directory)")</strong></td>
-                        <td>@entry.Metadata.StorageProvider</td>
-                        <td>@FormatSize(entry.Metadata.SizeBytes)</td>
-                        <td>@entry.Metadata.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>
-                            <div class="btn-row">
-                                <a class="btn btn-sm btn-secondary" href="@($"/api/v1/storage-entry-metadata/{entry.EntityId}/download")" download>Download</a>
-                                <button class="btn btn-sm btn-secondary" @onclick="@(() => PreviewEntryAsync(entry))" disabled="@_isBusy">Preview</button>
-                                @if (ApiClient.IsAuthenticated)
-                                {
-                                    <button class="btn btn-sm btn-secondary" @onclick="@(() => BeginOverwrite(entry.EntityId))" disabled="@_isBusy">Overwrite</button>
-                                    <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteEntryAsync(entry.EntityId))" disabled="@_isBusy">Delete</button>
-                                }
-                            </div>
-                        </td>
+                        <td colspan="9" class="muted table-empty">No storage entries match the current filters.</td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (StorageEntryResultDto entry in _entries)
+                    {
+                        <tr>
+                            <td>@entry.EntityId</td>
+                            <td>@DisplayOrDash(entry.ExternalIdentifier)</td>
+                            <td>@DisplayOrDash(entry.Metadata.Identifier)</td>
+                            <td>@DisplayOrDash(entry.Metadata.Context)</td>
+                            <td><strong>@(entry.Metadata.FileName ?? "(directory)")</strong></td>
+                            <td>@entry.Metadata.StorageProvider</td>
+                            <td>@FormatSize(entry.Metadata.SizeBytes)</td>
+                            <td class="text-nowrap">@entry.Metadata.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <div class="btn-row">
+                                    <a class="btn btn-sm btn-secondary" href="@($"/api/v1/storage-entry-metadata/{entry.EntityId}/download")" download>Download</a>
+                                    <button class="btn btn-sm btn-secondary" @onclick="@(() => PreviewEntryAsync(entry))" disabled="@_isBusy">Preview</button>
+                                    @if (ApiClient.IsAuthenticated)
+                                    {
+                                        <button class="btn btn-sm btn-secondary" @onclick="@(() => BeginOverwrite(entry.EntityId))" disabled="@_isBusy">Overwrite</button>
+                                        <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteEntryAsync(entry.EntityId))" disabled="@_isBusy">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -98,10 +113,10 @@
 
     @if (_overwriteEntryId.HasValue)
     {
-        <div class="stack-gap" style="padding-top: 0.75rem; border-top: 1px solid var(--border);">
+        <div class="stack-gap storage-overwrite-panel">
             <h3>Overwrite Entry #@_overwriteEntryId.Value</h3>
             <div class="btn-row">
-                <InputFile OnChange="OnOverwriteFileSelected" class="form-control" style="max-width: 340px;" />
+                <InputFile OnChange="OnOverwriteFileSelected" class="form-control storage-overwrite-input" />
                 <button class="btn btn-primary" @onclick="CommitOverwriteAsync" disabled="@(_isBusy || _overwriteFile is null)">Confirm Overwrite</button>
                 <button class="btn btn-secondary" @onclick="CancelOverwrite">Cancel</button>
             </div>
@@ -311,6 +326,9 @@
             _isBusy = false;
         }
     }
+
+    private static string DisplayOrDash(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "-" : value;
 
     private static string FormatSize(long bytes) => bytes switch
     {

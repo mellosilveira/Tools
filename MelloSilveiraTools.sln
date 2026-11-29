@@ -6,6 +6,7 @@ MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "etc", "etc", "{C87CB27D-FD2A-4506-A353-F6B36AA39AFB}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
+		.gitignore = .gitignore
 		CHANGELOG.md = CHANGELOG.md
 		coverlet.runsettings = coverlet.runsettings
 		Directory.Build.props = Directory.Build.props
