@@ -1,0 +1,382 @@
+@using System.Globalization
+@using System.Text.Json.Nodes
+
+@if (_rootObject is null || _visibleProperties.Count == 0)
+{
+    @if (!HideDiscriminator && !string.IsNullOrWhiteSpace(_discriminator))
+    {
+        <span class="badge badge-info" title="$type">@_discriminator</span>
+    }
+    else
+    {
+        <span class="muted">@EmptyMessage</span>
+    }
+}
+else if (Compact && IsReadOnly)
+{
+    <div class="json-compact-stack">
+        @if (!HideDiscriminator && !string.IsNullOrWhiteSpace(_discriminator))
+        {
+            <div class="mb-xs">
+                <span class="badge badge-info" title="$type">@_discriminator</span>
+            </div>
+        }
+
+        @if (_scalarProperties.Count > 0)
+        {
+            <div class="json-kv-chip-grid">
+                @foreach (KeyValuePair<string, JsonNode?> entry in _scalarProperties)
+                {
+                    <div class="json-kv-chip" title="@($"{entry.Key}: {DynamicJsonFieldHelper.FormatScalarDisplay(entry.Value)}")">
+                        <span class="json-kv-label">@DynamicJsonFieldHelper.FormatLabel(entry.Key)</span>
+                        <span class="json-kv-value">@DynamicJsonFieldHelper.FormatScalarDisplay(entry.Value)</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (_complexProperties.Count > 0)
+        {
+            <div class="json-nested-cards-grid">
+                @foreach (KeyValuePair<string, JsonNode?> entry in _complexProperties)
+                {
+                    @if (entry.Value is JsonObject childObj)
+                    {
+                        <div class="json-ro-nested">
+                            <div class="json-ro-nested-header" title="@entry.Key">
+                                <span>@DynamicJsonFieldHelper.FormatLabel(entry.Key)</span>
+                            </div>
+                            <DynamicJsonFields ObjectNode="childObj" IsReadOnly="true" Compact="true" HideDiscriminator="true" />
+                        </div>
+                    }
+                    else if (entry.Value is JsonArray childArray)
+                    {
+                        <div class="json-ro-nested">
+                            <div class="json-ro-nested-header" title="@entry.Key">
+                                <span>@DynamicJsonFieldHelper.FormatLabel(entry.Key)</span>
+                                <span class="badge badge-info">@childArray.Count</span>
+                            </div>
+                            <div class="json-ro-array">
+                                @for (int i = 0; i < childArray.Count; i++)
+                                {
+                                    int itemIndex = i;
+                                    JsonNode? item = childArray[itemIndex];
+                                    @if (item is JsonObject itemObj)
+                                    {
+                                        <div class="json-ro-array-obj">
+                                            <span class="json-ro-index">[@itemIndex]</span>
+                                            <DynamicJsonFields ObjectNode="itemObj" IsReadOnly="true" Compact="true" HideDiscriminator="true" />
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="json-ro-pill" title="@($"{entry.Key}[{itemIndex}]")"><code>[@itemIndex]</code> @DynamicJsonFieldHelper.FormatScalarDisplay(item)</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    @if (!HideDiscriminator && !string.IsNullOrWhiteSpace(_discriminator))
+    {
+        <div class="mb-xs">
+            <span class="badge badge-info" title="$type discriminator">@_discriminator</span>
+        </div>
+    }
+
+    @if (_scalarProperties.Count > 0)
+    {
+        <div class="form-grid">
+            @foreach (KeyValuePair<string, JsonNode?> entry in _scalarProperties)
+            {
+                string propertyName = entry.Key;
+                string fieldId = $"{_scopeId}-{propertyName}";
+                string label = DynamicJsonFieldHelper.FormatLabel(propertyName);
+                JsonValueKind? scalarKind = entry.Value is JsonValue scalarVal ? scalarVal.GetValueKind() : null;
+
+                <div class="form-group">
+                    <label for="@fieldId" title="@propertyName">@label</label>
+                    @if (IsReadOnly)
+                    {
+                        <input id="@fieldId" type="text" class="form-control" readonly value="@DynamicJsonFieldHelper.FormatScalarDisplay(entry.Value)" />
+                    }
+                    else if (scalarKind == JsonValueKind.Number && entry.Value is JsonValue numValue)
+                    {
+                        <input id="@fieldId"
+                               type="number"
+                               step="any"
+                               class="form-control"
+                               value="@DynamicJsonFieldHelper.FormatNumberValue(numValue)"
+                               @onchange="@(e => UpdateObjectNumberAsync(propertyName, e.Value?.ToString()))" />
+                    }
+                    else if (scalarKind is JsonValueKind.True or JsonValueKind.False)
+                    {
+                        <label class="checkbox-inline" for="@fieldId">
+                            <input id="@fieldId"
+                                   type="checkbox"
+                                   checked="@(scalarKind == JsonValueKind.True)"
+                                   @onchange="@(e => UpdateObjectBoolAsync(propertyName, e.Value is bool b && b))" />
+                            <span>@(scalarKind == JsonValueKind.True ? "Enabled (true)" : "Disabled (false)")</span>
+                        </label>
+                    }
+                    else
+                    {
+                        <input id="@fieldId"
+                               type="text"
+                               class="form-control"
+                               placeholder="null"
+                               value="@(entry.Value is null ? string.Empty : DynamicJsonFieldHelper.FormatScalarDisplay(entry.Value))"
+                               @onchange="@(e => UpdateObjectTextAsync(propertyName, e.Value?.ToString(), allowNull: entry.Value is null))" />
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (_complexProperties.Count > 0)
+    {
+        <div class="json-nested-cards-grid mt-sm">
+            @foreach (KeyValuePair<string, JsonNode?> entry in _complexProperties)
+            {
+                string propertyName = entry.Key;
+                string label = DynamicJsonFieldHelper.FormatLabel(propertyName);
+
+                @if (entry.Value is JsonObject childObject)
+                {
+                    <div class="json-nested-group">
+                        <div class="json-nested-header">
+                            <strong title="@propertyName">@label</strong>
+                        </div>
+                        <DynamicJsonFields ObjectNode="childObject" IsReadOnly="IsReadOnly" Compact="false" HideDiscriminator="false" OnChanged="NotifyParentChangedAsync" />
+                    </div>
+                }
+                else if (entry.Value is JsonArray childArray)
+                {
+                    <div class="json-nested-group @(childArray.OfType<JsonObject>().Any() ? "json-nested-card-wide" : string.Empty)">
+                        <div class="json-nested-header">
+                            <strong title="@propertyName">@label <span class="muted">(@childArray.Count)</span></strong>
+                            @if (!IsReadOnly)
+                            {
+                                <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => AddArrayItemAsync(childArray))">+ Add Item</button>
+                            }
+                        </div>
+
+                        @if (childArray.Count == 0)
+                        {
+                            <p class="muted">Empty collection.</p>
+                        }
+                        else
+                        {
+                            <div class="json-array-items">
+                                @for (int i = 0; i < childArray.Count; i++)
+                                {
+                                    int itemIndex = i;
+                                    JsonNode? item = childArray[itemIndex];
+                                    if (item is JsonObject itemObject)
+                                    {
+                                        <div class="json-array-object-card">
+                                            <div class="json-nested-header">
+                                                <span class="muted">Item [@itemIndex]</span>
+                                                @if (!IsReadOnly)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => RemoveArrayItemAsync(childArray, itemIndex))">Remove</button>
+                                                }
+                                            </div>
+                                            <DynamicJsonFields ObjectNode="itemObject" IsReadOnly="IsReadOnly" Compact="false" HideDiscriminator="false" OnChanged="NotifyParentChangedAsync" />
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        JsonValueKind? itemKind = item is JsonValue itemVal ? itemVal.GetValueKind() : null;
+                                        string itemFieldId = $"{_scopeId}-{propertyName}-{itemIndex}";
+
+                                        <div class="json-array-scalar-item">
+                                            <label class="json-ro-index" for="@itemFieldId">[@itemIndex]</label>
+                                            @if (IsReadOnly)
+                                            {
+                                                <input id="@itemFieldId" type="text" class="form-control" readonly value="@DynamicJsonFieldHelper.FormatScalarDisplay(item)" />
+                                            }
+                                            else if (itemKind == JsonValueKind.Number && item is JsonValue numItem)
+                                            {
+                                                <input id="@itemFieldId"
+                                                       type="number"
+                                                       step="any"
+                                                       class="form-control"
+                                                       value="@DynamicJsonFieldHelper.FormatNumberValue(numItem)"
+                                                       @onchange="@(e => UpdateArrayNumberAsync(childArray, itemIndex, e.Value?.ToString()))" />
+                                            }
+                                            else if (itemKind is JsonValueKind.True or JsonValueKind.False)
+                                            {
+                                                <input id="@itemFieldId"
+                                                       type="checkbox"
+                                                       checked="@(itemKind == JsonValueKind.True)"
+                                                       @onchange="@(e => UpdateArrayBoolAsync(childArray, itemIndex, e.Value is bool b && b))" />
+                                            }
+                                            else
+                                            {
+                                                <input id="@itemFieldId"
+                                                       type="text"
+                                                       class="form-control"
+                                                       value="@(item is null ? string.Empty : DynamicJsonFieldHelper.FormatScalarDisplay(item))"
+                                                       @onchange="@(e => UpdateArrayTextAsync(childArray, itemIndex, e.Value?.ToString()))" />
+                                            }
+
+                                            @if (!IsReadOnly)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-danger" title="Remove item" aria-label="Remove item" @onclick="@(() => RemoveArrayItemAsync(childArray, itemIndex))">×</button>
+                                            }
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+}
+
+@code {
+    /// <summary>Gets or sets the mutable <see cref="JsonObject"/> bound to this component.</summary>
+    [Parameter] public JsonObject? ObjectNode { get; set; }
+
+    /// <summary>Gets or sets a read-only <see cref="JsonElement"/> used when <see cref="ObjectNode"/> is not supplied.</summary>
+    [Parameter] public JsonElement Element { get; set; }
+
+    /// <summary>Gets or sets whether fields are read-only.</summary>
+    [Parameter] public bool IsReadOnly { get; set; }
+
+    /// <summary>Gets or sets whether compact key-value chip layout is used in read-only mode.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>Gets or sets whether the <c>$type</c> polymorphic discriminator property is hidden from display.</summary>
+    [Parameter] public bool HideDiscriminator { get; set; } = true;
+
+    /// <summary>Gets or sets the fallback text displayed when no fields are present.</summary>
+    [Parameter] public string EmptyMessage { get; set; } = "No fields";
+
+    /// <summary>Callback raised whenever a field or collection is edited.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _scopeId = $"jf-{Guid.NewGuid():N}"[..10];
+    private JsonObject? _rootObject;
+    private string? _discriminator;
+    private List<KeyValuePair<string, JsonNode?>> _visibleProperties = [];
+    private List<KeyValuePair<string, JsonNode?>> _scalarProperties = [];
+    private List<KeyValuePair<string, JsonNode?>> _complexProperties = [];
+
+    protected override void OnParametersSet()
+    {
+        _rootObject = ObjectNode ?? (Element.ValueKind == JsonValueKind.Object ? DynamicJsonFieldHelper.CreateMutableObject(Element) : null);
+        if (_rootObject is null)
+        {
+            _discriminator = null;
+            _visibleProperties = [];
+            _scalarProperties = [];
+            _complexProperties = [];
+            return;
+        }
+
+        _discriminator = DynamicJsonFieldHelper.ExtractDiscriminator(_rootObject);
+        _visibleProperties = [.. _rootObject.Where(static kv => !string.Equals(kv.Key, "$type", StringComparison.Ordinal))];
+        _scalarProperties = [.. _visibleProperties.Where(static kv => kv.Value is not JsonObject and not JsonArray)];
+        _complexProperties = [.. _visibleProperties.Where(static kv => kv.Value is JsonObject or JsonArray)];
+    }
+
+    private Task NotifyParentChangedAsync() => OnChanged.HasDelegate ? OnChanged.InvokeAsync() : Task.CompletedTask;
+
+    private async Task UpdateObjectNumberAsync(string key, string? rawValue)
+    {
+        if (_rootObject is null)
+            return;
+
+        bool parsed = double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number);
+        if (!parsed || !double.IsFinite(number))
+            return;
+
+        _rootObject[key] = JsonValue.Create(number);
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task UpdateObjectBoolAsync(string key, bool value)
+    {
+        if (_rootObject is null)
+            return;
+
+        _rootObject[key] = JsonValue.Create(value);
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task UpdateObjectTextAsync(string key, string? text, bool allowNull)
+    {
+        if (_rootObject is null)
+            return;
+
+        if (allowNull && string.IsNullOrWhiteSpace(text))
+        {
+            _rootObject[key] = null;
+        }
+        else if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedNumber) && double.IsFinite(parsedNumber) && allowNull)
+        {
+            _rootObject[key] = JsonValue.Create(parsedNumber);
+        }
+        else
+        {
+            _rootObject[key] = JsonValue.Create(text ?? string.Empty);
+        }
+
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task AddArrayItemAsync(JsonArray array)
+    {
+        array.Add(DynamicJsonFieldHelper.CreateArrayItemTemplate(array));
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task RemoveArrayItemAsync(JsonArray array, int index)
+    {
+        if (index >= 0 && index < array.Count)
+            array.RemoveAt(index);
+
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task UpdateArrayNumberAsync(JsonArray array, int index, string? rawValue)
+    {
+        if (index < 0 || index >= array.Count)
+            return;
+
+        bool parsed = double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number);
+        if (!parsed || !double.IsFinite(number))
+            return;
+
+        array[index] = JsonValue.Create(number);
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task UpdateArrayBoolAsync(JsonArray array, int index, bool value)
+    {
+        if (index < 0 || index >= array.Count)
+            return;
+
+        array[index] = JsonValue.Create(value);
+        await NotifyParentChangedAsync();
+    }
+
+    private async Task UpdateArrayTextAsync(JsonArray array, int index, string? text)
+    {
+        if (index < 0 || index >= array.Count)
+            return;
+
+        array[index] = JsonValue.Create(text ?? string.Empty);
+        await NotifyParentChangedAsync();
+    }
+}

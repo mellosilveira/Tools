@@ -78,9 +78,16 @@
 
     @if (!_fromExperimental)
     {
-        <div class="form-group">
-            <label for="direct-baseline-json">Baseline Constitutive Parameters JSON <span class="muted">(<code>$type</code> is added automatically if omitted)</span></label>
-            <textarea id="direct-baseline-json" class="form-control" @bind="_directBaselineJson"></textarea>
+        <div class="sweep-section-block">
+            <div class="card-header-row">
+                <h3>Baseline Constitutive Parameters</h3>
+                <span class="badge badge-info" title="$type discriminator">@_modelName</span>
+            </div>
+            <DynamicJsonFields ObjectNode="_baselineObject" IsReadOnly="false" HideDiscriminator="true" />
+            <details class="sub-details mt-sm">
+                <summary>Inspect Baseline JSON Payload</summary>
+                <pre class="code-block mt-xs">@DynamicJsonFieldHelper.ToPrettyJsonString(_baselineObject, _modelName)</pre>
+            </details>
         </div>
     }
 
@@ -325,7 +332,7 @@
     private double _rootFindingFinalPoint = 21.0;
     private double _rootFindingTolerance = 1e-2;
     private int _rootFindingMaxIterations = 50;
-    private string _directBaselineJson = """
+    private JsonObject _baselineObject = DynamicJsonFieldHelper.ParseMutableObject("""
 {
   "$type": "Fung",
   "elasticStressConstant": 10.0,
@@ -336,21 +343,31 @@
     "slowRelaxationTime": 100.0
   }
 }
-""";
+""", "Fung");
 
     private List<SweepRangeRow> _constantRows = [];
     private List<string> _arrayGroups = [];
     private List<SweepRangeRow> _arrayRows = [];
+    private int _lastMechanicalModelCount;
 
     protected override void OnParametersSet()
     {
-        if (SweepModels.Count > 0 && _lastSweepModelCount != SweepModels.Count)
+        bool sweepModelsChanged = SweepModels.Count > 0 && _lastSweepModelCount != SweepModels.Count;
+        bool mechanicalModelsChanged = MechanicalModels.Count > 0 && _lastMechanicalModelCount != MechanicalModels.Count;
+
+        if (sweepModelsChanged)
         {
             _lastSweepModelCount = SweepModels.Count;
+            _lastMechanicalModelCount = MechanicalModels.Count;
             if (!SweepModels.Any(m => m.MechanicalModelName == _modelName))
                 _modelName = SweepModels[0].MechanicalModelName;
 
             OnModelChanged();
+        }
+        else if (mechanicalModelsChanged)
+        {
+            _lastMechanicalModelCount = MechanicalModels.Count;
+            UpdateBaselineObjectFromModel();
         }
     }
 
@@ -379,10 +396,15 @@
         _arrayGroups = [.. arrayNames];
         _arrayRows = [.. arrayNames.Select(static name => new SweepRangeRow(name, 0))];
 
+        UpdateBaselineObjectFromModel();
+    }
+
+    private void UpdateBaselineObjectFromModel()
+    {
         MechanicalModelMetadataDto? mechMeta = MechanicalModels.FirstOrDefault(m => m.MechanicalModelName == _modelName);
         if (mechMeta is not null && mechMeta.ConstitutiveParameters.ValueKind == JsonValueKind.Object)
         {
-            _directBaselineJson = BuildNormalizedBaselineJson(mechMeta.ConstitutiveParameters.GetRawText(), _modelName);
+            _baselineObject = DynamicJsonFieldHelper.CreateMutableObject(mechMeta.ConstitutiveParameters, _modelName);
             return;
         }
 
@@ -392,7 +414,7 @@
             "Schapery" => """{"ge":10.0,"g0":1.0,"g1":1.0,"g2":1.0,"j0":0.01}""",
             _ => """{"elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"relaxationStiffness":0.1,"fastRelaxationTime":0.01,"slowRelaxationTime":100.0}}"""
         };
-        _directBaselineJson = BuildNormalizedBaselineJson(fallbackJson, _modelName);
+        _baselineObject = DynamicJsonFieldHelper.ParseMutableObject(fallbackJson, _modelName);
     }
 
     private void AddArrayIndexRow(string arrayVariableName)
@@ -536,18 +558,7 @@
             return;
         }
 
-        JsonElement baselineElement;
-        try
-        {
-            string normalizedJson = BuildNormalizedBaselineJson(_directBaselineJson, _modelName);
-            using JsonDocument baselineDoc = JsonDocument.Parse(normalizedJson);
-            baselineElement = baselineDoc.RootElement.Clone();
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            await OnStatus.InvokeAsync(($"Invalid Baseline JSON: {ex.Message}", true));
-            return;
-        }
+        JsonElement baselineElement = DynamicJsonFieldHelper.ToJsonElement(_baselineObject, _modelName);
 
         ExecuteDirectParametricSweepRequestDto directRequest = new()
         {
@@ -568,33 +579,6 @@
         };
 
         await OnRunDirectSweep.InvokeAsync(directRequest);
-    }
-
-    private static readonly JsonSerializerOptions _prettyJson = new() { WriteIndented = true };
-
-    private static string BuildNormalizedBaselineJson(string rawJson, string modelName)
-    {
-        JsonNode? parsed = JsonNode.Parse(rawJson);
-        if (parsed is not JsonObject source)
-            throw new InvalidOperationException("Baseline Constitutive Parameters must be a valid JSON object.");
-
-        string discriminator = source.TryGetPropertyValue("$type", out JsonNode? existingType)
-            && existingType is JsonValue typeVal
-            && typeVal.TryGetValue(out string? typeStr)
-            && !string.IsNullOrWhiteSpace(typeStr)
-            ? typeStr
-            : modelName;
-
-        JsonObject normalized = new() { ["$type"] = discriminator };
-        foreach (KeyValuePair<string, JsonNode?> kv in source)
-        {
-            if (string.Equals(kv.Key, "$type", StringComparison.Ordinal))
-                continue;
-
-            normalized[kv.Key] = kv.Value?.DeepClone();
-        }
-
-        return normalized.ToJsonString(_prettyJson);
     }
 
     private static string? ValidateRange(string label, RangeParametersDto range)

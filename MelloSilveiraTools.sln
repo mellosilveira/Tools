@@ -25,6 +25,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		.github\workflows\publish_launcher_executables.yml = .github\workflows\publish_launcher_executables.yml
 		.github\workflows\publish_nuget_package.yml = .github\workflows\publish_nuget_package.yml
 		.github\workflows\publish_release_candidate_nuget_package.yml = .github\workflows\publish_release_candidate_nuget_package.yml
+		.github\workflows\release_main.yml = .github\workflows\release_main.yml
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{AB86B74C-9BD3-4C03-BCE4-5315C04666BB}"

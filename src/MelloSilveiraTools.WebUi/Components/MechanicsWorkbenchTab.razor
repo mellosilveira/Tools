@@ -1,3 +1,4 @@
+@using System.Text.Json.Nodes
 @inherits WorkbenchComponentBase
 
 <section class="card">
@@ -5,35 +6,120 @@
         <h2>Registered Constitutive Models (@_models.Count)</h2>
         <button type="button" class="btn btn-secondary" @onclick="LoadModelsAsync" disabled="@IsBusy">Refresh Models</button>
     </div>
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Model Name</th>
-                    <th>Calculator Service</th>
-                    <th>Constitutive Parameters Example</th>
-                    <th>Output Example</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (MechanicalModelMetadataDto model in _models)
+
+    @if (_commonParameters.Count > 0 || _commonOutputs.Count > 0)
+    {
+        <div class="commons-panel mb-sm">
+            <div class="card-header-row mb-xs">
+                <h3>Commons <span class="muted">(fields present across all @_models.Count models)</span></h3>
+            </div>
+            <div class="commons-grid">
+                @if (_commonParameters.Count > 0)
                 {
-                    <tr>
-                        <td><strong>@model.MechanicalModelName</strong></td>
-                        <td><code>@model.CalculatorTypeName</code></td>
-                        <td><pre class="code-block code-block-compact">@UiFormatters.FormatJson(model.ConstitutiveParameters)</pre></td>
-                        <td><pre class="code-block code-block-compact">@UiFormatters.FormatJson(model.Output)</pre></td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => UseModelExample(model))">
-                                Use Example
-                            </button>
-                        </td>
-                    </tr>
+                    <div class="json-nested-group">
+                        <div class="json-nested-header">
+                            <strong>Constitutive Parameters</strong>
+                            <span class="badge badge-info">@_commonParameters.Count fields</span>
+                        </div>
+                        <DynamicJsonFields ObjectNode="_commonParameters" IsReadOnly="true" Compact="true" HideDiscriminator="true" />
+                    </div>
                 }
-            </tbody>
-        </table>
-    </div>
+                @if (_commonOutputs.Count > 0)
+                {
+                    <div class="json-nested-group">
+                        <div class="json-nested-header">
+                            <strong>Output Example</strong>
+                            <span class="badge badge-info">@_commonOutputs.Count fields</span>
+                        </div>
+                        <DynamicJsonFields ObjectNode="_commonOutputs" IsReadOnly="true" Compact="true" HideDiscriminator="true" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (_models.Count == 0)
+    {
+        <p class="muted">No constitutive models registered.</p>
+    }
+    else
+    {
+        int activeIndex = _selectedModelIndex >= 0 && _selectedModelIndex < _models.Count ? _selectedModelIndex : 0;
+        MechanicalModelMetadataDto selectedModel = _models[activeIndex];
+        JsonObject activeParamFields = activeIndex < _specificParameters.Count
+            ? _specificParameters[activeIndex]
+            : DynamicJsonFieldHelper.CreateMutableObject(selectedModel.ConstitutiveParameters);
+        JsonObject activeOutputFields = activeIndex < _specificOutputs.Count
+            ? _specificOutputs[activeIndex]
+            : DynamicJsonFieldHelper.CreateMutableObject(selectedModel.Output);
+
+        <div class="models-master-detail">
+            <div class="models-master-list" role="listbox" aria-label="Registered Constitutive Models">
+                @for (int i = 0; i < _models.Count; i++)
+                {
+                    int modelIndex = i;
+                    MechanicalModelMetadataDto model = _models[modelIndex];
+                    int paramCount = modelIndex < _specificParameters.Count ? _specificParameters[modelIndex].Count : 0;
+                    int outputCount = modelIndex < _specificOutputs.Count ? _specificOutputs[modelIndex].Count : 0;
+                    bool isSelected = modelIndex == activeIndex;
+
+                    <button type="button"
+                            role="option"
+                            aria-selected="@isSelected"
+                            class="model-master-item @(isSelected ? "active" : string.Empty)"
+                            @onclick="@(() => _selectedModelIndex = modelIndex)">
+                        <div class="model-master-title-row">
+                            <strong>@model.MechanicalModelName</strong>
+                            <span class="model-master-counts">@paramCount p · @outputCount out</span>
+                        </div>
+                        <code class="model-master-calc">@model.CalculatorTypeName</code>
+                    </button>
+                }
+            </div>
+
+            <div class="models-detail-panel">
+                <div class="models-detail-header">
+                    <div>
+                        <h3>@selectedModel.MechanicalModelName</h3>
+                        <code class="model-master-calc">@selectedModel.CalculatorTypeName</code>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary" @onclick="@(() => UseModelExample(selectedModel))">
+                        Use Example in Specimen Analysis
+                    </button>
+                </div>
+
+                <div class="models-detail-section">
+                    <div class="json-nested-header">
+                        <strong>Constitutive Parameters Example</strong>
+                        <span class="badge badge-info">@activeParamFields.Count model-specific</span>
+                    </div>
+                    <DynamicJsonFields ObjectNode="activeParamFields" IsReadOnly="true" Compact="true" HideDiscriminator="true" EmptyMessage="Only common fields" />
+                </div>
+
+                <div class="models-detail-section">
+                    <div class="json-nested-header">
+                        <strong>Output Example</strong>
+                        <span class="badge badge-info">@activeOutputFields.Count model-specific</span>
+                    </div>
+                    <DynamicJsonFields ObjectNode="activeOutputFields" IsReadOnly="true" Compact="true" HideDiscriminator="true" EmptyMessage="Only common fields" />
+                </div>
+
+                <details class="sub-details mt-sm">
+                    <summary>Inspect Full JSON (@selectedModel.MechanicalModelName)</summary>
+                    <div class="commons-grid mt-xs">
+                        <div>
+                            <div class="muted mb-xs">Constitutive Parameters</div>
+                            <pre class="code-block code-block-compact">@UiFormatters.FormatJson(selectedModel.ConstitutiveParameters)</pre>
+                        </div>
+                        <div>
+                            <div class="muted mb-xs">Output Example</div>
+                            <pre class="code-block code-block-compact">@UiFormatters.FormatJson(selectedModel.Output)</pre>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </div>
+    }
 </section>
 
 <div class="grid stack-gap">
@@ -89,9 +175,16 @@
             }
         </div>
 
-        <div class="form-group">
-            <label for="spec-params-json">Constitutive Parameters JSON</label>
-            <textarea id="spec-params-json" class="form-control" @bind="_specimenParamsJson"></textarea>
+        <div class="sweep-section-block">
+            <div class="card-header-row">
+                <h3>Constitutive Parameters</h3>
+                <span class="badge badge-info" title="$type discriminator">@_specimenModel</span>
+            </div>
+            <DynamicJsonFields ObjectNode="_specimenParamsObject" IsReadOnly="false" HideDiscriminator="true" />
+            <details class="sub-details mt-sm">
+                <summary>Inspect Parameters JSON</summary>
+                <pre class="code-block mt-xs">@DynamicJsonFieldHelper.ToPrettyJsonString(_specimenParamsObject, _specimenModel)</pre>
+            </details>
         </div>
 
         <div class="btn-row">
@@ -271,7 +364,12 @@
     public int AuthVersion { get; set; }
 
     private int _lastAuthVersion = -1;
+    private int _selectedModelIndex;
     private List<MechanicalModelMetadataDto> _models = [];
+    private JsonObject _commonParameters = [];
+    private JsonObject _commonOutputs = [];
+    private List<JsonObject> _specificParameters = [];
+    private List<JsonObject> _specificOutputs = [];
 
     private string _specimenModel = "Elastic";
     private string _viscoelasticEffect = "Relaxation";
@@ -281,7 +379,7 @@
     private double _timeStep = 0.5;
     private double _finalTime = 10.0;
     private double? _rampTime = 1.0;
-    private string _specimenParamsJson = """{"youngModulus": 100.0}""";
+    private JsonObject _specimenParamsObject = DynamicJsonFieldHelper.ParseMutableObject("""{"$type": "Elastic", "youngModulus": 100.0}""", "Elastic");
     private ExecuteSpecimenAnalysisResultDto? _specimenResult;
     private List<ChartDataPoint> _specimenChartPoints = [];
 
@@ -314,8 +412,14 @@
     private Task LoadModelsAsync() => RunBusyAsync(async () =>
     {
         _models = await ApiClient.GetMechanicalModelsAsync(ComponentToken);
+        (_commonParameters, _specificParameters) = DynamicJsonFieldHelper.SplitCommonFields([.. _models.Select(static m => m.ConstitutiveParameters)]);
+        (_commonOutputs, _specificOutputs) = DynamicJsonFieldHelper.SplitCommonFields([.. _models.Select(static m => m.Output)]);
+
         if (_models.Count > 0)
         {
+            if (_selectedModelIndex < 0 || _selectedModelIndex >= _models.Count)
+                _selectedModelIndex = 0;
+
             if (!_models.Any(m => m.MechanicalModelName == _specimenModel))
                 _specimenModel = _models[0].MechanicalModelName;
 
@@ -326,15 +430,17 @@
     private void UseModelExample(MechanicalModelMetadataDto model)
     {
         _specimenModel = model.MechanicalModelName;
-        _specimenParamsJson = UiFormatters.FormatJson(model.ConstitutiveParameters);
+        _specimenParamsObject = model.ConstitutiveParameters.ValueKind == JsonValueKind.Object
+            ? DynamicJsonFieldHelper.CreateMutableObject(model.ConstitutiveParameters, _specimenModel)
+            : DynamicJsonFieldHelper.ParseMutableObject("""{"youngModulus": 100.0}""", _specimenModel);
     }
 
     private void ApplySpecimenPreset()
     {
         MechanicalModelMetadataDto? selected = _models.FirstOrDefault(m => m.MechanicalModelName == _specimenModel);
-        _specimenParamsJson = selected is not null && selected.ConstitutiveParameters.ValueKind != JsonValueKind.Undefined
-            ? UiFormatters.FormatJson(selected.ConstitutiveParameters)
-            : """{"youngModulus": 100.0}""";
+        _specimenParamsObject = selected is not null && selected.ConstitutiveParameters.ValueKind == JsonValueKind.Object
+            ? DynamicJsonFieldHelper.CreateMutableObject(selected.ConstitutiveParameters, _specimenModel)
+            : DynamicJsonFieldHelper.ParseMutableObject("""{"youngModulus": 100.0}""", _specimenModel);
     }
 
     private string? ValidateSpecimenInputs(out JsonElement parsedParameters)
@@ -351,19 +457,8 @@
         if (_rampConsideration == "Consider" && (_rampTime is null || !double.IsFinite(_rampTime.Value) || _rampTime.Value <= 0.0))
             return "Ramp Time must be greater than zero when Ramp Consideration is enabled.";
 
-        try
-        {
-            using JsonDocument doc = JsonDocument.Parse(_specimenParamsJson);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                return "Constitutive Parameters must be a valid JSON object.";
-
-            parsedParameters = doc.RootElement.Clone();
-            return null;
-        }
-        catch (JsonException ex)
-        {
-            return $"Invalid Constitutive Parameters JSON: {ex.Message}";
-        }
+        parsedParameters = DynamicJsonFieldHelper.ToJsonElement(_specimenParamsObject, _specimenModel);
+        return null;
     }
 
     private string? ValidateFatigueInputs()
