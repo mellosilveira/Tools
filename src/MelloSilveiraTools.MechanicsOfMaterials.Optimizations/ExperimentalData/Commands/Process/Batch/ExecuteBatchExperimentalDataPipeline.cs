@@ -17,11 +17,13 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// <param name="progressNotifier">Pipeline progress notifier whose channels are pre-allocated prior to background scheduling.</param>
 /// <param name="pipeline">Canonical experimental data processing pipeline implementation.</param>
 /// <param name="validator">Validator for the batch request payload.</param>
+/// <param name="groupLocationResolver">Storage location resolver supporting ID-based group inputs.</param>
 public class ExecuteBatchExperimentalDataPipeline(
     ILogger<ExecuteBatchExperimentalDataPipeline> logger,
     IPipelineProgressNotifier progressNotifier,
     IPipeline<ExperimentalDataProcessingInput, string> pipeline,
-    IValidator<ExecuteBatchExperimentalDataPipelineRequest> validator)
+    IValidator<ExecuteBatchExperimentalDataPipelineRequest> validator,
+    ExperimentalDataGroupLocationResolver groupLocationResolver)
     : CommandBaseWithData<ExecuteBatchExperimentalDataPipelineRequest, IAsyncEnumerable<string>>(validator)
 {
     /// <inheritdoc/>
@@ -33,15 +35,37 @@ public class ExecuteBatchExperimentalDataPipeline(
 
     private async IAsyncEnumerable<string> ExecutePipelinesAsync(ExecuteBatchExperimentalDataPipelineRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        int maxDegreeOfParallelism = request.ExecutionMode == PipelineExecutionMode.Sequential ? 1 : Math.Max(1, request.MaxDegreeOfParallelism ?? Environment.ProcessorCount);
+        int maxDegreeOfParallelism = request.ExecutionMode == PipelineExecutionMode.Sequential ? 1 : request.MaxDegreeOfParallelism ?? Environment.ProcessorCount;
         SemaphoreSlim semaphoreSlim = new(maxDegreeOfParallelism, maxDegreeOfParallelism);
 
         foreach (ExperimentalDataGroupRequest group in request.Groups)
         {
+            string? strainLocation = group.StrainFileLocation;
+            string? stressLocation = group.StressFileLocation;
+
+            if (string.IsNullOrWhiteSpace(strainLocation) || string.IsNullOrWhiteSpace(stressLocation))
+            {
+                Result<(string StrainFileLocation, string StressFileLocation)> resolved = await groupLocationResolver.ResolveAsync(group, cancellationToken).ConfigureAwait(false);
+                if (!resolved.Success)
+                {
+                    logger.LogError(
+                        "Failed to resolve storage locations for experimental data group '{Identifier}' (StrainStorageEntryId={StrainStorageEntryId}, StressStorageEntryId={StressStorageEntryId}): {Messages}",
+                        group.Identifier,
+                        group.StrainStorageEntryId,
+                        group.StressStorageEntryId,
+                        resolved.JoinedMessages);
+
+                    continue;
+                }
+
+                strainLocation = resolved.Data.StrainFileLocation;
+                stressLocation = resolved.Data.StressFileLocation;
+            }
+
             await semaphoreSlim.WaitAsync(cancellationToken).ConfigureAwait(false);
 
             string identifier = string.IsNullOrWhiteSpace(group.Identifier) ? Guid.NewGuid().ToString("N") : group.Identifier;
-            ExperimentalDataProcessingInput input = MapToInput(request, group, identifier);
+            ExperimentalDataProcessingInput input = MapToInput(request, group, identifier, strainLocation, stressLocation);
 
             progressNotifier.EnsureChannel(identifier);
 
@@ -80,11 +104,13 @@ public class ExecuteBatchExperimentalDataPipeline(
     private static ExperimentalDataProcessingInput MapToInput(
         ExecuteBatchExperimentalDataPipelineRequest request,
         ExperimentalDataGroupRequest group,
-        string identifier) => new()
+        string identifier,
+        string strainLocation,
+        string stressLocation) => new()
         {
             Identifier = identifier,
-            StrainFileLocation = group.StrainFileLocation,
-            StressFileLocation = group.StressFileLocation,
+            StrainFileLocation = strainLocation,
+            StressFileLocation = stressLocation,
             StartExperimentalTimeThreshold = group.StartExperimentalTimeThreshold,
             MechanicalModelName = request.MechanicalModelName,
             TargetSegments = request.TargetSegments,

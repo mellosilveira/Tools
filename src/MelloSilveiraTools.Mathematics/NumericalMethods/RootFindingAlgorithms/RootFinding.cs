@@ -9,7 +9,7 @@ namespace MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 /// Solves for balance points, zero-crossing thresholds, or parameter calibrations where opposing terms reach equilibrium.
 /// </summary>
 /// <param name="logger">Optional logger for telemetry and failure reporting.</param>
-public abstract class RootFinding(ILogger? logger = null) : IRootFinding
+public abstract class RootFinding(ILogger logger) : IRootFinding
 {
     /// <inheritdoc/>
     public abstract (double Root, double Error) FindRoot(RootFindingInput input, Func<double, double> function);
@@ -24,7 +24,7 @@ public abstract class RootFinding(ILogger? logger = null) : IRootFinding
         }
         catch (Exception ex)
         {
-            logger?.LogError(ex, "Failed to converge to root for function. Algorithm: {Algorithm}, InitialPoint: {InitialPoint}, FinalPoint: {FinalPoint}.", GetType().Name, input.InitialPoint, input.FinalPoint);
+            logger.LogError(ex, "Failed to converge to root for function. Algorithm: {Algorithm}, InitialPoint: {InitialPoint}, FinalPoint: {FinalPoint}.", GetType().Name, input.InitialPoint, input.FinalPoint);
             return Result.CreateUnknownError(ex.Message);
         }
     }

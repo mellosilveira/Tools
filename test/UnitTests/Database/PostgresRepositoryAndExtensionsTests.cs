@@ -354,7 +354,7 @@ public sealed class PostgresRepositoryAndExtensionsTests
         await using NpgsqlDataSource dataSource = DatabaseDependencyInjection.CreateDataSource(settings, NullLoggerFactory.Instance);
         PostgresRepository repository = new(sqlProvider, currentUserProvider, dataSource, resiliencePipeline, settings);
 
-        StorageEntryMetadata metadata = new(StorageProvider.Local, "loc/a.csv", "loc", "a.csv", 10, DateTimeOffset.UtcNow);
+        StorageEntryMetadata metadata = new(StorageProvider.Local, StorageEntryType.File, "loc/a.csv", "loc", string.Empty, 10, DateTimeOffset.UtcNow, "a.csv");
         StorageEntryMetadataEntity defaultUserEntity = StorageEntryMetadataEntity.Create(metadata, "EXP-1");
 
         // 1. Anonymous call -> set_config receives "" and spoofed UserId (99L) is forced to NULL (DBNull)
@@ -414,11 +414,11 @@ public sealed class PostgresRepositoryAndExtensionsTests
         Assert.Equal(42L, DecodeInt64Param(storedFileInserts[1].Params[0]!));
         Assert.Equal(42L, DecodeInt64Param(storedFileInserts[2].Params[0]!));
 
-        // Bulk insert with 2 entities: InsertColumns has 8 cols (UserId=0, StorageProvider=1, ..., ContentType=7), so UserId_1 is index 0 and UserId_2 is index 8
+        // Bulk insert with 2 entities: InsertColumns has 10 cols (UserId=0, StorageProvider=1, StorageEntryType=2, ..., ContentType=9), so UserId_1 is index 0 and UserId_2 is index 10
         List<byte[]?> bulkParams = storedFileInserts[3].Params;
-        Assert.Equal(16, bulkParams.Count);
+        Assert.Equal(20, bulkParams.Count);
         Assert.Equal(42L, DecodeInt64Param(bulkParams[0]!));
-        Assert.Equal(42L, DecodeInt64Param(bulkParams[8]!));
+        Assert.Equal(42L, DecodeInt64Param(bulkParams[10]!));
 
         // Superuser public insert: explicit NULL preserved
         Assert.Null(storedFileInserts[4].Params[0]);

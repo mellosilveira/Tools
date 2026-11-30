@@ -147,7 +147,7 @@ public sealed class ExecuteSpecimenAnalysisValidatorTests
             .ReturnsAsync(() => ((Stream)captureStream, "/storage/spec-branch/Elastic/Disregard.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("/storage/spec-branch/Elastic/Disregard.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/spec-branch/Elastic/Disregard.csv", "/storage/spec-branch/Elastic", "Disregard.csv", 128, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/spec-branch/Elastic/Disregard.csv", "spec-branch", "Elastic", 128, DateTimeOffset.UtcNow, "Disregard.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock

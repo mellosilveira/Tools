@@ -66,8 +66,10 @@ public sealed class WebApiKestrelClientServerAcceptanceTests : IAsyncLifetime
             Id = 1L,
             ExternalIdentifier = "EXP-KNEE-001",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "optimizations/experiments/knee_ligament_01.csv",
-            Directory = "optimizations/experiments",
+            Identifier = "optimizations",
+            Context = "experiments",
             FileName = "knee_ligament_01.csv",
             SizeBytes = 2048,
             ContentType = "text/csv"
@@ -218,8 +220,10 @@ public sealed class WebApiKestrelClientServerAcceptanceTests : IAsyncLifetime
         {
             ExternalIdentifier = "EXP-KNEE-002",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "optimizations/experiments/knee_ligament_02.csv",
-            Directory = "optimizations/experiments",
+            Identifier = "optimizations",
+            Context = "experiments",
             FileName = "knee_ligament_02.csv",
             SizeBytes = 4096,
             ContentType = "text/csv"

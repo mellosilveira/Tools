@@ -83,7 +83,45 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         Assert.Contains("MechanicalModelName is required.", result.Messages);
         Assert.Contains("TargetRSquared must be within the interval (0, 1].", result.Messages);
         Assert.Contains("ConfidenceLevel must be strictly between 0 and 1 (e.g. 0.95 for 95% confidence).", result.Messages);
-        Assert.Contains("Group at index 0 requires a non-empty StrainFileLocation.", result.Messages);
-        Assert.Contains("Group at index 0 requires a non-empty StressFileLocation.", result.Messages);
+        Assert.Contains("Group at index 0 requires a non-empty StrainFileLocation or StrainStorageEntryId.", result.Messages);
+        Assert.Contains("Group at index 0 requires a non-empty StressFileLocation or StressStorageEntryId.", result.Messages);
+    }
+
+    [Fact]
+    public async Task Validate_StorageEntryIds_ValidatesPositiveValues()
+    {
+        ExecuteBatchExperimentalDataPipelineRequest validRequest = new()
+        {
+            MechanicalModelName = "SimplifiedFung",
+            Groups =
+            [
+                new ExperimentalDataGroupRequest
+                {
+                    StrainStorageEntryId = 101L,
+                    StressStorageEntryId = 102L
+                }
+            ]
+        };
+
+        Result validResult = await _validator.ValidateAsync(validRequest);
+        Assert.True(validResult.Success);
+
+        ExecuteBatchExperimentalDataPipelineRequest invalidRequest = new()
+        {
+            MechanicalModelName = "SimplifiedFung",
+            Groups =
+            [
+                new ExperimentalDataGroupRequest
+                {
+                    StrainStorageEntryId = 0L,
+                    StressStorageEntryId = -1L
+                }
+            ]
+        };
+
+        Result invalidResult = await _validator.ValidateAsync(invalidRequest);
+        Assert.False(invalidResult.Success);
+        Assert.Contains("Group at index 0 requires a positive StrainStorageEntryId when specified.", invalidResult.Messages);
+        Assert.Contains("Group at index 0 requires a positive StressStorageEntryId when specified.", invalidResult.Messages);
     }
 }

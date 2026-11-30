@@ -80,9 +80,9 @@ public sealed class PluginServiceTests
         string incomingLocation = $"storage/plugins/incoming/{fileName}";
         string loadedLocation = $"storage/plugins/loaded/{fileName}";
 
-        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, incomingLocation, "storage/plugins/incoming", fileName, assemblyBytes.Length, DateTimeOffset.UtcNow);
+        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, StorageEntryType.File, incomingLocation, "plugins", "incoming", assemblyBytes.Length, DateTimeOffset.UtcNow, fileName);
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([incomingMeta]));
         _storageMock
             .Setup(s => s.OpenReadAsync(incomingLocation, It.IsAny<CancellationToken>()))
@@ -121,14 +121,14 @@ public sealed class PluginServiceTests
         string incomingLocation = $"storage/plugins/incoming/{fileName}";
         string loadedLocation = $"storage/plugins/loaded/{fileName}";
 
-        StorageEntryMetadata loadedMeta = new(StorageProvider.Local, loadedLocation, "storage/plugins/loaded", fileName, assemblyBytes.Length, DateTimeOffset.UtcNow);
-        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, incomingLocation, "storage/plugins/incoming", fileName, assemblyBytes.Length, DateTimeOffset.UtcNow);
+        StorageEntryMetadata loadedMeta = new(StorageProvider.Local, StorageEntryType.File, loadedLocation, "plugins", "loaded", assemblyBytes.Length, DateTimeOffset.UtcNow, fileName);
+        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, StorageEntryType.File, incomingLocation, "plugins", "incoming", assemblyBytes.Length, DateTimeOffset.UtcNow, fileName);
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Loaded, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Loaded, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([loadedMeta]));
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([incomingMeta]));
         _storageMock
             .Setup(s => s.ResolveLocation("plugins", PluginStoragePartitions.Incoming, fileName))
@@ -161,7 +161,7 @@ public sealed class PluginServiceTests
         // Before loading into memory cache, GetPluginsAsync must NOT scan incoming/ or loaded/ on disk
         List<RegisteredPlugin> beforeLoad = await service.GetPluginsAsync().ToListAsync();
         Assert.Empty(beforeLoad);
-        _storageMock.Verify(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()), Times.Never);
+        _storageMock.Verify(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()), Times.Never);
 
         ServiceCollection startupServices = new();
         await service.ReloadPluginsOnStartupAsync(startupServices, forceLoad: false);
@@ -183,23 +183,23 @@ public sealed class PluginServiceTests
         byte[] corruptedBytes = [0x4D, 0x5A, 0x00, 0x01, 0x02];
         DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
 
-        StorageEntryMetadata loadedMeta = new(StorageProvider.Local, "storage/plugins/loaded/Mod.v1.0.0.dll", "storage/plugins/loaded", "Mod.v1.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, "storage/plugins/incoming/Next.v2.0.0.dll", "storage/plugins/incoming", "Next.v2.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata pendingMeta = new(StorageProvider.Local, "storage/plugins/pending/Community.v1.0.0.dll", "storage/plugins/pending", "Community.v1.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata badBytesMeta = new(StorageProvider.Local, "storage/plugins/quarantine/Broken.v1.0.0.dll", "storage/plugins/quarantine", "Broken.v1.0.0.dll", corruptedBytes.Length, now);
-        StorageEntryMetadata badNameMeta = new(StorageProvider.Local, "storage/plugins/quarantine/malformed.dll", "storage/plugins/quarantine", "malformed.dll", corruptedBytes.Length, now);
+        StorageEntryMetadata loadedMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/loaded/Mod.v1.0.0.dll", "plugins", "loaded", assemblyBytes.Length, now, "Mod.v1.0.0.dll");
+        StorageEntryMetadata incomingMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/Next.v2.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "Next.v2.0.0.dll");
+        StorageEntryMetadata pendingMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/pending/Community.v1.0.0.dll", "plugins", "pending", assemblyBytes.Length, now, "Community.v1.0.0.dll");
+        StorageEntryMetadata badBytesMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/quarantine/Broken.v1.0.0.dll", "plugins", "quarantine", corruptedBytes.Length, now, "Broken.v1.0.0.dll");
+        StorageEntryMetadata badNameMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/quarantine/malformed.dll", "plugins", "quarantine", corruptedBytes.Length, now, "malformed.dll");
 
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Loaded, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Loaded, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([loadedMeta]));
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([incomingMeta]));
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Pending, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Pending, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([pendingMeta]));
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Archive, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Archive, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable<StorageEntryMetadata>([]));
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Quarantine, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Quarantine, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([badBytesMeta, badNameMeta]));
-        _storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Rejected, It.IsAny<CancellationToken>()))
+        _storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Rejected, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable<StorageEntryMetadata>([]));
 
         _storageMock.Setup(s => s.OpenReadAsync(loadedMeta.Location, It.IsAny<CancellationToken>())).ReturnsAsync(() => new MemoryStream(assemblyBytes));

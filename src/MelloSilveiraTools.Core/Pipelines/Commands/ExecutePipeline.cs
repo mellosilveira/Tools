@@ -28,12 +28,16 @@ public abstract class ExecutePipeline<TRequest, TInput, TOutput>(
     where TInput : PipelineInputBase
 {
     /// <inheritdoc/>
-    protected override Task<Result<string>> ExecuteCommandAsync(TRequest request, CancellationToken cancellationToken = default)
+    protected override async Task<Result<string>> ExecuteCommandAsync(TRequest request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         string pipelineTypeName = pipeline.GetType().Name;
-        TInput input = MapToInput(request);
+        Result<TInput> inputResult = await ResolveInputAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!inputResult.Success)
+            return Result.CreateError(inputResult.StatusCode, inputResult.JoinedMessages);
+
+        TInput input = inputResult.Data!;
 
         // Pre-allocate the channel before returning 202 Accepted so immediate /progress subscribers never observe 404.
         progressNotifier.EnsureChannel(input.Identifier);
@@ -63,8 +67,14 @@ public abstract class ExecutePipeline<TRequest, TInput, TOutput>(
             }
         }, CancellationToken.None);
 
-        return Task.FromResult(Result.CreateSuccessAccepted(input.Identifier));
+        return Result.CreateSuccessAccepted(input.Identifier);
     }
 
-    protected abstract TInput MapToInput(TRequest request);
+    /// <summary>
+    /// Resolves <paramref name="request"/> into a pipeline execution input before background dispatch.
+    /// </summary>
+    /// <param name="request">Validated command request.</param>
+    /// <param name="cancellationToken">Token used to cancel asynchronous resolution.</param>
+    /// <returns>A <see cref="Result{T}"/> wrapping the resolved input or an error status.</returns>
+    protected abstract Task<Result<TInput>> ResolveInputAsync(TRequest request, CancellationToken cancellationToken = default);
 }

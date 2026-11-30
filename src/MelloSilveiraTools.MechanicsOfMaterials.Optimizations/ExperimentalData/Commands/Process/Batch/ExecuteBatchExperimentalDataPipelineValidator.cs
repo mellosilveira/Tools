@@ -18,20 +18,7 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidator : ExecuteExper
         if (value.Groups is not null)
         {
             for (int i = 0; i < value.Groups.Count; i++)
-            {
-                ExperimentalDataGroupRequest group = value.Groups[i];
-                if (group is null)
-                {
-                    errors.Add($"Group at index {i} cannot be null.");
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(group.StrainFileLocation))
-                    errors.Add($"Group at index {i} requires a non-empty StrainFileLocation.");
-
-                if (string.IsNullOrWhiteSpace(group.StressFileLocation))
-                    errors.Add($"Group at index {i} requires a non-empty StressFileLocation.");
-            }
+                ValidateGroupRequest(value.Groups[i], $"Group at index {i}", errors);
         }
     }
 }

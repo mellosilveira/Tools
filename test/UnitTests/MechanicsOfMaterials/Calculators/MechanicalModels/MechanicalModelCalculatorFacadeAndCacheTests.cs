@@ -206,7 +206,7 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
             .ReturnsAsync(() => (new MemoryStream(), "out/spec.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("out/spec.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "out/spec.csv", "out", "spec.csv", 128, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "out/spec.csv", "out", string.Empty, 128, DateTimeOffset.UtcNow, "spec.csv"));
 
         Mock<IRepository> repositoryMock = new();
         repositoryMock

@@ -10,6 +10,7 @@ using MelloSilveiraTools.WebApi.Application.Commands.Crud.Delete;
 using MelloSilveiraTools.WebApi.Application.Commands.Crud.Read;
 using MelloSilveiraTools.WebApi.Application.Commands.Crud.Update;
 using MelloSilveiraTools.WebApi.Application.Commands.Health;
+using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Download;
@@ -21,6 +22,7 @@ using MelloSilveiraTools.WebApi.Application.Commands.Users.Register;
 using MelloSilveiraTools.WebApi.Application.Commands.Users.ValidateToken;
 using MelloSilveiraTools.WebApi.Application.Middlewares;
 using MelloSilveiraTools.WebApi.Application.RateLimiting;
+using MelloSilveiraTools.WebApi.Application.Serializers;
 using MelloSilveiraTools.WebApi.Authentication;
 using MelloSilveiraTools.WebApi.Authentication.Services;
 using MelloSilveiraTools.WebApi.Infrastructure.ResiliencePipelines;
@@ -31,6 +33,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -38,7 +41,9 @@ using Microsoft.OpenApi;
 using Npgsql;
 using System.Reflection;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.RateLimiting;
 
 namespace MelloSilveiraTools.WebApi;
@@ -69,11 +74,13 @@ public static class WebApiDependencyInjection
             .AddSingleton<IValidator<AddStorageEntryRequest>, AddStorageEntryValidator>()
             .AddSingleton<IValidator<DeleteStorageEntryRequest>, DeleteStorageEntryValidator>()
             .AddSingleton<IValidator<UpdateStorageEntryFileRequest>, UpdateStorageEntryFileValidator>()
+            .AddSingleton<StorageEntryResultMapper>()
             .AddSingleton<AddStorageEntryCommand>()
             .AddSingleton<DeleteStorageEntryCommand>()
             .AddSingleton<DownloadStorageEntryCommand>()
             .AddSingleton<ReadStorageEntriesCommand>()
-            .AddSingleton<UpdateStorageEntryFileCommand>();
+            .AddSingleton<UpdateStorageEntryFileCommand>()
+            .ConfigureAnonymousStorageLocationJsonRedaction();
 
 
         /// <summary>
@@ -258,15 +265,45 @@ public static class WebApiDependencyInjection
 
         /// <summary>
         /// Configures ASP.NET Core minimal API HTTP JSON serialization options required by MelloSilveiraTools
-        /// polymorphic contracts (<see cref="System.Text.Json.JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>)
-        /// and string-based enum serialization (<see cref="JsonStringEnumConverter"/>).
+        /// polymorphic contracts (<see cref="System.Text.Json.JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>),
+        /// string-based enum serialization (<see cref="JsonStringEnumConverter"/>), and anonymous <c>Location</c> redaction.
         /// </summary>
         /// <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
-        public IServiceCollection ConfigureToolsHttpJsonOptions() => services.ConfigureHttpJsonOptions(options =>
+        public IServiceCollection ConfigureToolsHttpJsonOptions()
         {
-            options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-        });
+            services.ConfigureHttpJsonOptions(options =>
+            {
+                options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
+                options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
+
+            return services.ConfigureAnonymousStorageLocationJsonRedaction();
+        }
+
+        private IServiceCollection ConfigureAnonymousStorageLocationJsonRedaction()
+        {
+            services.TryAddSingleton<ICurrentUserProvider, CurrentUserProvider>();
+
+            services
+                .AddOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>()
+                .Configure<IServiceProvider>((options, serviceProvider) => AttachAnonymousLocationRedaction(options.SerializerOptions, serviceProvider));
+
+            services
+                .AddOptions<Microsoft.AspNetCore.Mvc.JsonOptions>()
+                .Configure<IServiceProvider>((options, serviceProvider) => AttachAnonymousLocationRedaction(options.JsonSerializerOptions, serviceProvider));
+
+            return services;
+        }
+    }
+
+    private static void AttachAnonymousLocationRedaction(JsonSerializerOptions serializerOptions, IServiceProvider serviceProvider)
+    {
+        if (serializerOptions.TypeInfoResolver is AnonymousStorageLocationJsonTypeInfoResolver)
+            return;
+
+        ICurrentUserProvider currentUserProvider = serviceProvider.GetRequiredService<ICurrentUserProvider>();
+        IJsonTypeInfoResolver innerResolver = serializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+        serializerOptions.TypeInfoResolver = new AnonymousStorageLocationJsonTypeInfoResolver(innerResolver, currentUserProvider);
     }
 
     /// <summary>

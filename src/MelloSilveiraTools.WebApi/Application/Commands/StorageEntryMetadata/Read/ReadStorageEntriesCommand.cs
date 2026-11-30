@@ -13,9 +13,11 @@ namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Re
 /// </summary>
 /// <param name="repository">Relational repository for persisted metadata.</param>
 /// <param name="serviceLocator">Service locator used to resolve <see cref="IFileStorageService"/>.</param>
+/// <param name="mapper">Optional mapper converting storage metadata into <see cref="StorageEntryResultData"/>.</param>
 public sealed class ReadStorageEntriesCommand(
     IRepository repository,
-    ServiceLocator serviceLocator)
+    ServiceLocator serviceLocator,
+    StorageEntryResultMapper mapper)
     : ListedCommandBase<ReadStorageEntriesRequest, StorageEntryResultData>
 {
     /// <inheritdoc/>
@@ -39,7 +41,7 @@ public sealed class ReadStorageEntriesCommand(
             try
             {
                 Core.Files.Models.StorageEntryMetadata metadata = await fileStorageService.GetMetadataAsync(entity.Location, cancellationToken).ConfigureAwait(false);
-                resultData.Add(new StorageEntryResultData(entity.Id, metadata));
+                resultData.Add(mapper.Map(entity.Id, metadata, entity.ExternalIdentifier, entity.Identifier, entity.Context));
             }
             catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {

@@ -146,7 +146,7 @@
         </member>
         <member name="M:UnitTests.Core.Files.Providers.AwsS3FileStorageServiceTests.ListMethods_WhenClientThrows_PropagatesException">
             <summary>
-            Verifies ListFilesAsync and ListEntriesAsync propagate errors from the S3 client.
+            Verifies ListEntriesAsync propagates errors from the S3 client across file and hierarchy modes.
             </summary>
         </member>
         <member name="M:UnitTests.Core.Files.Providers.AwsS3FileStorageServiceTests.DisposeAndDisposeAsync_AreIdempotent">
@@ -272,9 +272,9 @@
             verifying local path resolution, traversal protection, stream I/O, time-based naming, metadata, listing, and deletion.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.ResolveLocation_WithValidAndEmptyContext_ResolvesInsideBaseDirectory">
+        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.ResolveLocation_WithValidPartition_ResolvesInsideBaseDirectory">
             <summary>
-            Verifies Provider property and ResolveLocation partitioning with and without context.
+            Verifies Provider property and ResolveLocation canonical partitioning and empty-context rejection.
             </summary>
         </member>
         <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.WriteReadExistsMetadataDelete_RoundTrip_WorksCorrectly">
@@ -302,9 +302,9 @@
             Verifies DisposeAsync completes cleanly.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.EmptyContext_AndRelativeDirectoryName_BehaveCorrectly">
+        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.StrictPartitionValidation_RejectsEmptyIdentifierContextOrFileName">
             <summary>
-            Verifies empty-context path resolution and relative write paths in CreateWriteStream.
+            Verifies empty or whitespace identifier/context/fileName partition arguments are strictly rejected.
             </summary>
         </member>
         <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.ParseLocation_InvertsResolveLocation_ForLocalPaths">
@@ -313,9 +313,9 @@
             for canonical 3-segment paths and rejects invalid layouts.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.ExtractDirectory_MoveAsync_ComputeSha256Async_And_WriteAndHashAsync_WorkEndToEnd">
+        <member name="M:UnitTests.Core.Files.Providers.LocalFileStorageServiceTests.MoveAsync_ComputeSha256Async_And_WriteAndHashAsync_WorkEndToEnd">
             <summary>
-            Verifies <c>ExtractDirectory</c>, <c>MoveAsync</c>, <c>ComputeSha256Async</c>, and <c>WriteAndHashAsync</c>
+            Verifies <c>MoveAsync</c>, <c>ComputeSha256Async</c>, and <c>WriteAndHashAsync</c>
             inherited from <c>FileStorageServiceBase</c>.
             </summary>
         </member>
@@ -423,22 +423,22 @@
         <member name="T:UnitTests.Core.Managers.File.StorageEntryMetadataTests">
             <summary>
             Unit tests for <see cref="T:MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata"/> verifying property resolution,
-            file vs directory discrimination, file name normalization, and non-destructive record mutations.
+            entry type discrimination, file name normalization, required fields, and non-destructive record mutations.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.Managers.File.StorageEntryMetadataTests.Constructor_ForFile_PreservesPropertiesAndFlagsAsFile(System.String,System.String,System.String,System.Int64)">
+        <member name="M:UnitTests.Core.Managers.File.StorageEntryMetadataTests.Constructor_ForFile_PreservesProperties(System.String,System.String,System.Int64)">
             <summary>
-            Verifies that constructing metadata for a file preserves the file name and correctly identifies it as a file.
+            Verifies that constructing metadata for a file preserves all properties including the file name.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.Managers.File.StorageEntryMetadataTests.Constructor_WithNullOrEmptyFileName_NormalizesToNullAndFlagsAsDirectory(System.String)">
+        <member name="M:UnitTests.Core.Managers.File.StorageEntryMetadataTests.Constructor_DirectoryOrEmptyFileName_NormalizesFileNameToNull(MelloSilveiraTools.Core.Files.Models.StorageEntryType,System.String)">
             <summary>
-            Verifies that constructing metadata with null or empty file name normalizes it to null and flags as directory.
+            Verifies that constructing metadata for a directory or with an empty file name normalizes FileName to null.
             </summary>
         </member>
         <member name="M:UnitTests.Core.Managers.File.StorageEntryMetadataTests.RecordWith_AllowsNonDestructiveMutationAndNormalizesFileName">
             <summary>
-            Verifies that non-destructive record mutation via 'with' preserves unchanged fields and normalizes modified file names.
+            Verifies that non-destructive record mutation via 'with' preserves unchanged fields and normalizes modified file names and entry types.
             </summary>
         </member>
         <member name="T:UnitTests.Core.Models.ConstantsTests">
@@ -921,6 +921,11 @@
             <summary>
             Verifies all validation branches in ExecuteExperimentalDataPipelineValidator, ExecuteBatchExperimentalDataPipelineValidator,
             ExecuteParametricSweepPipelineValidator, and ExecuteParametricSweepFromExperimentalDataValidator.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Controllers.OptimizationsControllersAndCommandsTests.ExperimentalDataGroupLocationResolver_And_Pipelines_ResolveStorageEntryIds">
+            <summary>
+            Verifies ID-based group location resolution and single/batch pipeline execution using storage entry IDs.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Controllers.StorageEntryMetadataControllerTests">

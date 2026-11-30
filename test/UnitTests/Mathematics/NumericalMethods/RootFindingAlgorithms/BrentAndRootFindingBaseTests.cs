@@ -13,6 +13,10 @@ public sealed class BrentAndRootFindingBaseTests
 {
     private sealed class TestRootFinder : RootFinding
     {
+        public TestRootFinder() : base(NullLogger.Instance)
+        {
+        }
+
         public override (double Root, double Error) FindRoot(RootFindingInput input, Func<double, double> function)
             => (42.0, 0.0);
 

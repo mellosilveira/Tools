@@ -1,12 +1,12 @@
-@inject ApiClientService ApiClient
+@inherits WorkbenchComponentBase
 
 <section class="card">
     <div class="card-header-row">
         <h2>Loaded Runtime Plugins (@_plugins.Count)</h2>
         <div class="btn-row">
-            <input type="text" class="form-control" style="width: 180px;" placeholder="Filter name..." @bind="_pluginNameFilter" />
-            <input type="text" class="form-control" style="width: 120px;" placeholder="Version..." @bind="_pluginVersionFilter" />
-            <button class="btn btn-secondary" @onclick="LoadPluginsCatalogAsync" disabled="@_isBusy">Refresh</button>
+            <input type="text" class="form-control input-w-md" aria-label="Filter plugin name" placeholder="Filter name..." @bind="_pluginNameFilter" />
+            <input type="text" class="form-control input-w-sm" aria-label="Filter plugin version" placeholder="Version..." @bind="_pluginVersionFilter" />
+            <button type="button" class="btn btn-secondary" @onclick="LoadPluginsCatalogAsync" disabled="@IsBusy">Refresh</button>
         </div>
     </div>
 
@@ -38,7 +38,7 @@
                                     @(plugin.IsFullyLoaded == true ? "Fully Loaded" : "Partial")
                                 </span>
                             </td>
-                            <td>@(plugin.FullyLoadedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                            <td class="text-nowrap">@(plugin.FullyLoadedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
                             <td>
                                 @if (plugin.TypesLoadedStatus is null || plugin.TypesLoadedStatus.Count == 0)
                                 {
@@ -60,21 +60,21 @@
 <div class="grid stack-gap">
     <section class="card">
         <h2>Community Plugin Submission</h2>
-        <p class="muted" style="margin-bottom: 0.75rem;">
+        <p class="muted mb-sm">
             Authenticated users can submit versioned <code>.dll</code> plugins (e.g. <code>MyModel.v1.0.0.dll</code>) into <code>pending/</code> awaiting superuser moderation.
         </p>
 
         @if (!ApiClient.IsAuthenticated)
         {
-            <div class="alert alert-info">Sign in via the top bar to submit plugins or view your submissions.</div>
+            <div class="alert alert-info">Sign in via the sidebar to submit plugins or view your submissions.</div>
         }
         else
         {
             <div class="form-group">
-                <label>Select Plugin Assembly (.dll)</label>
-                <InputFile OnChange="OnCommunityFileSelected" accept=".dll" class="form-control" />
+                <label for="community-plugin-file">Select Plugin Assembly (.dll)</label>
+                <InputFile @key="_communityInputKey" id="community-plugin-file" OnChange="OnCommunityFileSelected" accept=".dll" class="form-control" />
             </div>
-            <button class="btn btn-primary" @onclick="SubmitCommunityPluginAsync" disabled="@(_isBusy || _communityFile is null)">
+            <button type="button" class="btn btn-primary" @onclick="SubmitCommunityPluginAsync" disabled="@(IsBusy || _communityFile is null)">
                 Submit for Review (POST /submissions)
             </button>
         }
@@ -86,17 +86,17 @@
             <h2>Superuser Runtime &amp; Direct Publish</h2>
 
             <div class="form-group">
-                <label>Direct Publish to incoming/ (Auto-Approved)</label>
+                <label for="superuser-plugin-file">Direct Publish to incoming/ (Auto-Approved)</label>
                 <div class="btn-row">
-                    <InputFile OnChange="OnSuperuserFileSelected" accept=".dll" class="form-control" style="flex: 1;" />
-                    <button class="btn btn-primary" @onclick="UploadSuperuserPluginAsync" disabled="@(_isBusy || _superuserFile is null)">
+                    <InputFile @key="_superuserInputKey" id="superuser-plugin-file" OnChange="OnSuperuserFileSelected" accept=".dll" class="form-control flex-grow-control" />
+                    <button type="button" class="btn btn-primary" @onclick="UploadSuperuserPluginAsync" disabled="@(IsBusy || _superuserFile is null)">
                         Publish Directly (POST /upload)
                     </button>
                 </div>
             </div>
 
             <h3>Runtime Loader &amp; Two-Level Cache</h3>
-            <div class="form-grid" style="margin-bottom: 0.75rem;">
+            <div class="form-grid mb-sm">
                 <div class="form-group">
                     <label for="adm-name">Target Name (optional)</label>
                     <input id="adm-name" type="text" class="form-control" @bind="_adminTargetName" />
@@ -112,12 +112,12 @@
             </div>
 
             <div class="btn-row">
-                <button class="btn btn-secondary" @onclick="LoadAllOrFilteredPluginsAsync" disabled="@_isBusy">Load Plugins</button>
-                <button class="btn btn-secondary" @onclick="@(() => ReloadPluginsAsync(force: false))" disabled="@_isBusy">Reload</button>
-                <button class="btn btn-secondary" @onclick="@(() => ReloadPluginsAsync(force: true))" disabled="@_isBusy">Force Reload</button>
-                <button class="btn btn-secondary" @onclick="PersistCacheAsync" disabled="@_isBusy">Persist Cache</button>
-                <button class="btn btn-secondary" @onclick="RestoreCacheAsync" disabled="@_isBusy">Restore Cache</button>
-                <button class="btn btn-danger" @onclick="ClearCacheAsync" disabled="@_isBusy">Clear Cache</button>
+                <button type="button" class="btn btn-secondary" @onclick="LoadAllOrFilteredPluginsAsync" disabled="@IsBusy">Load Plugins</button>
+                <button type="button" class="btn btn-secondary" @onclick="@(() => ReloadPluginsAsync(force: false))" disabled="@IsBusy">Reload</button>
+                <button type="button" class="btn btn-secondary" @onclick="@(() => ReloadPluginsAsync(force: true))" disabled="@IsBusy">Force Reload</button>
+                <button type="button" class="btn btn-secondary" @onclick="PersistCacheAsync" disabled="@IsBusy">Persist Cache</button>
+                <button type="button" class="btn btn-secondary" @onclick="RestoreCacheAsync" disabled="@IsBusy">Restore Cache</button>
+                <button type="button" class="btn btn-danger" @onclick="ClearCacheAsync" disabled="@IsBusy">Clear Cache</button>
             </div>
         </section>
     }
@@ -129,7 +129,7 @@
         <div class="card-header-row">
             <h2>Superuser Storage Inspection (@_inspectedPlugins.Count)</h2>
             <div class="btn-row">
-                <select class="form-control" style="width: 150px;" @bind="_inspectPartitionFilter">
+                <select class="form-control input-w-md" aria-label="Filter storage partition" @bind="_inspectPartitionFilter">
                     <option value="">All Partitions</option>
                     <option value="loaded">loaded</option>
                     <option value="incoming">incoming</option>
@@ -138,9 +138,9 @@
                     <option value="quarantine">quarantine</option>
                     <option value="rejected">rejected</option>
                 </select>
-                <input type="text" class="form-control" style="width: 160px;" placeholder="Filter name..." @bind="_inspectNameFilter" />
-                <input type="text" class="form-control" style="width: 110px;" placeholder="Version..." @bind="_inspectVersionFilter" />
-                <button class="btn btn-primary" @onclick="InspectPluginsAsync" disabled="@_isBusy">Inspect Storage (GET /inspect)</button>
+                <input type="text" class="form-control input-w-md" aria-label="Filter inspected plugin name" placeholder="Filter name..." @bind="_inspectNameFilter" />
+                <input type="text" class="form-control input-w-sm" aria-label="Filter inspected plugin version" placeholder="Version..." @bind="_inspectVersionFilter" />
+                <button type="button" class="btn btn-primary" @onclick="InspectPluginsAsync" disabled="@IsBusy">Inspect Storage (GET /inspect)</button>
             </div>
         </div>
 
@@ -181,7 +181,7 @@
                                     </span>
                                     @if (!string.IsNullOrWhiteSpace(item.ValidationError))
                                     {
-                                        <div class="muted" style="margin-top: 0.25rem;">@item.ValidationError</div>
+                                        <div class="muted mt-xs">@item.ValidationError</div>
                                     }
                                 </td>
                                 <td>
@@ -190,7 +190,7 @@
                                     </span>
                                     @if (item.FullyLoadedAt.HasValue)
                                     {
-                                        <div class="muted" style="margin-top: 0.25rem;">@item.FullyLoadedAt.Value.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                                        <div class="muted mt-xs">@item.FullyLoadedAt.Value.ToString("yyyy-MM-dd HH:mm") UTC</div>
                                     }
                                 </td>
                                 <td>
@@ -198,7 +198,7 @@
                                     {
                                         <div><strong>@(item.File.FileName ?? "-")</strong> (@item.File.StorageProvider)</div>
                                         <div><code>@item.File.Location</code></div>
-                                        <div class="muted">@FormatBytes(item.File.SizeBytes) · @item.File.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                                        <div class="muted">@UiFormatters.FormatBytes(item.File.SizeBytes) &middot; @item.File.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</div>
                                     }
                                     else
                                     {
@@ -230,19 +230,19 @@
         <div class="card-header-row">
             <h2>Plugin Submissions Queue (@_submissions.Count)</h2>
             <div class="btn-row">
-                <select class="form-control" style="width: 150px;" @bind="_submissionStatusFilter">
+                <select class="form-control input-w-md" aria-label="Filter submission status" @bind="_submissionStatusFilter">
                     <option value="">All Statuses</option>
                     <option value="Pending">Pending</option>
                     <option value="Approved">Approved</option>
                     <option value="Rejected">Rejected</option>
                 </select>
-                <button class="btn btn-secondary" @onclick="LoadSubmissionsAsync" disabled="@_isBusy">Refresh Queue</button>
+                <button type="button" class="btn btn-secondary" @onclick="LoadSubmissionsAsync" disabled="@IsBusy">Refresh Queue</button>
             </div>
         </div>
 
         @if (ApiClient.IsSuperuser)
         {
-            <div class="form-group" style="max-width: 420px;">
+            <div class="form-group review-notes-group">
                 <label for="review-notes">Moderation Review Notes (applied on Approve/Reject)</label>
                 <input id="review-notes" type="text" class="form-control" placeholder="Optional audit notes..." @bind="_reviewNotes" />
             </div>
@@ -280,11 +280,11 @@
                                 <div class="btn-row">
                                     @if (status == "Pending" && submissionId > 0)
                                     {
-                                        <button class="btn btn-sm btn-danger" @onclick="@(() => CancelSubmissionAsync(submissionId))" disabled="@_isBusy">Cancel</button>
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => CancelSubmissionAsync(submissionId))" disabled="@IsBusy">Cancel</button>
                                         @if (ApiClient.IsSuperuser)
                                         {
-                                            <button class="btn btn-sm btn-primary" @onclick="@(() => ApproveSubmissionAsync(submissionId))" disabled="@_isBusy">Approve</button>
-                                            <button class="btn btn-sm btn-secondary" @onclick="@(() => RejectSubmissionAsync(submissionId))" disabled="@_isBusy">Reject</button>
+                                            <button type="button" class="btn btn-sm btn-primary" @onclick="@(() => ApproveSubmissionAsync(submissionId))" disabled="@IsBusy">Approve</button>
+                                            <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => RejectSubmissionAsync(submissionId))" disabled="@IsBusy">Reject</button>
                                         }
                                     }
                                 </div>
@@ -298,16 +298,13 @@
 }
 
 @code {
-    /// <summary>Callback raised whenever this tab emits a status or error notification.</summary>
-    [Parameter]
-    public EventCallback<(string Message, bool IsError)> OnStatus { get; set; }
-
     /// <summary>Monotonic authentication state counter triggering reloads on login/logout.</summary>
     [Parameter]
     public int AuthVersion { get; set; }
 
     private int _lastAuthVersion = -1;
-    private bool _isBusy;
+    private int _communityInputKey;
+    private int _superuserInputKey;
 
     private List<PluginInfoDto> _plugins = [];
     private List<PluginInfoDto> _inspectedPlugins = [];
@@ -351,93 +348,63 @@
 
     private void OnSuperuserFileSelected(InputFileChangeEventArgs args) => _superuserFile = args.File;
 
-    private async Task InspectPluginsAsync()
+    private Task InspectPluginsAsync() => RunBusyAsync(async () =>
     {
         if (!ApiClient.IsSuperuser)
             return;
 
-        _isBusy = true;
-        try
-        {
-            ApiResultDto<List<PluginInfoDto>> result = await ApiClient.InspectPluginsAsync(
-                _inspectNameFilter,
-                _inspectVersionFilter,
-                partition: _inspectPartitionFilter);
+        ApiResultDto<List<PluginInfoDto>> result = await ApiClient.InspectPluginsAsync(
+            _inspectNameFilter,
+            _inspectVersionFilter,
+            partition: _inspectPartitionFilter,
+            cancellationToken: ComponentToken);
 
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Could not inspect plugin storage." : result.JoinedMessages, isError: true);
-                return;
-            }
-
-            _inspectedPlugins = result.Data ?? [];
-            _hasInspected = true;
-            await NotifyAsync($"Storage inspection completed: {_inspectedPlugins.Count} plugin file(s) inspected.", isError: false);
-        }
-        catch (Exception ex)
+        if (!result.Success)
         {
-            await NotifyAsync($"Could not inspect plugin storage: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Could not inspect plugin storage." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private async Task LoadPluginsCatalogAsync()
+        _inspectedPlugins = result.Data ?? [];
+        _hasInspected = true;
+        await NotifyAsync($"Storage inspection completed: {_inspectedPlugins.Count} plugin file(s) inspected.", isError: false);
+    }, "Could not inspect plugin storage");
+
+    private Task LoadPluginsCatalogAsync() => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
-        {
-            _plugins = await ApiClient.GetPluginsAsync(_pluginNameFilter, _pluginVersionFilter);
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Could not load plugins catalog: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+        _plugins = await ApiClient.GetPluginsAsync(_pluginNameFilter, _pluginVersionFilter, cancellationToken: ComponentToken);
+    }, "Could not load plugins catalog");
 
-    private async Task LoadSubmissionsAsync()
+    private Task LoadSubmissionsAsync() => RunBusyAsync(async () =>
     {
         if (!ApiClient.IsAuthenticated)
             return;
 
-        _isBusy = true;
-        try
+        ApiResultDto<List<PluginInfoDto>> result = await ApiClient.GetPluginSubmissionsAsync(status: _submissionStatusFilter, cancellationToken: ComponentToken);
+        if (!result.Success)
         {
-            ApiResultDto<List<PluginInfoDto>> result = await ApiClient.GetPluginSubmissionsAsync(status: _submissionStatusFilter);
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Could not load submissions." : result.JoinedMessages, isError: true);
-                return;
-            }
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Could not load submissions." : result.JoinedMessages, isError: true);
+            return;
+        }
 
-            _submissions = result.Data ?? [];
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Could not load plugin submissions: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+        _submissions = result.Data ?? [];
+    }, "Could not load plugin submissions");
 
     private async Task SubmitCommunityPluginAsync()
     {
         if (_communityFile is null)
             return;
 
-        await ExecutePluginMutationAsync(
-            () => ApiClient.SubmitPluginAsync(_communityFile),
+        bool succeeded = await ExecutePluginMutationAsync(
+            () => ApiClient.SubmitPluginAsync(_communityFile, ComponentToken),
             "Plugin submitted for superuser moderation.",
             refreshCatalog: false);
-        _communityFile = null;
+
+        if (succeeded)
+        {
+            _communityFile = null;
+            _communityInputKey++;
+        }
     }
 
     private async Task UploadSuperuserPluginAsync()
@@ -445,58 +412,77 @@
         if (_superuserFile is null)
             return;
 
-        await ExecutePluginMutationAsync(
-            () => ApiClient.UploadPluginAsSuperuserAsync(_superuserFile),
+        bool succeeded = await ExecutePluginMutationAsync(
+            () => ApiClient.UploadPluginAsSuperuserAsync(_superuserFile, ComponentToken),
             "Plugin published directly to incoming/ and auto-approved.",
             refreshCatalog: true);
-        _superuserFile = null;
+
+        if (succeeded)
+        {
+            _superuserFile = null;
+            _superuserInputKey++;
+        }
     }
 
-    private Task CancelSubmissionAsync(long id) => ExecuteActionAsync(
-        () => ApiClient.CancelPluginSubmissionAsync(id),
-        $"Cancelled pending submission #{id}.");
+    private async Task CancelSubmissionAsync(long id)
+    {
+        bool confirmed = await ConfirmActionAsync($"Cancel pending plugin submission #{id}?");
+        if (!confirmed)
+            return;
+
+        await ExecuteActionAsync(
+            () => ApiClient.CancelPluginSubmissionAsync(id, ComponentToken),
+            $"Cancelled pending submission #{id}.");
+    }
 
     private Task ApproveSubmissionAsync(long id) => ExecutePluginMutationAsync(
-        () => ApiClient.ApprovePluginSubmissionAsync(id, string.IsNullOrWhiteSpace(_reviewNotes) ? null : _reviewNotes),
+        () => ApiClient.ApprovePluginSubmissionAsync(id, string.IsNullOrWhiteSpace(_reviewNotes) ? null : _reviewNotes, ComponentToken),
         $"Approved submission #{id} and promoted to incoming/.",
         refreshCatalog: true);
 
     private Task RejectSubmissionAsync(long id) => ExecutePluginMutationAsync(
-        () => ApiClient.RejectPluginSubmissionAsync(id, string.IsNullOrWhiteSpace(_reviewNotes) ? null : _reviewNotes),
+        () => ApiClient.RejectPluginSubmissionAsync(id, string.IsNullOrWhiteSpace(_reviewNotes) ? null : _reviewNotes, ComponentToken),
         $"Rejected submission #{id}.",
         refreshCatalog: false);
 
     private Task LoadAllOrFilteredPluginsAsync() => ExecuteActionAsync(
-        () => ApiClient.LoadPluginsAsync(_adminTargetName, _adminTargetVersion),
+        () => ApiClient.LoadPluginsAsync(_adminTargetName, _adminTargetVersion, ComponentToken),
         "Plugin load completed.",
         refreshCatalog: true);
 
     private Task ReloadPluginsAsync(bool force) => ExecuteActionAsync(
-        () => ApiClient.ReloadPluginsAsync(_adminTargetName, _adminTargetVersion, force),
+        () => ApiClient.ReloadPluginsAsync(_adminTargetName, _adminTargetVersion, force, ComponentToken),
         force ? "Forced plugin reload completed." : "Plugin reload completed.",
         refreshCatalog: true);
 
-    private Task ClearCacheAsync() => ExecuteActionAsync(
-        () => ApiClient.ClearPluginCacheAsync(),
-        "Plugin cache cleared.",
-        refreshCatalog: true);
+    private async Task ClearCacheAsync()
+    {
+        bool confirmed = await ConfirmActionAsync("Clear the in-memory plugin cache? Active plugin types will be unloaded until reloaded.");
+        if (!confirmed)
+            return;
+
+        await ExecuteActionAsync(
+            () => ApiClient.ClearPluginCacheAsync(ComponentToken),
+            "Plugin cache cleared.",
+            refreshCatalog: true);
+    }
 
     private Task PersistCacheAsync() => ExecuteActionAsync(
-        () => ApiClient.PersistPluginCacheAsync(_cacheTarget, _adminTargetName, _adminTargetVersion),
+        () => ApiClient.PersistPluginCacheAsync(_cacheTarget, _adminTargetName, _adminTargetVersion, ComponentToken),
         $"Persisted plugin cache to '{_cacheTarget}'.");
 
     private Task RestoreCacheAsync() => ExecuteActionAsync(
-        () => ApiClient.RestorePluginCacheAsync(_cacheTarget, _adminTargetName, _adminTargetVersion),
+        () => ApiClient.RestorePluginCacheAsync(_cacheTarget, _adminTargetName, _adminTargetVersion, ComponentToken),
         $"Restored plugin cache from '{_cacheTarget}'.",
         refreshCatalog: true);
 
-    private async Task ExecutePluginMutationAsync(
+    private async Task<bool> ExecutePluginMutationAsync(
         Func<Task<ApiResultDto<PluginInfoDto>>> action,
         string successMessage,
         bool refreshCatalog)
     {
-        _isBusy = true;
-        try
+        bool succeeded = false;
+        await RunBusyAsync(async () =>
         {
             ApiResultDto<PluginInfoDto> result = await action();
             if (!result.Success)
@@ -505,51 +491,34 @@
                 return;
             }
 
+            succeeded = true;
             if (refreshCatalog)
                 await LoadPluginsCatalogAsync();
             await LoadSubmissionsAsync();
             await NotifyAsync(successMessage, isError: false);
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Plugin error: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+        }, "Plugin error");
+
+        return succeeded;
     }
 
-    private async Task ExecuteActionAsync(
+    private Task ExecuteActionAsync(
         Func<Task<ApiResultDto<object>>> action,
         string successMessage,
-        bool refreshCatalog = false)
+        bool refreshCatalog = false) => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
+        ApiResultDto<object> result = await action();
+        if (!result.Success)
         {
-            ApiResultDto<object> result = await action();
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Plugin action failed." : result.JoinedMessages, isError: true);
-                return;
-            }
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Plugin action failed." : result.JoinedMessages, isError: true);
+            return;
+        }
 
-            if (refreshCatalog)
-                await LoadPluginsCatalogAsync();
-            if (ApiClient.IsAuthenticated)
-                await LoadSubmissionsAsync();
-            await NotifyAsync(successMessage, isError: false);
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Plugin action error: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+        if (refreshCatalog)
+            await LoadPluginsCatalogAsync();
+        if (ApiClient.IsAuthenticated)
+            await LoadSubmissionsAsync();
+        await NotifyAsync(successMessage, isError: false);
+    }, "Plugin action error");
 
     private static string GetStatusBadgeClass(string status) => status switch
     {
@@ -564,19 +533,4 @@
         "quarantine" or "rejected" => "badge-danger",
         _ => "badge-warn"
     };
-
-    private static string FormatBytes(long bytes)
-    {
-        if (bytes < 1024)
-            return $"{bytes} B";
-
-        double kb = bytes / 1024.0;
-        if (kb < 1024.0)
-            return $"{kb:F1} KB";
-
-        double mb = kb / 1024.0;
-        return $"{mb:F2} MB";
-    }
-
-    private Task NotifyAsync(string message, bool isError) => OnStatus.InvokeAsync((message, isError));
 }

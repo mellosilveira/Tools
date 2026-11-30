@@ -99,7 +99,7 @@ public sealed class UploadPluginTests
         _storageMock.Setup(s => s.ResolveLocation("plugins", PluginStoragePartitions.Loaded, fileName)).Returns(loadedLocation);
         _storageMock
             .Setup(s => s.WriteAndHashAsync("plugins", PluginStoragePartitions.Incoming, fileName, It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((incomingLocation, "storage/plugins/incoming", expectedSha256, (long)validAssemblyBytes.Length));
+            .ReturnsAsync((incomingLocation, expectedSha256, (long)validAssemblyBytes.Length));
 
         StorageEntryMetadataEntity? capturedFile = null;
         PluginSubmissionEntity? capturedSubmission = null;
@@ -164,7 +164,7 @@ public sealed class UploadPluginTests
         _storageMock.Setup(s => s.ResolveLocation("plugins", PluginStoragePartitions.Loaded, fileName)).Returns(loadedLocation);
         _storageMock
             .Setup(s => s.WriteAndHashAsync("plugins", PluginStoragePartitions.Pending, fileName, It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((pendingLocation, "storage/plugins/pending", expectedSha256, (long)validAssemblyBytes.Length));
+            .ReturnsAsync((pendingLocation, expectedSha256, (long)validAssemblyBytes.Length));
 
         StorageEntryMetadataEntity? capturedFile = null;
         PluginSubmissionEntity? capturedSubmission = null;
@@ -335,7 +335,7 @@ public sealed class UploadPluginTests
         _storageMock.SetupGet(s => s.Provider).Returns(StorageProvider.Local);
         _storageMock
             .Setup(s => s.WriteAndHashAsync("plugins", PluginStoragePartitions.Incoming, fileName, It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((incomingLocation, "storage/plugins/incoming", "abc123", (long)validAssemblyBytes.Length));
+            .ReturnsAsync((incomingLocation, "abc123", (long)validAssemblyBytes.Length));
         _repositoryMock
             .Setup(r => r.InsertAsync(It.IsAny<StorageEntryMetadataEntity>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("DB metadata insert failure"));
@@ -349,8 +349,7 @@ public sealed class UploadPluginTests
             new PluginVersion(1, 0, 0),
             PluginStoragePartitions.Incoming,
             storageOwnerUserId: null,
-            (fileId, hash) => new PluginSubmissionEntity { StorageEntryMetadataId = fileId, PluginName = "Rollback.Metadata", PluginVersion = "v1.0.0", Sha256Hash = hash },
-            TimeProvider.System.GetUtcNow()));
+            (fileId, hash) => new PluginSubmissionEntity { StorageEntryMetadataId = fileId, PluginName = "Rollback.Metadata", PluginVersion = "v1.0.0", Sha256Hash = hash }));
 
         Assert.Equal("DB metadata insert failure", ex.Message);
         _storageMock.Verify(s => s.DeleteAsync(incomingLocation, It.IsAny<CancellationToken>()), Times.Once);
@@ -370,7 +369,7 @@ public sealed class UploadPluginTests
         _storageMock.SetupGet(s => s.Provider).Returns(StorageProvider.Local);
         _storageMock
             .Setup(s => s.WriteAndHashAsync("plugins", PluginStoragePartitions.Incoming, fileName, It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((incomingLocation, "storage/plugins/incoming", "def456", (long)validAssemblyBytes.Length));
+            .ReturnsAsync((incomingLocation, "def456", (long)validAssemblyBytes.Length));
         _storageMock
             .Setup(s => s.DeleteAsync(incomingLocation, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new IOException("Storage cleanup failed"));
@@ -394,8 +393,7 @@ public sealed class UploadPluginTests
             new PluginVersion(1, 0, 0),
             PluginStoragePartitions.Incoming,
             storageOwnerUserId: 10L,
-            (fileId, hash) => new PluginSubmissionEntity { StorageEntryMetadataId = fileId, PluginName = "Rollback.Submission", PluginVersion = "v1.0.0", Sha256Hash = hash },
-            TimeProvider.System.GetUtcNow()));
+            (fileId, hash) => new PluginSubmissionEntity { StorageEntryMetadataId = fileId, PluginName = "Rollback.Submission", PluginVersion = "v1.0.0", Sha256Hash = hash }));
 
         Assert.Equal("DB submission insert failure", ex.Message);
         _repositoryMock.Verify(r => r.DeleteAsync<StorageEntryMetadataEntity>(909L, It.IsAny<CancellationToken>()), Times.Once);

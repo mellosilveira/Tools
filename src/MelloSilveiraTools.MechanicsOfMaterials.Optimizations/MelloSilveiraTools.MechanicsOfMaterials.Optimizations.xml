@@ -608,8 +608,9 @@
             <param name="progressNotifier">Pipeline progress notifier whose channels are pre-allocated prior to background scheduling.</param>
             <param name="pipeline">Canonical experimental data processing pipeline implementation.</param>
             <param name="validator">Validator for the batch request payload.</param>
+            <param name="groupLocationResolver">Storage location resolver supporting ID-based group inputs.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline},MelloSilveiraTools.Core.Pipelines.Notifiers.IPipelineProgressNotifier,MelloSilveiraTools.Core.Pipelines.IPipeline{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput,System.String},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteBatchExperimentalDataPipelineRequest})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline},MelloSilveiraTools.Core.Pipelines.Notifiers.IPipelineProgressNotifier,MelloSilveiraTools.Core.Pipelines.IPipeline{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput,System.String},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteBatchExperimentalDataPipelineRequest},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupLocationResolver)">
             <summary>
             Executes the experimental data processing and optimization pipeline across multiple file groups either sequentially or in parallel.
             </summary>
@@ -617,6 +618,7 @@
             <param name="progressNotifier">Pipeline progress notifier whose channels are pre-allocated prior to background scheduling.</param>
             <param name="pipeline">Canonical experimental data processing pipeline implementation.</param>
             <param name="validator">Validator for the batch request payload.</param>
+            <param name="groupLocationResolver">Storage location resolver supporting ID-based group inputs.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline.ExecuteCommandAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteBatchExperimentalDataPipelineRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -718,6 +720,15 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineValidatorBase`1.ValidateAsync(`0,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineValidatorBase`1.ValidateGroupRequest(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest,System.String,System.Collections.Generic.List{System.String})">
+            <summary>
+            Validates an individual <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest"/> ensuring that both strain and stress inputs
+            specify either a non-empty file location or a positive storage entry identifier.
+            </summary>
+            <param name="group">Group payload to validate.</param>
+            <param name="groupPrefix">Optional prefix for batch error messages (e.g. <c>"Group at index 0"</c>).</param>
+            <param name="errors">Accumulator list of validation error messages.</param>
+        </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineValidatorBase`1.ValidateComplementary(`0,System.Collections.Generic.List{System.String})">
             <summary>
             Executes complementary validations specific to the concrete request type.
@@ -725,9 +736,40 @@
             <param name="value">The request payload instance being validated.</param>
             <param name="errors">Accumulator list of validation error messages.</param>
         </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupLocationResolver">
+            <summary>
+            Resolves physical strain and stress file locations for an <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest"/>
+            from explicit paths or persisted <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> identifiers without exposing
+            physical storage paths to anonymous API callers.
+            </summary>
+            <param name="repository">Relational repository used to resolve storage entry IDs to file locations.</param>
+            <param name="currentUserProvider">Optional current user provider used for defense-in-depth ownership checks.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupLocationResolver.#ctor(MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Security.ICurrentUserProvider)">
+            <summary>
+            Resolves physical strain and stress file locations for an <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest"/>
+            from explicit paths or persisted <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> identifiers without exposing
+            physical storage paths to anonymous API callers.
+            </summary>
+            <param name="repository">Relational repository used to resolve storage entry IDs to file locations.</param>
+            <param name="currentUserProvider">Optional current user provider used for defense-in-depth ownership checks.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupLocationResolver.ResolveAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest,System.Threading.CancellationToken)">
+            <summary>
+            Resolves the physical strain and stress file locations referenced by <paramref name="group"/>.
+            </summary>
+            <param name="group">Experimental data group referencing explicit locations or storage entry IDs.</param>
+            <param name="cancellationToken">Token used to cancel repository queries.</param>
+            <returns>
+            A <see cref="T:MelloSilveiraTools.Core.Models.Result`1"/> containing the resolved <c>(StrainFileLocation, StressFileLocation)</c> pair,
+            or an actionable error result (<c>400</c>, <c>403</c>, or <c>404</c>).
+            </returns>
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest">
             <summary>
-            Represents an individual experimental data group (strain.csv and stress.csv pair) within a batch pipeline execution request.
+            Represents an individual experimental data group (<c>strain.csv</c> and <c>stress.csv</c> pair) within a pipeline execution request.
+            Each file may be identified either by its storage location (authenticated callers) or by its persisted storage entry ID
+            (<see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StrainStorageEntryId"/> / <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StressStorageEntryId"/>) when physical paths are redacted for anonymous callers.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.Identifier">
@@ -742,12 +784,26 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StrainFileLocation">
             <summary>
-            Storage location URI or path for the raw experimental strain time-history CSV.
+            Optional storage location URI or path for the raw experimental strain time-history CSV.
+            Required when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StrainStorageEntryId"/> is omitted.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StressFileLocation">
             <summary>
-            Storage location URI or path for the raw experimental stress time-history CSV.
+            Optional storage location URI or path for the raw experimental stress time-history CSV.
+            Required when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StressStorageEntryId"/> is omitted.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StrainStorageEntryId">
+            <summary>
+            Optional persisted storage metadata entity ID for the raw experimental strain time-history CSV.
+            Required when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StrainFileLocation"/> is omitted (e.g., anonymous callers).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StressStorageEntryId">
+            <summary>
+            Optional persisted storage metadata entity ID for the raw experimental stress time-history CSV.
+            Required when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupRequest.StressFileLocation"/> is omitted (e.g., anonymous callers).
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline">
@@ -755,12 +811,12 @@
             Executes the experimental data processing pipeline for a single pair of stress and strain files.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline},MelloSilveiraTools.Core.Pipelines.Notifiers.IPipelineProgressNotifier,MelloSilveiraTools.Core.Pipelines.IPipeline{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput,System.String},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequest})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline},MelloSilveiraTools.Core.Pipelines.Notifiers.IPipelineProgressNotifier,MelloSilveiraTools.Core.Pipelines.IPipeline{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput,System.String},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequest},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExperimentalDataGroupLocationResolver)">
             <summary>
             Executes the experimental data processing pipeline for a single pair of stress and strain files.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline.MapToInput(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequest)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipeline.ResolveInputAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single.ExecuteExperimentalDataPipelineValidator">
@@ -2282,6 +2338,50 @@
             <param name="range">The range parameters instance.</param>
             <param name="errors">Accumulator list of validation error messages.</param>
         </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.GetParametricSweepModelsCommand">
+            <summary>
+            Lists every constitutive model that has a registered <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.IParametricSweepGeneratorStep"/>,
+            returning the exact scalar and array variable keys supported by each model's OAAT generator.
+            </summary>
+            <param name="serviceLocator">Service locator resolving registered model resolvers and keyed sweep generators.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.GetParametricSweepModelsCommand.#ctor(MelloSilveiraTools.Core.Providers.ServiceLocator)">
+            <summary>
+            Lists every constitutive model that has a registered <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.IParametricSweepGeneratorStep"/>,
+            returning the exact scalar and array variable keys supported by each model's OAAT generator.
+            </summary>
+            <param name="serviceLocator">Service locator resolving registered model resolvers and keyed sweep generators.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.GetParametricSweepModelsCommand.ExecuteCommandAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.ParametricSweepModelMetadata">
+            <summary>
+            Describes a mechanical constitutive model supported by the OAAT parametric sweep pipeline,
+            exposing the exact variable keys accepted in <c>ConstantVariables</c> and <c>ArrayVariables</c>.
+            </summary>
+            <param name="MechanicalModelName">Registered constitutive model name.</param>
+            <param name="ConstantVariableNames">Ordered scalar variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</param>
+            <param name="ArrayVariableNames">Ordered array variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.ParametricSweepModelMetadata.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            Describes a mechanical constitutive model supported by the OAAT parametric sweep pipeline,
+            exposing the exact variable keys accepted in <c>ConstantVariables</c> and <c>ArrayVariables</c>.
+            </summary>
+            <param name="MechanicalModelName">Registered constitutive model name.</param>
+            <param name="ConstantVariableNames">Ordered scalar variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</param>
+            <param name="ArrayVariableNames">Ordered array variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.ParametricSweepModelMetadata.MechanicalModelName">
+            <summary>Registered constitutive model name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.ParametricSweepModelMetadata.ConstantVariableNames">
+            <summary>Ordered scalar variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels.ParametricSweepModelMetadata.ArrayVariableNames">
+            <summary>Ordered array variable keys constructed by the model's <c>ParametricSweepGeneratorStepBase&lt;T&gt;</c>.</summary>
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.ProcessFromExperimentalData.ExecuteParametricSweepFromExperimentalDataCommand">
             <summary>
             Executes parametric sweep sensitivity analyses across all fitted constitutive parameters generated from an experimental data pipeline run.
@@ -2390,7 +2490,7 @@
             <param name="pipeline">The parametric sweep pipeline.</param>
             <param name="validator">Request validator for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipelineRequest"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipeline.MapToInput(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipelineRequest)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipeline.ResolveInputAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipelineRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process.ExecuteParametricSweepPipelineRequest">
@@ -2696,6 +2796,16 @@
             Inheritors must implement the One-At-A-Time (OAAT) variation logic specific to their parameter type.
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.IParametricSweepGeneratorStep.ConstantVariableNames">
+            <summary>
+            Gets the ordered scalar constitutive variable keys supported in <c>ConstantVariables</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.IParametricSweepGeneratorStep.ArrayVariableNames">
+            <summary>
+            Gets the ordered array constitutive variable keys supported in <c>ArrayVariables</c>.
+            </summary>
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1">
             <summary>
             Base class for parametric sweep generators, providing common envelope creation and boundary condition iteration as a pipeline step.
@@ -2703,6 +2813,12 @@
             <typeparam name="TConstitutiveParameters">The strictly typed constitutive parameters.</typeparam>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1.Name">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1.ConstantVariableNames">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1.ArrayVariableNames">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1.Execute(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Models.ParametricSweepPipelineInput,System.Threading.CancellationToken)">

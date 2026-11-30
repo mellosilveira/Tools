@@ -26,7 +26,8 @@ public sealed class ExecutePipelineTests
         IValidator<TestRequest> validator)
         : ExecutePipeline<TestRequest, TestInput, string>(logger, progressNotifier, pipeline, validator)
     {
-        protected override TestInput MapToInput(TestRequest request) => new() { Identifier = request.RunId };
+        protected override Task<Result<TestInput>> ResolveInputAsync(TestRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.CreateSuccessOk(new TestInput { Identifier = request.RunId }));
     }
 
     /// <summary>

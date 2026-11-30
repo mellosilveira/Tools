@@ -1,5 +1,6 @@
 using MelloSilveiraTools.Core.ExtensionMethods;
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.ProcessFromExperimentalData;
 using MelloSilveiraTools.WebApi.Application.Controllers;
@@ -18,6 +19,13 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnaly
 [Route("api/v1/parametric-sweeps")]
 public class ParametricSweepController(ILogger<ParametricSweepController> logger) : ControllerBase
 {
+    [HttpGet("models")]
+    [ProducesResponseType(typeof(ListedResult<ParametricSweepModelMetadata>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetModels(
+        [FromServices] GetParametricSweepModelsCommand command,
+        CancellationToken cancellationToken = default)
+        => await command.ExecuteAsync(cancellationToken).BuildHttpResponseAsync().ConfigureAwait(false);
+
     [HttpPost("process")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

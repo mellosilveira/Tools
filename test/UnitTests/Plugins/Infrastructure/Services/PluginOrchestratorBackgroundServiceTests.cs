@@ -50,7 +50,7 @@ public sealed class PluginOrchestratorBackgroundServiceTests
     public async Task StartAsync_And_StopAsync_RunPollLoopAndCancelGracefully()
     {
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(CreateAsyncEnumerable<StorageEntryMetadata>([]));
 
         PluginFileProcessor fileProcessor = new(NullLogger<PluginFileProcessor>.Instance, _storageMock.Object, _cache, _settings);
@@ -67,7 +67,7 @@ public sealed class PluginOrchestratorBackgroundServiceTests
         await orchestrator.StopAsync(CancellationToken.None);
 
         _storageMock.Verify(
-            s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()),
+            s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()),
             Times.AtLeastOnce);
     }
 
@@ -78,15 +78,15 @@ public sealed class PluginOrchestratorBackgroundServiceTests
         FixedTimeProvider timeProvider = new(now);
         byte[] assemblyBytes = File.ReadAllBytes(typeof(PluginService).Assembly.Location);
 
-        StorageEntryMetadata v3Entry = new(StorageProvider.Local, "storage/plugins/incoming/Calc.v3.0.0.dll", "storage/plugins/incoming", "Calc.v3.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata v1IncomingEntry = new(StorageProvider.Local, "storage/plugins/incoming/Calc.v1.0.0.dll", "storage/plugins/incoming", "Calc.v1.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata v1LoadedEntry = new(StorageProvider.Local, "storage/plugins/loaded/Calc.v1.0.0.dll", "storage/plugins/loaded", "Calc.v1.0.0.dll", assemblyBytes.Length, now);
+        StorageEntryMetadata v3Entry = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/Calc.v3.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "Calc.v3.0.0.dll");
+        StorageEntryMetadata v1IncomingEntry = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/Calc.v1.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "Calc.v1.0.0.dll");
+        StorageEntryMetadata v1LoadedEntry = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/loaded/Calc.v1.0.0.dll", "plugins", "loaded", assemblyBytes.Length, now, "Calc.v1.0.0.dll");
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([v3Entry, v1IncomingEntry]));
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Loaded, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Loaded, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([v1LoadedEntry]));
         _storageMock
             .Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -141,16 +141,16 @@ public sealed class PluginOrchestratorBackgroundServiceTests
         FixedTimeProvider timeProvider = new(now);
         byte[] assemblyBytes = File.ReadAllBytes(typeof(PluginService).Assembly.Location);
 
-        StorageEntryMetadata v1Incoming = new(StorageProvider.Local, "storage/plugins/incoming/Same.v1.0.0.dll", "storage/plugins/incoming", "Same.v1.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata v2Incoming = new(StorageProvider.Local, "storage/plugins/incoming/Fail.v2.0.0.dll", "storage/plugins/incoming", "Fail.v2.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata v1Loaded = new(StorageProvider.Local, "storage/plugins/loaded/ArcErr.v1.0.0.dll", "storage/plugins/loaded", "ArcErr.v1.0.0.dll", assemblyBytes.Length, now);
-        StorageEntryMetadata v2ArcIncoming = new(StorageProvider.Local, "storage/plugins/incoming/ArcErr.v2.0.0.dll", "storage/plugins/incoming", "ArcErr.v2.0.0.dll", assemblyBytes.Length, now);
+        StorageEntryMetadata v1Incoming = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/Same.v1.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "Same.v1.0.0.dll");
+        StorageEntryMetadata v2Incoming = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/Fail.v2.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "Fail.v2.0.0.dll");
+        StorageEntryMetadata v1Loaded = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/loaded/ArcErr.v1.0.0.dll", "plugins", "loaded", assemblyBytes.Length, now, "ArcErr.v1.0.0.dll");
+        StorageEntryMetadata v2ArcIncoming = new(StorageProvider.Local, StorageEntryType.File, "storage/plugins/incoming/ArcErr.v2.0.0.dll", "plugins", "incoming", assemblyBytes.Length, now, "ArcErr.v2.0.0.dll");
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([v1Incoming, v2Incoming, v2ArcIncoming]));
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Loaded, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Loaded, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([v1Loaded]));
         _storageMock
             .Setup(s => s.OpenReadAsync("storage/plugins/incoming/Same.v1.0.0.dll", It.IsAny<CancellationToken>()))
@@ -200,7 +200,7 @@ public sealed class PluginOrchestratorBackgroundServiceTests
     {
         int calls = 0;
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() =>
             {
                 calls++;

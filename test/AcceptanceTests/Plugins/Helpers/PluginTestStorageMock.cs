@@ -119,9 +119,6 @@ public sealed class PluginTestStorageMock
         Mock.Setup(s => s.ResolveLocation(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .Returns<string, string, string>((identifier, context, fileName) => ResolveLocationCore(identifier, context, fileName));
 
-        Mock.Setup(s => s.ExtractDirectory(It.IsAny<string>(), It.IsAny<string?>()))
-            .Returns<string, string?>((location, fallback) => ExtractDirectoryCore(location, fallback));
-
         Mock.Setup(s => s.OpenWriteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>((location, ct) =>
             {
@@ -155,26 +152,12 @@ public sealed class PluginTestStorageMock
                 throw new FileNotFoundException($"Storage file '{location}' was not found.");
             });
 
-        Mock.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, CancellationToken>((identifier, context, fileName, ct) =>
-            {
-                string location = ResolveLocationCore(identifier, context, fileName);
-                return Mock.Object.OpenReadAsync(location, ct);
-            });
-
         Mock.Setup(s => s.ExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>((location, ct) =>
             {
                 ct.ThrowIfCancellationRequested();
                 string normalized = NormalizeLocation(location);
                 return ValueTask.FromResult(_files.ContainsKey(normalized));
-            });
-
-        Mock.Setup(s => s.ExistsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, CancellationToken>((identifier, context, fileName, ct) =>
-            {
-                string location = ResolveLocationCore(identifier, context, fileName);
-                return Mock.Object.ExistsAsync(location, ct);
             });
 
         Mock.Setup(s => s.GetMetadataAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -185,26 +168,23 @@ public sealed class PluginTestStorageMock
                 if (_files.TryGetValue(normalized, out (byte[] Data, DateTimeOffset CreatedAt) item))
                 {
                     string fileName = Path.GetFileName(normalized);
-                    string directory = Path.GetDirectoryName(normalized)?.Replace('\\', '/') ?? string.Empty;
+                    string[] segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    string parsedIdentifier = segments.Length >= 3 ? segments[0] : string.Empty;
+                    string parsedContext = segments.Length >= 3 ? segments[1] : string.Empty;
                     StorageEntryMetadata metadata = new(
                         Provider,
+                        StorageEntryType.File,
                         normalized,
-                        directory,
-                        fileName,
+                        parsedIdentifier,
+                        parsedContext,
                         item.Data.Length,
-                        item.CreatedAt);
+                        item.CreatedAt,
+                        fileName);
 
                     return ValueTask.FromResult(metadata);
                 }
 
                 throw new FileNotFoundException($"Storage file '{location}' was not found.");
-            });
-
-        Mock.Setup(s => s.GetMetadataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, CancellationToken>((identifier, context, fileName, ct) =>
-            {
-                string location = ResolveLocationCore(identifier, context, fileName);
-                return Mock.Object.GetMetadataAsync(location, ct);
             });
 
         Mock.Setup(s => s.DeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -216,18 +196,9 @@ public sealed class PluginTestStorageMock
                 return ValueTask.FromResult(removed);
             });
 
-        Mock.Setup(s => s.DeleteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, CancellationToken>((identifier, context, fileName, ct) =>
-            {
-                string location = ResolveLocationCore(identifier, context, fileName);
-                return Mock.Object.DeleteAsync(location, ct);
-            });
-
-        Mock.Setup(s => s.ListFilesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns((string identifier, string context, CancellationToken ct) => ListFilesCore(identifier, context, ct));
-
-        Mock.Setup(s => s.ListEntriesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns((string identifier, string context, CancellationToken ct) => ListFilesCore(identifier, context, ct));
+        Mock.Setup(s => s.ListEntriesAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StorageEntryType?>(), It.IsAny<CancellationToken>()))
+            .Returns((string identifier, string context, StorageEntryType? entryType, CancellationToken ct) =>
+                entryType == StorageEntryType.Directory ? EmptyEntries(ct) : ListFilesCore(identifier, context, ct));
 
         Mock.Setup(s => s.MoveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns<string, string, bool, CancellationToken>((sourceLocation, destinationLocation, overwrite, ct) =>
@@ -248,14 +219,6 @@ public sealed class PluginTestStorageMock
                 return ValueTask.CompletedTask;
             });
 
-        Mock.Setup(s => s.MoveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, string, bool, CancellationToken>(async (sourceLocation, identifier, context, fileName, overwrite, ct) =>
-            {
-                string destinationLocation = ResolveLocationCore(identifier, context, fileName);
-                await Mock.Object.MoveAsync(sourceLocation, destinationLocation, overwrite, ct).ConfigureAwait(false);
-                return destinationLocation;
-            });
-
         Mock.Setup(s => s.ComputeSha256Async(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>((location, ct) =>
             {
@@ -265,13 +228,6 @@ public sealed class PluginTestStorageMock
                     throw new FileNotFoundException($"Storage file '{location}' was not found.");
 
                 return ValueTask.FromResult(Convert.ToHexStringLower(SHA256.HashData(item.Data)));
-            });
-
-        Mock.Setup(s => s.ComputeSha256Async(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, string, CancellationToken>((identifier, context, fileName, ct) =>
-            {
-                string location = ResolveLocationCore(identifier, context, fileName);
-                return Mock.Object.ComputeSha256Async(location, ct);
             });
 
         Mock.Setup(s => s.WriteAndHashAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
@@ -285,8 +241,7 @@ public sealed class PluginTestStorageMock
                 byte[] bytes = buffer.ToArray();
                 _files[normalized] = (bytes, DateTimeOffset.UtcNow);
                 string sha256Hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-                string directory = ExtractDirectoryCore(location, context);
-                return (location, directory, sha256Hash, (long)bytes.Length);
+                return (location, sha256Hash, (long)bytes.Length);
             });
 
         Mock.Setup(s => s.IsHealthAsync(It.IsAny<CancellationToken>()))
@@ -314,15 +269,25 @@ public sealed class PluginTestStorageMock
                 string directory = $"{normIdentifier}/{normContext}";
                 yield return new StorageEntryMetadata(
                     Provider,
+                    StorageEntryType.File,
                     kvp.Key,
-                    directory,
-                    fileName,
+                    normIdentifier,
+                    normContext,
                     kvp.Value.Data.Length,
-                    kvp.Value.CreatedAt);
+                    kvp.Value.CreatedAt,
+                    fileName);
             }
         }
 
         await Task.CompletedTask;
+    }
+
+    private static async IAsyncEnumerable<StorageEntryMetadata> EmptyEntries(
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await Task.CompletedTask;
+        yield break;
     }
 
     private static string NormalizeLocation(string location)
@@ -335,13 +300,6 @@ public sealed class PluginTestStorageMock
         string normIdentifier = identifier.Replace('\\', '/').Trim('/');
         string normContext = context.Replace('\\', '/').Trim('/');
         return $"{normIdentifier}/{normContext}/{fileName}";
-    }
-
-    private static string ExtractDirectoryCore(string location, string? fallbackDirectory)
-    {
-        string normalized = location.Replace('\\', '/');
-        int lastSlash = normalized.LastIndexOf('/');
-        return lastSlash > 0 ? normalized[..lastSlash] : fallbackDirectory ?? string.Empty;
     }
 
     private sealed class CommitOnFlushMemoryStream : MemoryStream

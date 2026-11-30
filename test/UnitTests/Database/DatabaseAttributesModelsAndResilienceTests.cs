@@ -57,13 +57,15 @@ public sealed class DatabaseAttributesModelsAndResilienceTests
     public void ModelsAndSettings_StorePropertiesAndFactoryValues()
     {
         DateTimeOffset now = new(2026, 5, 10, 8, 30, 0, TimeSpan.Zero);
-        StorageEntryMetadata fileMeta = new(StorageProvider.Local, "storage/exp/run1.csv", "storage/exp", "run1.csv", 2048, now);
+        StorageEntryMetadata fileMeta = new(StorageProvider.Local, StorageEntryType.File, "storage/exp/run/run1.csv", "exp", "run", 2048, now, "run1.csv");
 
         StorageEntryMetadataEntity entity = StorageEntryMetadataEntity.Create(fileMeta, "Sim_01", "application/json");
         Assert.Equal("Sim_01", entity.ExternalIdentifier);
+        Assert.Equal("exp", entity.Identifier);
+        Assert.Equal("run", entity.Context);
         Assert.Equal(StorageProvider.Local, entity.StorageProvider);
-        Assert.Equal("storage/exp/run1.csv", entity.Location);
-        Assert.Equal("storage/exp", entity.Directory);
+        Assert.Equal(StorageEntryType.File, entity.StorageEntryType);
+        Assert.Equal("storage/exp/run/run1.csv", entity.Location);
         Assert.Equal("run1.csv", entity.FileName);
         Assert.Equal(2048, entity.SizeBytes);
         Assert.Equal("application/json", entity.ContentType);
@@ -77,18 +79,19 @@ public sealed class DatabaseAttributesModelsAndResilienceTests
         {
             ExternalIdentifier = "ext",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Identifier = "exp-01",
             Context = "ExperimentalData",
-            Directory = "storage/exp",
+            Location = "storage/exp-01/ExperimentalData/data.csv",
             FileName = "data.csv",
             ContentType = "text/csv"
         };
         Assert.Equal("ext", filter.ExternalIdentifier);
         Assert.Equal(StorageProvider.Local, filter.StorageProvider);
+        Assert.Equal(StorageEntryType.File, filter.StorageEntryType);
         Assert.Equal("exp-01", filter.Identifier);
         Assert.Equal("ExperimentalData", filter.Context);
-        Assert.Equal("exp-01%ExperimentalData", filter.Location);
-        Assert.Equal("storage/exp", filter.Directory);
+        Assert.Equal("storage/exp-01/ExperimentalData/data.csv", filter.Location);
         Assert.Equal("data.csv", filter.FileName);
         Assert.Equal("text/csv", filter.ContentType);
 

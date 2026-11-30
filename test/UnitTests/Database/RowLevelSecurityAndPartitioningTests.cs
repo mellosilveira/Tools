@@ -80,7 +80,7 @@ public sealed class RowLevelSecurityAndPartitioningTests
     [Fact]
     public void BuildParameters_UseDeclaredPropertiesTrue_IncludesUserIdForUserScopedEntitiesOnly()
     {
-        StorageEntryMetadata metadata = new(StorageProvider.Local, "loc/file.csv", "loc", "file.csv", 128, DateTimeOffset.UtcNow);
+        StorageEntryMetadata metadata = new(StorageProvider.Local, StorageEntryType.File, "loc/file.csv", "loc", string.Empty, 128, DateTimeOffset.UtcNow, "file.csv");
         StorageEntryMetadataEntity scopedEntity = StorageEntryMetadataEntity.Create(metadata, "EXP-1") with { UserId = 42L };
 
         List<NpgsqlParameter> scopedParams = [.. scopedEntity.BuildParameters(useDeclaredProperties: true)];

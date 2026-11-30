@@ -57,7 +57,6 @@ public sealed class PluginSubmissionPersistence(
     /// <param name="partition">Target storage partition (e.g., <c>pending</c> or <c>incoming</c>).</param>
     /// <param name="storageOwnerUserId">Owner user ID for the persisted storage metadata, or <see langword="null"/> for public binaries.</param>
     /// <param name="submissionFactory">Factory producing the <see cref="PluginSubmissionEntity"/> from the persisted file ID and SHA-256 hash.</param>
-    /// <param name="creationTimestamp">UTC timestamp stamped on the returned submission entity.</param>
     /// <param name="cancellationToken">Token used to cancel storage or database I/O.</param>
     /// <returns>The persisted <see cref="PluginSubmissionEntity"/> with generated ID and the total written byte count.</returns>
     public async Task<(PluginSubmissionEntity Submission, long SizeBytes)> WriteAndPersistAsync(
@@ -68,23 +67,24 @@ public sealed class PluginSubmissionPersistence(
         string partition,
         long? storageOwnerUserId,
         Func<long, string, PluginSubmissionEntity> submissionFactory,
-        DateTimeOffset creationTimestamp,
         CancellationToken cancellationToken = default)
     {
         await using Stream sourceStream = file.OpenReadStream();
-        (string location, string directory, string sha256Hash, long sizeBytes) = await fileStorageService
+        (string location, string sha256Hash, long sizeBytes) = await fileStorageService
             .WriteAndHashAsync(settings.Directory, partition, safeFileName, sourceStream, cancellationToken)
             .ConfigureAwait(false);
 
         StorageEntryMetadataEntity fileEntity = new()
         {
             UserId = storageOwnerUserId,
-            ExternalIdentifier = $"{pluginName}@{pluginVersion.Name}",
             StorageProvider = fileStorageService.Provider,
+            StorageEntryType = Core.Files.Models.StorageEntryType.File,
             Location = location,
-            Directory = directory,
-            FileName = safeFileName,
+            Identifier = settings.Directory,
+            Context = partition,
             SizeBytes = sizeBytes,
+            FileName = safeFileName,
+            ExternalIdentifier = $"{pluginName}@{pluginVersion.Name}",
             ContentType = AssemblyContentType
         };
 

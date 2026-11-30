@@ -39,7 +39,7 @@ public class PluginFileProcessor(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>An asynchronous stream of storage entries residing in <paramref name="partition"/>.</returns>
     public IAsyncEnumerable<StorageEntryMetadata> ListPartitionFilesAsync(string partition, CancellationToken cancellationToken = default)
-        => fileStorageService.ListFilesAsync(settings.Directory, partition, cancellationToken);
+        => fileStorageService.ListEntriesAsync(settings.Directory, partition, StorageEntryType.File, cancellationToken);
 
     /// <summary>
     /// Performs read-only static PE/CLI metadata, IL-only policy, and host architecture validation on the file at
@@ -89,7 +89,7 @@ public class PluginFileProcessor(
         PluginVersion? version = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (StorageEntryMetadata entry in fileStorageService.ListFilesAsync(settings.Directory, PluginStoragePartitions.Incoming, cancellationToken).ConfigureAwait(false))
+        await foreach (StorageEntryMetadata entry in fileStorageService.ListEntriesAsync(settings.Directory, PluginStoragePartitions.Incoming, StorageEntryType.File, cancellationToken).ConfigureAwait(false))
         {
             if (string.IsNullOrEmpty(entry.FileName) || !entry.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -131,7 +131,7 @@ public class PluginFileProcessor(
         PluginVersion? version = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (StorageEntryMetadata entry in fileStorageService.ListFilesAsync(settings.Directory, PluginStoragePartitions.Loaded, cancellationToken).ConfigureAwait(false))
+        await foreach (StorageEntryMetadata entry in fileStorageService.ListEntriesAsync(settings.Directory, PluginStoragePartitions.Loaded, StorageEntryType.File, cancellationToken).ConfigureAwait(false))
         {
             if (string.IsNullOrEmpty(entry.FileName) || !TryParsePluginFileName(entry.FileName, out string name, out PluginVersion pluginVersion))
                 continue;

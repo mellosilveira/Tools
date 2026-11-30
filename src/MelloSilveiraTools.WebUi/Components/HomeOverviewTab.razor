@@ -1,0 +1,184 @@
+@inject ApiClientService ApiClient
+@inject TimeProvider TimeProvider
+
+<article class="card home-hero">
+    <div class="home-hero-badges">
+        <span class="badge badge-info">.NET 10 / C# 13</span>
+        <span class="badge badge-ok">PostgreSQL + RLS</span>
+        <span class="badge badge-info">GPL-3.0-or-later</span>
+    </div>
+    <h2>Welcome to MelloSilveiraTools</h2>
+    <p class="home-lead">
+        Viscoelastic constitutive modeling, stress-relaxation fitting, OAAT sensitivity sweeps, and dynamic .NET plugins in one workbench.
+    </p>
+    <div class="btn-row stack-gap">
+        <a href="/swagger" target="_blank" rel="noopener noreferrer" class="btn btn-swagger">
+            <UiIcon Name="swagger" />
+            <span>Open Swagger API Docs</span>
+        </a>
+        <button type="button" class="btn btn-secondary" @onclick="CheckApiHealthAsync" disabled="@_isCheckingHealth">
+            <UiIcon Name="pulse" />
+            <span>@(_isCheckingHealth ? "Checking Health..." : "Check API Health")</span>
+        </button>
+    </div>
+</article>
+
+@if (_healthChecked)
+{
+    <article class="card stack-gap health-status-card" role="status" aria-live="polite">
+        <div class="card-header-row">
+            <div class="btn-row">
+                <h2>Backend API Health</h2>
+                @if (_healthResult is not null)
+                {
+                    <span class="badge @GetHealthBadgeClass(_healthResult.Status)">@_healthResult.Status</span>
+                    <span class="muted">@($"{_healthResult.TotalDurationMs:F1} ms")</span>
+                }
+                else
+                {
+                    <span class="badge badge-danger">Unreachable</span>
+                }
+                @if (_healthCheckedAt is not null)
+                {
+                    <span class="muted">@($"Checked at {_healthCheckedAt.Value:HH:mm:ss} UTC")</span>
+                }
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-sm btn-secondary" @onclick="CheckApiHealthAsync" disabled="@_isCheckingHealth">Refresh</button>
+                <button type="button" class="btn btn-sm btn-secondary" @onclick="DismissHealthStatus">Close</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_healthErrorMessage))
+        {
+            <div class="alert alert-error health-alert">@_healthErrorMessage</div>
+        }
+
+        @if (_healthResult is not null && _healthResult.Checks.Count > 0)
+        {
+            <div class="health-checks-grid">
+                @foreach (KeyValuePair<string, HealthCheckEntryResultDto> check in _healthResult.Checks.OrderBy(c => c.Key, StringComparer.OrdinalIgnoreCase))
+                {
+                    <div class="health-check-item">
+                        <div class="health-check-top">
+                            <strong>@check.Key</strong>
+                            <span class="badge @GetHealthBadgeClass(check.Value.Status)">@check.Value.Status</span>
+                        </div>
+                        <span class="muted">@($"{check.Value.DurationMs:F1} ms")</span>
+                        @if (!string.IsNullOrWhiteSpace(check.Value.Description))
+                        {
+                            <p class="muted">@check.Value.Description</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(check.Value.Error))
+                        {
+                            <p class="health-check-error">@check.Value.Error</p>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </article>
+}
+
+<div class="home-feature-grid stack-gap">
+    @foreach ((string Title, string Description, string Tab, string ButtonLabel) card in _featureCards)
+    {
+        <article class="card home-feature-card">
+            <div>
+                <h3>@card.Title</h3>
+                <p class="muted">@card.Description</p>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-sm btn-primary" @onclick="@(() => OnSelectTab.InvokeAsync(card.Tab))">@card.ButtonLabel</button>
+            </div>
+        </article>
+    }
+</div>
+
+<details class="card stack-gap architecture-details">
+    <summary>Suite Architecture &amp; NuGet Modules (7 packages)</summary>
+    <div class="metric-grid">
+        @foreach ((string Label, string Value, string Description) module in _architectureModules)
+        {
+            <div class="metric-tile">
+                <span class="metric-label">@module.Label</span>
+                <span class="metric-value">@module.Value</span>
+                <p class="muted">@module.Description</p>
+            </div>
+        }
+    </div>
+</details>
+
+@code {
+    private static readonly (string Title, string Description, string Tab, string ButtonLabel)[] _featureCards =
+    [
+        ("1. Experimental Data & Sweeps", "Segment uniaxial stress-relaxation CSVs, fit viscoelastic models, and run 4-scenario OAAT sweeps.", "experimental", "Open Experimental & Sweeps"),
+        ("2. Constitutive Models & Fatigue", "Evaluate Elastic, Maxwell, Fung QLV, Prony, Schapery, and MSM laws plus 3D load-sharing and fatigue.", "mechanics", "Open Mechanics & Fatigue"),
+        ("3. Scientific Storage Explorer", "Browse public reference datasets or isolate private research workspaces with PostgreSQL RLS.", "storage", "Open Storage Explorer"),
+        ("4. Dynamic Constitutive Plugins", "Hot-load custom IMechanicalModelCalculator assemblies in isolated .NET sandboxes.", "plugins", "Open Plugins & Moderation")
+    ];
+
+    private static readonly (string Label, string Value, string Description)[] _architectureModules =
+    [
+        ("Foundations", "Core", "Result monad, TPL Dataflow pipelines, Polly v8 resilience, storage."),
+        ("Numerics", "Mathematics", "Prony series, Simpson integration, Brent/Bisection, Newmark-β."),
+        ("Constitutive", "Mechanics Of Materials", "Viscoelastic models, profiles, 3D force sharing, fatigue."),
+        ("Optimization", "Optimizations", "Phase segmentation, ALGLIB/MathNet fitting, OAAT sweeps."),
+        ("Persistence & API", "Database & WebApi", "Npgsql RLS repository, DbUp, JWE auth, Swagger, NDJSON."),
+        ("Extensibility", "Plugins", "Collectible assembly loading and moderation workflows.")
+    ];
+
+    /// <summary>Callback raised when the user clicks a feature shortcut to navigate to a tab.</summary>
+    [Parameter]
+    public EventCallback<string> OnSelectTab { get; set; }
+
+    private bool _isCheckingHealth;
+    private bool _healthChecked;
+    private HealthCheckResultDto? _healthResult;
+    private string? _healthErrorMessage;
+    private DateTimeOffset? _healthCheckedAt;
+
+    private async Task CheckApiHealthAsync()
+    {
+        _isCheckingHealth = true;
+        _healthErrorMessage = null;
+        try
+        {
+            ApiResultDto<HealthCheckResultDto> result = await ApiClient.GetHealthStatusAsync();
+            _healthChecked = true;
+            _healthCheckedAt = TimeProvider.GetUtcNow();
+            _healthResult = result.Data;
+
+            if (!result.Success && !string.IsNullOrWhiteSpace(result.JoinedMessages))
+                _healthErrorMessage = result.JoinedMessages;
+            else if (_healthResult is null && !result.Success)
+                _healthErrorMessage = "Backend health endpoint did not return structured status details.";
+        }
+        catch (Exception ex)
+        {
+            _healthChecked = true;
+            _healthCheckedAt = TimeProvider.GetUtcNow();
+            _healthResult = null;
+            _healthErrorMessage = $"Failed to reach backend health endpoint: {ex.Message}";
+        }
+        finally
+        {
+            _isCheckingHealth = false;
+        }
+    }
+
+    private void DismissHealthStatus()
+    {
+        _healthChecked = false;
+        _healthResult = null;
+        _healthErrorMessage = null;
+        _healthCheckedAt = null;
+    }
+
+    private static string GetHealthBadgeClass(string? status) => status?.ToLowerInvariant() switch
+    {
+        "healthy" => "badge-ok",
+        "degraded" => "badge-warn",
+        _ => "badge-danger"
+    };
+}
