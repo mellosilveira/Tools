@@ -1,12 +1,25 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JsRuntime
 
+@if (_chartLoadError)
+{
+    <div class="alert alert-error" role="alert">
+        Chart engine (Apache ECharts) failed to initialize. Reload the page or verify static assets are served correctly.
+    </div>
+}
 <div id="@ElementId" class="chart-box"></div>
 
 @code {
+    private string? _lastElementId;
+    private string? _lastTitle;
+    private bool _lastIsSensitivity;
     private List<ChartDataPoint>? _lastExpPoints;
+    private int _lastExpCount;
     private List<ChartDataPoint>? _lastSimPoints;
+    private int _lastSimCount;
     private List<SensitivityPoint>? _lastSensitivityPoints;
+    private int _lastSensitivityCount;
+    private bool _chartLoadError;
 
     /// <summary>Gets or sets the DOM container identifier for this chart instance.</summary>
     [Parameter]
@@ -34,44 +47,81 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        bool dataChanged = !ReferenceEquals(_lastExpPoints, ExperimentalPoints)
-            || !ReferenceEquals(_lastSimPoints, SimulationPoints)
-            || !ReferenceEquals(_lastSensitivityPoints, SensitivityPoints);
+        if (!string.IsNullOrEmpty(_lastElementId) && !string.Equals(_lastElementId, ElementId, StringComparison.Ordinal))
+            await DisposeChartSafeAsync(_lastElementId);
 
-        if (!firstRender && !dataChanged)
+        bool changed = firstRender
+            || !string.Equals(_lastElementId, ElementId, StringComparison.Ordinal)
+            || !string.Equals(_lastTitle, Title, StringComparison.Ordinal)
+            || _lastIsSensitivity != IsSensitivityChart
+            || !ReferenceEquals(_lastExpPoints, ExperimentalPoints)
+            || _lastExpCount != ExperimentalPoints.Count
+            || !ReferenceEquals(_lastSimPoints, SimulationPoints)
+            || _lastSimCount != SimulationPoints.Count
+            || !ReferenceEquals(_lastSensitivityPoints, SensitivityPoints)
+            || _lastSensitivityCount != SensitivityPoints.Count;
+
+        if (!changed)
             return;
 
+        _lastElementId = ElementId;
+        _lastTitle = Title;
+        _lastIsSensitivity = IsSensitivityChart;
         _lastExpPoints = ExperimentalPoints;
+        _lastExpCount = ExperimentalPoints.Count;
         _lastSimPoints = SimulationPoints;
+        _lastSimCount = SimulationPoints.Count;
         _lastSensitivityPoints = SensitivityPoints;
+        _lastSensitivityCount = SensitivityPoints.Count;
 
-        if (IsSensitivityChart && SensitivityPoints.Count > 0)
+        bool rendered = true;
+        if (IsSensitivityChart)
         {
-            await JsRuntime.InvokeVoidAsync(
-                "biomechanicsCharts.renderSensitivityChart",
-                ElementId,
-                Title,
-                SensitivityPoints);
+            if (SensitivityPoints.Count > 0)
+            {
+                rendered = await JsRuntime.InvokeAsync<bool>(
+                    "biomechanicsCharts.renderSensitivityChart",
+                    ElementId,
+                    Title,
+                    SensitivityPoints);
+            }
+            else
+            {
+                await JsRuntime.InvokeVoidAsync("biomechanicsCharts.clearChart", ElementId);
+            }
         }
-        else if (!IsSensitivityChart && (ExperimentalPoints.Count > 0 || SimulationPoints.Count > 0))
+        else if (ExperimentalPoints.Count > 0 || SimulationPoints.Count > 0)
         {
-            await JsRuntime.InvokeVoidAsync(
+            rendered = await JsRuntime.InvokeAsync<bool>(
                 "biomechanicsCharts.renderExperimentalAndSimulationChart",
                 ElementId,
                 Title,
                 ExperimentalPoints,
                 SimulationPoints);
         }
+        else
+        {
+            await JsRuntime.InvokeVoidAsync("biomechanicsCharts.clearChart", ElementId);
+        }
+
+        if (_chartLoadError != !rendered)
+        {
+            _chartLoadError = !rendered;
+            StateHasChanged();
+        }
     }
 
     /// <summary>Disposes the underlying ECharts canvas instance and removes window resize listeners.</summary>
-    public async ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync() =>
+        await DisposeChartSafeAsync(_lastElementId ?? ElementId);
+
+    private async Task DisposeChartSafeAsync(string elementId)
     {
         try
         {
-            await JsRuntime.InvokeVoidAsync("biomechanicsCharts.disposeChart", ElementId);
+            await JsRuntime.InvokeVoidAsync("biomechanicsCharts.disposeChart", elementId);
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or ObjectDisposedException)
         {
         }
     }

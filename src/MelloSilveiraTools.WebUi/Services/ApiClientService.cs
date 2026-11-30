@@ -1,7 +1,7 @@
 using MelloSilveiraTools.WebUi.Models;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
-using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
@@ -50,6 +50,9 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
     };
 
     private string? _bearerToken;
+
+    /// <summary>Raised when an authenticated API request receives HTTP 401 and the local session is cleared.</summary>
+    public event Action? SessionExpired;
 
     /// <summary>Gets the current JWE access token if authenticated.</summary>
     public string? CurrentToken => _bearerToken;
@@ -147,7 +150,14 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         if (result.Success && result.Data is not null && !string.IsNullOrWhiteSpace(result.Data.Value))
         {
             SetToken(result.Data);
-            CurrentUser = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            CurrentUserInfoDto? user = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            if (user is null)
+            {
+                await LogoutAsync(cancellationToken).ConfigureAwait(false);
+                return new ApiResultDto<AuthTokenDto> { Success = false, Messages = ["Token refreshed, but user profile verification failed."] };
+            }
+
+            CurrentUser = user;
             await PersistAuthenticatedSessionAsync(result.Data, cancellationToken).ConfigureAwait(false);
         }
 
@@ -297,10 +307,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         string url = BuildQueryUrl("/api/v1/curve-fit-outputs", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
-            ("PageSize", "50")
+            ("PageSize", "100")
         ]);
-        ApiPagedResultDto<MechanicalModelCurveFitOutputDto>? result = await GetPagedResultSafeAsync<MechanicalModelCurveFitOutputDto>(url, cancellationToken).ConfigureAwait(false);
-        return result?.Data ?? [];
+        ApiPagedResultDto<MechanicalModelCurveFitOutputDto> result = await GetPagedResultAsync<MechanicalModelCurveFitOutputDto>(url, cancellationToken).ConfigureAwait(false);
+        return result.Data;
     }
 
     /// <summary>Queries mechanical model simulations via <c>GET /api/v1/mechanical-model-simulations</c>.</summary>
@@ -309,10 +319,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         string url = BuildQueryUrl("/api/v1/mechanical-model-simulations", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
-            ("PageSize", "50")
+            ("PageSize", "100")
         ]);
-        ApiPagedResultDto<MechanicalModelSimulationDto>? result = await GetPagedResultSafeAsync<MechanicalModelSimulationDto>(url, cancellationToken).ConfigureAwait(false);
-        return result?.Data ?? [];
+        ApiPagedResultDto<MechanicalModelSimulationDto> result = await GetPagedResultAsync<MechanicalModelSimulationDto>(url, cancellationToken).ConfigureAwait(false);
+        return result.Data;
     }
 
     /// <summary>Queries parametric sweeps via <c>GET /api/v1/parametric-sweeps</c>.</summary>
@@ -321,10 +331,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         string url = BuildQueryUrl("/api/v1/parametric-sweeps", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
-            ("PageSize", "50")
+            ("PageSize", "100")
         ]);
-        ApiPagedResultDto<ParametricSweepDto>? result = await GetPagedResultSafeAsync<ParametricSweepDto>(url, cancellationToken).ConfigureAwait(false);
-        return result?.Data ?? [];
+        ApiPagedResultDto<ParametricSweepDto> result = await GetPagedResultAsync<ParametricSweepDto>(url, cancellationToken).ConfigureAwait(false);
+        return result.Data;
     }
 
     /// <summary>Deletes a persisted CRUD entity by route prefix and identifier.</summary>
@@ -350,14 +360,22 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
     public async Task<List<ParametricSweepModelMetadataDto>> GetParametricSweepModelsAsync(CancellationToken cancellationToken = default)
     {
         ApiResultDto<List<ParametricSweepModelMetadataDto>> result = await GetApiResultAsync<List<ParametricSweepModelMetadataDto>>("/api/v1/parametric-sweeps/models", cancellationToken).ConfigureAwait(false);
-        return result.Success && result.Data is not null ? result.Data : [];
+        if (!result.Success)
+            throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to load parametric sweep models." : result.JoinedMessages);
+
+        List<ParametricSweepModelMetadataDto> data = result.Data ?? [];
+        return data;
     }
 
     /// <summary>Lists all registered mechanical constitutive models and their JSON Schemas via <c>GET /api/v1/mechanics/models</c>.</summary>
     public async Task<List<MechanicalModelMetadataDto>> GetMechanicalModelsAsync(CancellationToken cancellationToken = default)
     {
         ApiResultDto<List<MechanicalModelMetadataDto>> result = await GetApiResultAsync<List<MechanicalModelMetadataDto>>("/api/v1/mechanics/models", cancellationToken).ConfigureAwait(false);
-        return result.Success && result.Data is not null ? result.Data : [];
+        if (!result.Success)
+            throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to load mechanical models." : result.JoinedMessages);
+
+        List<MechanicalModelMetadataDto> data = result.Data ?? [];
+        return data;
     }
 
     /// <summary>Executes a deterministic specimen analysis via <c>POST /api/v1/mechanics/specimen-analysis/execute</c>.</summary>
@@ -393,7 +411,11 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
             ("StorageProvider", storageProvider)
         ]);
         ApiResultDto<List<StorageEntryResultDto>> result = await GetApiResultAsync<List<StorageEntryResultDto>>(url, cancellationToken).ConfigureAwait(false);
-        return result.Success && result.Data is not null ? result.Data : [];
+        if (!result.Success)
+            throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to query storage entries." : result.JoinedMessages);
+
+        List<StorageEntryResultDto> data = result.Data ?? [];
+        return data;
     }
 
     /// <summary>Uploads a general file into storage via <c>POST /api/v1/storage-entry-metadata</c>.</summary>
@@ -448,6 +470,43 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
     public Task<string> DownloadStoredFileCsvAsync(long fileId, CancellationToken cancellationToken = default) =>
         httpClient.GetStringAsync($"/api/v1/storage-entry-metadata/{fileId}/download", cancellationToken);
 
+    /// <summary>
+    /// Downloads a stored file using the authenticated <see cref="HttpClient"/> (preserving the JWE <c>Authorization</c> header)
+    /// and triggers a browser file download via JSInterop.
+    /// </summary>
+    /// <param name="fileId">The database metadata entity ID of the stored file.</param>
+    /// <param name="fallbackFileName">Optional fallback file name when the server does not send <c>Content-Disposition</c>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>An <see cref="ApiResultDto{T}"/> indicating success or failure details.</returns>
+    public async Task<ApiResultDto<object>> DownloadStoredFileToBrowserAsync(
+        long fileId,
+        string? fallbackFileName = null,
+        CancellationToken cancellationToken = default)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, $"/api/v1/storage-entry-metadata/{fileId}/download");
+        using HttpResponseMessage response = await httpClient
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+            return await ReadApiResultSafeAsync<object>(response, cancellationToken).ConfigureAwait(false);
+
+        string? headerFileName = response.Content.Headers.ContentDisposition?.FileNameStar
+            ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"');
+        string fileName = !string.IsNullOrWhiteSpace(headerFileName)
+            ? headerFileName
+            : (!string.IsNullOrWhiteSpace(fallbackFileName) ? fallbackFileName : $"storage-entry-{fileId}");
+        string contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using DotNetStreamReference streamRef = new(stream);
+        await jsRuntime
+            .InvokeVoidAsync("webUiDownload.fromStream", cancellationToken, fileName, contentType, streamRef)
+            .ConfigureAwait(false);
+
+        return new ApiResultDto<object> { Success = true };
+    }
+
     /// <summary>Lists sanitized loaded runtime plugins via <c>GET /api/v1/plugins</c>.</summary>
     public async Task<List<PluginInfoDto>> GetPluginsAsync(
         string? name = null,
@@ -461,7 +520,11 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
             ("FullyLoaded", fullyLoaded?.ToString())
         ]);
         ApiResultDto<List<PluginInfoDto>> result = await GetApiResultAsync<List<PluginInfoDto>>(url, cancellationToken).ConfigureAwait(false);
-        return result.Success && result.Data is not null ? result.Data : [];
+        if (!result.Success)
+            throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to load plugins catalog." : result.JoinedMessages);
+
+        List<PluginInfoDto> data = result.Data ?? [];
+        return data;
     }
 
     /// <summary>Inspects plugin assemblies across main storage partitions via <c>GET /api/v1/plugins/inspect</c> (superuser only).</summary>
@@ -551,82 +614,6 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return SendEmptyAsync(HttpMethod.Post, url, cancellationToken);
     }
 
-    /// <summary>Parses CSV rows from experimental or simulated output files purely for UI chart rendering.</summary>
-    public static List<ChartDataPoint> ParseStressStrainCsv(string csvContent)
-    {
-        List<ChartDataPoint> points = [];
-        using StringReader reader = new(csvContent);
-        string? header = reader.ReadLine();
-        if (string.IsNullOrWhiteSpace(header))
-            return points;
-
-        char delimiter = header.Contains(';') ? ';' : ',';
-        string[] columns = header.Split(delimiter);
-        int timeIdx = Array.FindIndex(columns, c => c.Trim().Equals("Time", StringComparison.OrdinalIgnoreCase));
-        int strainIdx = Array.FindIndex(columns, c => c.Trim().Contains("Strain", StringComparison.OrdinalIgnoreCase) && !c.Trim().Contains("Rate", StringComparison.OrdinalIgnoreCase) && !c.Trim().Contains("Acceleration", StringComparison.OrdinalIgnoreCase));
-        int stressIdx = Array.FindIndex(columns, c => c.Trim().Contains("Stress", StringComparison.OrdinalIgnoreCase) && !c.Trim().Contains("Rate", StringComparison.OrdinalIgnoreCase) && !c.Trim().Contains("Acceleration", StringComparison.OrdinalIgnoreCase));
-        int segmentIdx = Array.FindIndex(columns, c => c.Trim().Equals("SegmentType", StringComparison.OrdinalIgnoreCase));
-
-        if (timeIdx < 0 || stressIdx < 0)
-            return points;
-
-        while (reader.ReadLine() is string line)
-        {
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-
-            string[] parts = line.Split(delimiter);
-            if (parts.Length <= Math.Max(timeIdx, stressIdx))
-                continue;
-
-            if (!double.TryParse(parts[timeIdx], NumberStyles.Float, CultureInfo.InvariantCulture, out double time))
-                continue;
-
-            if (!double.TryParse(parts[stressIdx], NumberStyles.Float, CultureInfo.InvariantCulture, out double stress))
-                continue;
-
-            double strain = 0.0;
-            if (strainIdx >= 0 && strainIdx < parts.Length)
-                double.TryParse(parts[strainIdx], NumberStyles.Float, CultureInfo.InvariantCulture, out strain);
-
-            string segmentType = segmentIdx >= 0 && segmentIdx < parts.Length ? parts[segmentIdx].Trim() : "Simulation";
-            points.Add(new ChartDataPoint(time, strain, stress, segmentType));
-        }
-
-        return points;
-    }
-
-    /// <summary>Parses OAAT sensitivity CSV rows purely for UI chart rendering.</summary>
-    public static List<SensitivityPoint> ParseSensitivityCsv(string csvContent)
-    {
-        List<SensitivityPoint> points = [];
-        using StringReader reader = new(csvContent);
-        string? header = reader.ReadLine();
-        if (string.IsNullOrWhiteSpace(header))
-            return points;
-
-        char delimiter = header.Contains(';') ? ';' : ',';
-        while (reader.ReadLine() is string line)
-        {
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-
-            string[] parts = line.Split(delimiter);
-            if (parts.Length < 5)
-                continue;
-
-            if (double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double variableValue)
-                && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double initialStress)
-                && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double finalStress)
-                && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double percentageDelta))
-            {
-                points.Add(new SensitivityPoint(variableValue, initialStress, finalStress, percentageDelta));
-            }
-        }
-
-        return points;
-    }
-
     private async Task<ApiResultDto<AuthTokenDto>> AuthenticateAsync(string endpoint, string username, string password, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await httpClient
@@ -637,7 +624,14 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         if (result.Success && result.Data is not null && !string.IsNullOrWhiteSpace(result.Data.Value))
         {
             SetToken(result.Data);
-            CurrentUser = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            CurrentUserInfoDto? user = await FetchCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+            if (user is null)
+            {
+                await LogoutAsync(cancellationToken).ConfigureAwait(false);
+                return new ApiResultDto<AuthTokenDto> { Success = false, Messages = ["Authentication succeeded, but user profile verification failed."] };
+            }
+
+            CurrentUser = user;
             await PersistAuthenticatedSessionAsync(result.Data, cancellationToken).ConfigureAwait(false);
         }
 
@@ -727,13 +721,22 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return await ReadApiResultSafeAsync<T>(response, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<ApiPagedResultDto<T>?> GetPagedResultSafeAsync<T>(string url, CancellationToken cancellationToken)
+    private async Task<ApiPagedResultDto<T>> GetPagedResultAsync<T>(string url, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            return null;
+        {
+            ApiResultDto<object> error = await ReadApiResultSafeAsync<object>(response, cancellationToken).ConfigureAwait(false);
+            string message = string.IsNullOrWhiteSpace(error.JoinedMessages)
+                ? $"Request failed with HTTP {(int)response.StatusCode}."
+                : error.JoinedMessages;
+            throw new HttpRequestException(message, inner: null, statusCode: response.StatusCode);
+        }
 
-        return await response.Content.ReadFromJsonAsync<ApiPagedResultDto<T>>(_jsonOptions, cancellationToken).ConfigureAwait(false);
+        ApiPagedResultDto<T>? paged = await response.Content
+            .ReadFromJsonAsync<ApiPagedResultDto<T>>(_jsonOptions, cancellationToken)
+            .ConfigureAwait(false);
+        return paged ?? new ApiPagedResultDto<T> { Success = true, Data = [] };
     }
 
     private async Task<ApiResultDto<TResponse>> PostJsonAsync<TRequest, TResponse>(string url, TRequest payload, CancellationToken cancellationToken)
@@ -794,8 +797,15 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return queryParts.Count == 0 ? baseUrl : $"{baseUrl}?{string.Join("&", queryParts)}";
     }
 
-    private static async Task<ApiResultDto<T>> ReadApiResultSafeAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    private async Task<ApiResultDto<T>> ReadApiResultSafeAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
+        if (response.StatusCode == HttpStatusCode.Unauthorized && IsAuthenticated)
+        {
+            await ClearStoredSessionAsync(cancellationToken).ConfigureAwait(false);
+            Logout();
+            SessionExpired?.Invoke();
+        }
+
         string rawBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(rawBody))
         {

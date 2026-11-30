@@ -1,6 +1,6 @@
 @page "/"
+@implements IDisposable
 @inject ApiClientService ApiClient
-@inject TimeProvider TimeProvider
 
 @if (_isRestoringSession)
 {
@@ -11,140 +11,12 @@
 }
 else if (!_hasEnteredWorkbench)
 {
-    <main class="auth-gate-shell">
-        <div class="auth-gate-layout">
-            <section class="auth-brand-panel" aria-label="About MelloSilveiraTools">
-                <span class="auth-eyebrow">Computational Biomechanics Suite</span>
-                <h1 class="auth-brand-title">
-                    MelloSilveiraTools
-                    <span>Viscoelastic Workbench</span>
-                </h1>
-                <p class="auth-brand-lead">
-                    Modular scientific computing for constitutive modeling, uniaxial stress-relaxation fitting,
-                    and reproducible biomechanics workflows.
-                </p>
-
-                <ul class="auth-highlights">
-                    <li>
-                        <span class="auth-highlight-dot" aria-hidden="true"></span>
-                        <div>
-                            <strong>Experimental Fitting &amp; Sweeps</strong>
-                            <span>Automated phase segmentation, ALGLIB/MathNet calibration, and live NDJSON progress.</span>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="auth-highlight-dot" aria-hidden="true"></span>
-                        <div>
-                            <strong>Constitutive &amp; Fatigue Engines</strong>
-                            <span>Elastic, Maxwell, Fung QLV, Prony, Schapery, MSM, and 3D load-sharing calculators.</span>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="auth-highlight-dot" aria-hidden="true"></span>
-                        <div>
-                            <strong>RLS Workspaces &amp; Plugins</strong>
-                            <span>PostgreSQL Row-Level Security isolation and collectible .NET plugin sandboxes.</span>
-                        </div>
-                    </li>
-                </ul>
-
-                <p class="auth-brand-meta">.NET 10 &middot; Blazor WebAssembly &middot; GPL-3.0-or-later</p>
-            </section>
-
-            <section class="auth-gate-card" aria-label="Workspace Access">
-                <div class="auth-card-heading">
-                    <h2>@(_isRegisterMode ? "Create your account" : "Welcome back")</h2>
-                    <p class="muted">
-                        @(_isRegisterMode
-                            ? "Register a workspace account to save fits and manage private datasets."
-                            : "Sign in to access your private research workspace and plugins.")
-                    </p>
-                </div>
-
-                <div class="auth-mode-tabs" role="tablist" aria-label="Authentication Mode">
-                    <button type="button"
-                            class="auth-mode-btn @(!_isRegisterMode ? "active" : string.Empty)"
-                            role="tab"
-                            aria-selected="@(!_isRegisterMode)"
-                            disabled="@_isAuthBusy"
-                            @onclick="@(() => SetAuthMode(isRegister: false))">
-                        Sign In
-                    </button>
-                    <button type="button"
-                            class="auth-mode-btn @(_isRegisterMode ? "active" : string.Empty)"
-                            role="tab"
-                            aria-selected="@_isRegisterMode"
-                            disabled="@_isAuthBusy"
-                            @onclick="@(() => SetAuthMode(isRegister: true))">
-                        Create Account
-                    </button>
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(_statusMessage))
-                {
-                    <div class="alert @(_isError ? "alert-error" : "alert-info") auth-alert" role="status">@_statusMessage</div>
-                }
-
-                <form class="auth-form" @onsubmit="SubmitAuthAsync">
-                    <div class="form-group">
-                        <label for="auth-username">Username</label>
-                        <input id="auth-username"
-                               type="text"
-                               class="form-control auth-input"
-                               placeholder="Enter your username"
-                               autocomplete="username"
-                               required
-                               @bind="_authUsername"
-                               disabled="@_isAuthBusy" />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="auth-password">Password</label>
-                        <div class="password-field-wrap">
-                            <input id="auth-password"
-                                   type="@(_showPassword ? "text" : "password")"
-                                   class="form-control auth-input password-input"
-                                   placeholder="Enter your password"
-                                   autocomplete="@(_isRegisterMode ? "new-password" : "current-password")"
-                                   required
-                                   @bind="_authPassword"
-                                   disabled="@_isAuthBusy" />
-                            <button type="button"
-                                    class="password-toggle-btn"
-                                    aria-label="@(_showPassword ? "Hide password" : "Show password")"
-                                    aria-pressed="@_showPassword"
-                                    disabled="@_isAuthBusy"
-                                    @onclick="TogglePasswordVisibility">
-                                @(_showPassword ? "Hide" : "Show")
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-block auth-submit-btn" disabled="@_isAuthBusy">
-                        @(_isAuthBusy
-                            ? (_isRegisterMode ? "Creating account..." : "Signing in...")
-                            : (_isRegisterMode ? "Create Account" : "Sign In"))
-                    </button>
-                </form>
-
-                <div class="auth-divider"><span>or</span></div>
-
-                <button type="button"
-                        class="btn btn-secondary btn-block auth-anon-btn"
-                        disabled="@_isAuthBusy"
-                        @onclick="ContinueAsAnonymousAsync">
-                    Continue as Anonymous
-                </button>
-                <p class="auth-anon-hint">Public Mode: explore reference datasets &amp; calculators without an account.</p>
-
-                <footer class="auth-gate-footer">
-                    <a href="/swagger" target="_blank" rel="noopener noreferrer" class="auth-text-link">Swagger API Docs</a>
-                    <span class="auth-footer-sep" aria-hidden="true">&middot;</span>
-                    <a href="/api/health" target="_blank" rel="noopener noreferrer" class="auth-text-link">API Health</a>
-                </footer>
-            </section>
-        </div>
-    </main>
+    <AuthGateView IsBusy="@_isAuthBusy"
+                  StatusMessage="@_statusMessage"
+                  IsError="@_isError"
+                  OnSubmit="AuthenticateAsync"
+                  OnContinueAnonymous="ContinueAsAnonymousAsync"
+                  OnClearStatus="ClearStatus" />
 }
 else
 {
@@ -166,92 +38,32 @@ else
                         aria-expanded="@(!_isSidebarCollapsed)"
                         title="@(_isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar")"
                         @onclick="ToggleSidebar">
-                    @if (_isSidebarCollapsed)
-                    {
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m9 18 6-6-6-6" />
-                        </svg>
-                    }
-                    else
-                    {
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m15 18-6-6 6-6" />
-                        </svg>
-                    }
+                    <UiIcon Name="@(_isSidebarCollapsed ? "chevron-right" : "chevron-left")" />
                 </button>
                 <button type="button"
                         class="btn btn-secondary btn-icon-only sidebar-close-btn"
                         aria-label="Close navigation menu"
                         @onclick="CloseMobileMenu">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
+                    <UiIcon Name="close" />
                 </button>
             </div>
 
             <nav class="sidebar-nav" role="tablist" aria-label="Workbench Sections">
                 <span class="sidebar-section-title">Workspace</span>
-                <button type="button"
-                        class="sidebar-nav-btn @(_activeTab == TabHome ? "active" : string.Empty)"
-                        role="tab"
-                        aria-selected="@(_activeTab == TabHome)"
-                        title="Home &amp; Overview"
-                        @onclick="@(() => SelectTab(TabHome))">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 10.5 12 3l9 7.5" />
-                        <path d="M5 9.5V20h14V9.5" />
-                    </svg>
-                    <span class="sidebar-label">Home &amp; Overview</span>
-                </button>
-                <button type="button"
-                        class="sidebar-nav-btn @(_activeTab == TabExperimental ? "active" : string.Empty)"
-                        role="tab"
-                        aria-selected="@(_activeTab == TabExperimental)"
-                        title="Experimental &amp; Sweeps"
-                        @onclick="@(() => SelectTab(TabExperimental))">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 3v18h18" />
-                        <path d="m7 15 4-5 4 3 5-7" />
-                    </svg>
-                    <span class="sidebar-label">Experimental &amp; Sweeps</span>
-                </button>
-                <button type="button"
-                        class="sidebar-nav-btn @(_activeTab == TabMechanics ? "active" : string.Empty)"
-                        role="tab"
-                        aria-selected="@(_activeTab == TabMechanics)"
-                        title="Mechanics &amp; Fatigue"
-                        @onclick="@(() => SelectTab(TabMechanics))">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3" />
-                        <path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1" />
-                    </svg>
-                    <span class="sidebar-label">Mechanics &amp; Fatigue</span>
-                </button>
-                <button type="button"
-                        class="sidebar-nav-btn @(_activeTab == TabStorage ? "active" : string.Empty)"
-                        role="tab"
-                        aria-selected="@(_activeTab == TabStorage)"
-                        title="Storage Explorer"
-                        @onclick="@(() => SelectTab(TabStorage))">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <ellipse cx="12" cy="6" rx="8" ry="3" />
-                        <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
-                        <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
-                    </svg>
-                    <span class="sidebar-label">Storage Explorer</span>
-                </button>
-                <button type="button"
-                        class="sidebar-nav-btn @(_activeTab == TabPlugins ? "active" : string.Empty)"
-                        role="tab"
-                        aria-selected="@(_activeTab == TabPlugins)"
-                        title="Plugins &amp; Moderation"
-                        @onclick="@(() => SelectTab(TabPlugins))">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 2v4m-5 2h10a2 2 0 0 1 2 2v3a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-3a2 2 0 0 1 2-2Z" />
-                        <path d="M12 18v4" />
-                    </svg>
-                    <span class="sidebar-label">Plugins &amp; Moderation</span>
-                </button>
+                @foreach ((string Key, string Label, string Icon) nav in _navItems)
+                {
+                    <button type="button"
+                            id="@($"tab-{nav.Key}")"
+                            class="sidebar-nav-btn @(_activeTab == nav.Key ? "active" : string.Empty)"
+                            role="tab"
+                            aria-selected="@(_activeTab == nav.Key)"
+                            aria-controls="@($"panel-{nav.Key}")"
+                            title="@nav.Label"
+                            @onclick="@(() => SelectTab(nav.Key))">
+                        <UiIcon Name="@nav.Icon" />
+                        <span class="sidebar-label">@nav.Label</span>
+                    </button>
+                }
             </nav>
 
             <div class="sidebar-footer">
@@ -262,7 +74,7 @@ else
                         <span class="sidebar-auth-title">@GetAuthSummaryLabel()</span>
                         @if (ApiClient.IsAuthenticated && ApiClient.TokenExpiresOn is not null)
                         {
-                            <span class="sidebar-auth-sub">@($"Exp: {ApiClient.TokenExpiresOn.Value.ToLocalTime():HH:mm:ss}")</span>
+                            <span class="sidebar-auth-sub">@($"Exp: {ApiClient.TokenExpiresOn.Value:HH:mm:ss} UTC")</span>
                         }
                         else if (!ApiClient.IsAuthenticated)
                         {
@@ -273,70 +85,29 @@ else
 
                 @if (ApiClient.IsAuthenticated)
                 {
-                    <button type="button"
-                            class="sidebar-action-btn"
-                            title="Validate JWE"
-                            @onclick="ValidateAuthAsync"
-                            disabled="@_isAuthBusy">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                            <path d="m9 12 2 2 4-4" />
-                        </svg>
+                    <button type="button" class="sidebar-action-btn" title="Validate JWE" @onclick="ValidateAuthAsync" disabled="@_isAuthBusy">
+                        <UiIcon Name="shield" />
                         <span class="sidebar-label">Validate JWE</span>
                     </button>
-                    <button type="button"
-                            class="sidebar-action-btn"
-                            title="Refresh JWE"
-                            @onclick="RefreshAuthAsync"
-                            disabled="@_isAuthBusy">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                            <path d="M3 3v5h5" />
-                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                            <path d="M16 16h5v5" />
-                        </svg>
+                    <button type="button" class="sidebar-action-btn" title="Refresh JWE" @onclick="RefreshAuthAsync" disabled="@_isAuthBusy">
+                        <UiIcon Name="refresh" />
                         <span class="sidebar-label">Refresh JWE</span>
                     </button>
-                    <button type="button"
-                            class="sidebar-action-btn sidebar-action-danger"
-                            title="Logout"
-                            @onclick="LogoutAsync"
-                            disabled="@_isAuthBusy">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
+                    <button type="button" class="sidebar-action-btn sidebar-action-danger" title="Logout" @onclick="LogoutAsync" disabled="@_isAuthBusy">
+                        <UiIcon Name="logout" />
                         <span class="sidebar-label">Logout</span>
                     </button>
                 }
                 else
                 {
-                    <button type="button"
-                            class="sidebar-action-btn sidebar-action-primary"
-                            title="Sign In / Register"
-                            @onclick="ReturnToLoginGateAsync"
-                            disabled="@_isAuthBusy">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                            <polyline points="10 17 15 12 10 7" />
-                            <line x1="15" y1="12" x2="3" y2="12" />
-                        </svg>
+                    <button type="button" class="sidebar-action-btn sidebar-action-primary" title="Sign In / Register" @onclick="ReturnToLoginGateAsync" disabled="@_isAuthBusy">
+                        <UiIcon Name="login" />
                         <span class="sidebar-label">Sign In / Register</span>
                     </button>
                 }
 
-                <a href="/swagger"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="btn btn-swagger sidebar-swagger-btn"
-                   title="Swagger API">
-                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="currentColor" d="M8.5 5C6.8 5 6 5.9 6 7.5v2.6c0 1-.4 1.5-1.3 1.7v.4c.9.2 1.3.7 1.3 1.7v2.6c0 1.6.8 2.5 2.5 2.5h1v-1.7h-.7c-.7 0-1-.4-1-1.2v-2.4c0-1.1-.4-1.8-1.3-2.1.9-.3 1.3-1 1.3-2.1V7.9c0-.8.3-1.2 1-1.2h.7V5h-1Zm7 0h-1v1.7h.7c.7 0 1 .4 1 1.2v2.4c0 1.1.4 1.8 1.3 2.1-.9.3-1.3 1-1.3 2.1v2.4c0 .8-.3 1.2-1 1.2h-.7V19h1c1.7 0 2.5-.9 2.5-2.5v-2.6c0-1 .4-1.5 1.3-1.7v-.4c-.9-.2-1.3-.7-1.3-1.7V7.5C18 5.9 17.2 5 15.5 5Z" />
-                        <circle cx="9.7" cy="12" r="1.05" fill="currentColor" />
-                        <circle cx="12" cy="12" r="1.05" fill="currentColor" />
-                        <circle cx="14.3" cy="12" r="1.05" fill="currentColor" />
-                    </svg>
+                <a href="/swagger" target="_blank" rel="noopener noreferrer" class="btn btn-swagger sidebar-swagger-btn" title="Swagger API">
+                    <UiIcon Name="swagger" />
                     <span class="sidebar-label">Swagger API</span>
                 </a>
             </div>
@@ -350,11 +121,7 @@ else
                             aria-label="Open navigation menu"
                             aria-expanded="@_isMobileMenuOpen"
                             @onclick="ToggleMobileMenu">
-                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="3" y1="6" x2="21" y2="6" />
-                            <line x1="3" y1="12" x2="21" y2="12" />
-                            <line x1="3" y1="18" x2="21" y2="18" />
-                        </svg>
+                        <UiIcon Name="menu" />
                     </button>
                     <div class="header-brand">
                         <h1>@GetActiveTabTitle()</h1>
@@ -368,197 +135,38 @@ else
                 {
                     <div class="alert @(_isError ? "alert-error" : "alert-info")" role="status">@_statusMessage</div>
                 }
-            {
-                <section role="tabpanel" aria-label="Home Overview">
-                    <article class="card home-hero">
-                        <div class="home-hero-badges">
-                            <span class="badge badge-info">.NET 10 / C# 13</span>
-                            <span class="badge badge-ok">PostgreSQL + RLS</span>
-                            <span class="badge badge-info">GPL-3.0-or-later</span>
-                        </div>
-                        <h2>Welcome to MelloSilveiraTools</h2>
-                        <p class="home-lead">
-                            Viscoelastic constitutive modeling, stress-relaxation fitting, OAAT sensitivity sweeps, and dynamic .NET plugins in one workbench.
-                        </p>
-                        <div class="btn-row stack-gap">
-                            <a href="/swagger" target="_blank" rel="noopener noreferrer" class="btn btn-swagger">
-                                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path fill="currentColor" d="M8.5 5C6.8 5 6 5.9 6 7.5v2.6c0 1-.4 1.5-1.3 1.7v.4c.9.2 1.3.7 1.3 1.7v2.6c0 1.6.8 2.5 2.5 2.5h1v-1.7h-.7c-.7 0-1-.4-1-1.2v-2.4c0-1.1-.4-1.8-1.3-2.1.9-.3 1.3-1 1.3-2.1V7.9c0-.8.3-1.2 1-1.2h.7V5h-1Zm7 0h-1v1.7h.7c.7 0 1 .4 1 1.2v2.4c0 1.1.4 1.8 1.3 2.1-.9.3-1.3 1-1.3 2.1v2.4c0 .8-.3 1.2-1 1.2h-.7V19h1c1.7 0 2.5-.9 2.5-2.5v-2.6c0-1 .4-1.5 1.3-1.7v-.4c-.9-.2-1.3-.7-1.3-1.7V7.5C18 5.9 17.2 5 15.5 5Z" />
-                                    <circle cx="9.7" cy="12" r="1.05" fill="currentColor" />
-                                    <circle cx="12" cy="12" r="1.05" fill="currentColor" />
-                                    <circle cx="14.3" cy="12" r="1.05" fill="currentColor" />
-                                </svg>
-                                <span>Open Swagger API Docs</span>
-                            </a>
-                            <button type="button" class="btn btn-secondary" @onclick="CheckApiHealthAsync" disabled="@_isCheckingHealth">
-                                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M3 12h4l3-7 4 14 3-7h4" />
-                                </svg>
-                                <span>@(_isCheckingHealth ? "Checking Health..." : "Check API Health")</span>
-                            </button>
-                        </div>
-                    </article>
 
-                    @if (_healthChecked)
-                    {
-                        <article class="card stack-gap health-status-card" role="status" aria-live="polite">
-                            <div class="card-header-row">
-                                <div class="btn-row">
-                                    <h2>Backend API Health</h2>
-                                    @if (_healthResult is not null)
-                                    {
-                                        <span class="badge @GetHealthBadgeClass(_healthResult.Status)">@_healthResult.Status</span>
-                                        <span class="muted">@($"{_healthResult.TotalDurationMs:F1} ms")</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge badge-danger">Unreachable</span>
-                                    }
-                                    @if (_healthCheckedAt is not null)
-                                    {
-                                        <span class="muted">@($"Checked at {_healthCheckedAt.Value.ToLocalTime():HH:mm:ss}")</span>
-                                    }
-                                </div>
-                                <div class="btn-row">
-                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="CheckApiHealthAsync" disabled="@_isCheckingHealth">Refresh</button>
-                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="DismissHealthStatus">Close</button>
-                                </div>
-                            </div>
-
-                            @if (!string.IsNullOrWhiteSpace(_healthErrorMessage))
-                            {
-                                <div class="alert alert-error health-alert">@_healthErrorMessage</div>
-                            }
-
-                            @if (_healthResult is not null && _healthResult.Checks.Count > 0)
-                            {
-                                <div class="health-checks-grid">
-                                    @foreach (KeyValuePair<string, HealthCheckEntryResultDto> check in _healthResult.Checks.OrderBy(c => c.Key, StringComparer.OrdinalIgnoreCase))
-                                    {
-                                        <div class="health-check-item">
-                                            <div class="health-check-top">
-                                                <strong>@check.Key</strong>
-                                                <span class="badge @GetHealthBadgeClass(check.Value.Status)">@check.Value.Status</span>
-                                            </div>
-                                            <span class="muted">@($"{check.Value.DurationMs:F1} ms")</span>
-                                            @if (!string.IsNullOrWhiteSpace(check.Value.Description))
-                                            {
-                                                <p class="muted">@check.Value.Description</p>
-                                            }
-                                            @if (!string.IsNullOrWhiteSpace(check.Value.Error))
-                                            {
-                                                <p class="health-check-error">@check.Value.Error</p>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                            }
-                        </article>
-                    }
-
-                    <div class="home-feature-grid stack-gap">
-                        <article class="card home-feature-card">
-                            <div>
-                                <h3>1. Experimental Data &amp; Sweeps</h3>
-                                <p class="muted">
-                                    Segment uniaxial stress-relaxation CSVs, fit viscoelastic models, and run 4-scenario OAAT sweeps.
-                                </p>
-                            </div>
-                            <div class="btn-row">
-                                <button class="btn btn-sm btn-primary" @onclick="@(() => SelectTab(TabExperimental))">Open Experimental &amp; Sweeps</button>
-                            </div>
-                        </article>
-
-                        <article class="card home-feature-card">
-                            <div>
-                                <h3>2. Constitutive Models &amp; Fatigue</h3>
-                                <p class="muted">
-                                    Evaluate Elastic, Maxwell, Fung QLV, Prony, Schapery, and MSM laws plus 3D load-sharing and fatigue.
-                                </p>
-                            </div>
-                            <div class="btn-row">
-                                <button class="btn btn-sm btn-primary" @onclick="@(() => SelectTab(TabMechanics))">Open Mechanics &amp; Fatigue</button>
-                            </div>
-                        </article>
-
-                        <article class="card home-feature-card">
-                            <div>
-                                <h3>3. Scientific Storage Explorer</h3>
-                                <p class="muted">
-                                    Browse public reference datasets or isolate private research workspaces with PostgreSQL RLS.
-                                </p>
-                            </div>
-                            <div class="btn-row">
-                                <button class="btn btn-sm btn-primary" @onclick="@(() => SelectTab(TabStorage))">Open Storage Explorer</button>
-                            </div>
-                        </article>
-
-                        <article class="card home-feature-card">
-                            <div>
-                                <h3>4. Dynamic Constitutive Plugins</h3>
-                                <p class="muted">
-                                    Hot-load custom <code>IMechanicalModelCalculator</code> assemblies in isolated .NET sandboxes.
-                                </p>
-                            </div>
-                            <div class="btn-row">
-                                <button class="btn btn-sm btn-primary" @onclick="@(() => SelectTab(TabPlugins))">Open Plugins &amp; Moderation</button>
-                            </div>
-                        </article>
-                    </div>
-
-                    <details class="card stack-gap architecture-details">
-                        <summary>Suite Architecture &amp; NuGet Modules (7 packages)</summary>
-                        <div class="metric-grid">
-                            <div class="metric-tile">
-                                <span class="metric-label">Foundations</span>
-                                <span class="metric-value">Core</span>
-                                <p class="muted">Result monad, TPL Dataflow pipelines, Polly v8 resilience, storage.</p>
-                            </div>
-                            <div class="metric-tile">
-                                <span class="metric-label">Numerics</span>
-                                <span class="metric-value">Mathematics</span>
-                                <p class="muted">Prony series, Simpson integration, Brent/Bisection, Newmark-&beta;.</p>
-                            </div>
-                            <div class="metric-tile">
-                                <span class="metric-label">Constitutive</span>
-                                <span class="metric-value">MechanicsOfMaterials</span>
-                                <p class="muted">Viscoelastic models, profiles, 3D force sharing, fatigue.</p>
-                            </div>
-                            <div class="metric-tile">
-                                <span class="metric-label">Optimization</span>
-                                <span class="metric-value">Optimizations</span>
-                                <p class="muted">Phase segmentation, ALGLIB/MathNet fitting, OAAT sweeps.</p>
-                            </div>
-                            <div class="metric-tile">
-                                <span class="metric-label">Persistence &amp; API</span>
-                                <span class="metric-value">Database &amp; WebApi</span>
-                                <p class="muted">Npgsql RLS repository, DbUp, JWE auth, Swagger, NDJSON.</p>
-                            </div>
-                            <div class="metric-tile">
-                                <span class="metric-label">Extensibility</span>
-                                <span class="metric-value">Plugins</span>
-                                <p class="muted">Collectible assembly loading and moderation workflows.</p>
-                            </div>
-                        </div>
-                    </details>
+                <section id="panel-home" role="tabpanel" aria-labelledby="tab-home" class="@(_activeTab == TabHome ? null : "tab-panel-hidden")">
+                    <HomeOverviewTab OnSelectTab="SelectTab" />
                 </section>
-            }
-            else if (_activeTab == TabExperimental)
-            {
-                <ExperimentalWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
-            }
-            else if (_activeTab == TabMechanics)
-            {
-                <MechanicsWorkbenchTab OnStatus="HandleStatus" />
-            }
-            else if (_activeTab == TabStorage)
-            {
-                <StorageWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
-            }
-            else if (_activeTab == TabPlugins)
-            {
-                <PluginsWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
-            }
+
+                @if (_visitedTabs.Contains(TabExperimental))
+                {
+                    <section id="panel-experimental" role="tabpanel" aria-labelledby="tab-experimental" class="@(_activeTab == TabExperimental ? null : "tab-panel-hidden")">
+                        <ExperimentalWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
+                    </section>
+                }
+
+                @if (_visitedTabs.Contains(TabMechanics))
+                {
+                    <section id="panel-mechanics" role="tabpanel" aria-labelledby="tab-mechanics" class="@(_activeTab == TabMechanics ? null : "tab-panel-hidden")">
+                        <MechanicsWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
+                    </section>
+                }
+
+                @if (_visitedTabs.Contains(TabStorage))
+                {
+                    <section id="panel-storage" role="tabpanel" aria-labelledby="tab-storage" class="@(_activeTab == TabStorage ? null : "tab-panel-hidden")">
+                        <StorageWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
+                    </section>
+                }
+
+                @if (_visitedTabs.Contains(TabPlugins))
+                {
+                    <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins" class="@(_activeTab == TabPlugins ? null : "tab-panel-hidden")">
+                        <PluginsWorkbenchTab OnStatus="HandleStatus" AuthVersion="@_authVersion" />
+                    </section>
+                }
             </div>
         </div>
     </div>
@@ -571,27 +179,29 @@ else
     private const string TabStorage = "storage";
     private const string TabPlugins = "plugins";
 
+    private static readonly (string Key, string Label, string Icon)[] _navItems =
+    [
+        (TabHome, "Home & Overview", "home"),
+        (TabExperimental, "Experimental & Sweeps", "chart"),
+        (TabMechanics, "Mechanics & Fatigue", "gear"),
+        (TabStorage, "Storage Explorer", "storage"),
+        (TabPlugins, "Plugins & Moderation", "plugin")
+    ];
+
+    private readonly HashSet<string> _visitedTabs = [TabHome];
     private string _activeTab = TabHome;
     private int _authVersion;
-    private string _authUsername = string.Empty;
-    private string _authPassword = string.Empty;
     private bool _isRestoringSession = true;
     private bool _hasEnteredWorkbench;
-    private bool _isRegisterMode;
-    private bool _showPassword;
     private bool _isSidebarCollapsed;
     private bool _isMobileMenuOpen;
     private bool _isAuthBusy;
-    private bool _isCheckingHealth;
-    private bool _healthChecked;
-    private HealthCheckResultDto? _healthResult;
-    private string? _healthErrorMessage;
-    private DateTimeOffset? _healthCheckedAt;
     private string? _statusMessage;
     private bool _isError;
 
     protected override async Task OnInitializedAsync()
     {
+        ApiClient.SessionExpired += HandleSessionExpired;
         try
         {
             RestoredSessionMode restoredMode = await ApiClient.RestoreSessionAsync();
@@ -617,12 +227,27 @@ else
         }
     }
 
+    public void Dispose() => ApiClient.SessionExpired -= HandleSessionExpired;
+
+    private void HandleSessionExpired()
+    {
+        _authVersion++;
+        _activeTab = TabHome;
+        _visitedTabs.Clear();
+        _visitedTabs.Add(TabHome);
+        _hasEnteredWorkbench = false;
+        _isMobileMenuOpen = false;
+        _statusMessage = "Your session expired (HTTP 401). Please sign in again.";
+        _isError = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
     private void SelectTab(string tab)
     {
         _activeTab = tab;
+        _visitedTabs.Add(tab);
         _isMobileMenuOpen = false;
-        _statusMessage = null;
-        _isError = false;
+        ClearStatus();
     }
 
     private void ToggleSidebar() => _isSidebarCollapsed = !_isSidebarCollapsed;
@@ -631,36 +256,24 @@ else
 
     private void CloseMobileMenu() => _isMobileMenuOpen = false;
 
-    private string GetActiveTabTitle() => _activeTab switch
+    private void ClearStatus()
     {
-        TabExperimental => "Experimental & Sweeps",
-        TabMechanics => "Mechanics & Fatigue",
-        TabStorage => "Storage Explorer",
-        TabPlugins => "Plugins & Moderation",
-        _ => "Home & Overview"
-    };
-
-    private string GetAuthSummaryLabel() => ApiClient.IsAuthenticated
-        ? (ApiClient.IsSuperuser ? $"Superuser: {ApiClient.CurrentUser?.Username}" : $"Account: {ApiClient.CurrentUser?.Username ?? "Authenticated"}")
-        : "Public Mode";
-
-    private void SetAuthMode(bool isRegister)
-    {
-        _isRegisterMode = isRegister;
-        _showPassword = false;
         _statusMessage = null;
         _isError = false;
     }
 
-    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+    private string GetActiveTabTitle() =>
+        _navItems.FirstOrDefault(n => n.Key == _activeTab).Label ?? "Home & Overview";
+
+    private string GetAuthSummaryLabel() => ApiClient.IsAuthenticated
+        ? (ApiClient.IsSuperuser ? $"Superuser: {ApiClient.CurrentUser?.Username}" : $"Account: {ApiClient.CurrentUser?.Username ?? "Authenticated"}")
+        : "Public Mode";
 
     private void HandleStatus((string Message, bool IsError) status)
     {
         _statusMessage = status.Message;
         _isError = status.IsError;
     }
-
-    private Task SubmitAuthAsync() => AuthenticateAsync(isRegister: _isRegisterMode);
 
     private async Task ContinueAsAnonymousAsync()
     {
@@ -671,8 +284,7 @@ else
             _authVersion++;
             _activeTab = TabHome;
             _hasEnteredWorkbench = true;
-            _statusMessage = null;
-            _isError = false;
+            ClearStatus();
         }
         finally
         {
@@ -680,7 +292,11 @@ else
         }
     }
 
-    private async Task ReturnToLoginGateAsync()
+    private Task ReturnToLoginGateAsync() => ResetToLoginGateAsync(statusMessage: null);
+
+    private Task LogoutAsync() => ResetToLoginGateAsync("Signed out. Sign in again or continue as anonymous.");
+
+    private async Task ResetToLoginGateAsync(string? statusMessage)
     {
         _isAuthBusy = true;
         try
@@ -688,12 +304,12 @@ else
             await ApiClient.LogoutAsync();
             _authVersion++;
             _activeTab = TabHome;
+            _visitedTabs.Clear();
+            _visitedTabs.Add(TabHome);
             _hasEnteredWorkbench = false;
             _isMobileMenuOpen = false;
-            _isRegisterMode = false;
-            _statusMessage = null;
+            _statusMessage = statusMessage;
             _isError = false;
-            DismissHealthStatus();
         }
         finally
         {
@@ -701,53 +317,30 @@ else
         }
     }
 
-    private async Task LogoutAsync()
+    private async Task AuthenticateAsync((string Username, string Password, bool IsRegister) credentials)
     {
         _isAuthBusy = true;
+        ClearStatus();
         try
         {
-            await ApiClient.LogoutAsync();
-            _authVersion++;
-            _activeTab = TabHome;
-            _hasEnteredWorkbench = false;
-            _isMobileMenuOpen = false;
-            _isRegisterMode = false;
-            _statusMessage = "Signed out. Sign in again or continue as anonymous.";
-            _isError = false;
-            DismissHealthStatus();
-        }
-        finally
-        {
-            _isAuthBusy = false;
-        }
-    }
-
-    private async Task AuthenticateAsync(bool isRegister)
-    {
-        _isAuthBusy = true;
-        _isError = false;
-        _statusMessage = null;
-        try
-        {
-            ApiResultDto<AuthTokenDto> result = isRegister
-                ? await ApiClient.RegisterAsync(_authUsername, _authPassword)
-                : await ApiClient.LoginAsync(_authUsername, _authPassword);
+            ApiResultDto<AuthTokenDto> result = credentials.IsRegister
+                ? await ApiClient.RegisterAsync(credentials.Username, credentials.Password)
+                : await ApiClient.LoginAsync(credentials.Username, credentials.Password);
 
             if (!result.Success || result.Data is null || string.IsNullOrWhiteSpace(result.Data.Value))
             {
                 _isError = true;
                 _statusMessage = !string.IsNullOrWhiteSpace(result.JoinedMessages)
                     ? result.JoinedMessages
-                    : (isRegister ? "Registration failed." : "Invalid username or password.");
+                    : (credentials.IsRegister ? "Registration failed." : "Invalid username or password.");
                 return;
             }
 
-            _authPassword = string.Empty;
             _authVersion++;
             _activeTab = TabHome;
             _hasEnteredWorkbench = true;
             string roleLabel = ApiClient.IsSuperuser ? "superuser" : "authenticated user";
-            _statusMessage = $"Signed in as '{ApiClient.CurrentUser?.Username ?? _authUsername}' ({roleLabel}).";
+            _statusMessage = $"Signed in as '{ApiClient.CurrentUser?.Username ?? credentials.Username}' ({roleLabel}).";
         }
         catch (Exception ex)
         {
@@ -767,7 +360,9 @@ else
         {
             ApiResultDto<AuthTokenDto> refreshed = await ApiClient.RefreshTokenAsync();
             _isError = !refreshed.Success;
-            _statusMessage = refreshed.Success ? "JWE token refreshed." : (string.IsNullOrWhiteSpace(refreshed.JoinedMessages) ? "Token refresh failed." : refreshed.JoinedMessages);
+            _statusMessage = refreshed.Success
+                ? "JWE token refreshed."
+                : (string.IsNullOrWhiteSpace(refreshed.JoinedMessages) ? "Token refresh failed." : refreshed.JoinedMessages);
         }
         catch (Exception ex)
         {
@@ -787,7 +382,9 @@ else
         {
             ApiResultDto<object> result = await ApiClient.ValidateTokenAsync();
             _isError = !result.Success;
-            _statusMessage = result.Success ? "Active JWE token is valid." : (string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Token is invalid or expired." : result.JoinedMessages);
+            _statusMessage = result.Success
+                ? "Active JWE token is valid."
+                : (string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Token is invalid or expired." : result.JoinedMessages);
         }
         catch (Exception ex)
         {
@@ -799,48 +396,4 @@ else
             _isAuthBusy = false;
         }
     }
-
-    private async Task CheckApiHealthAsync()
-    {
-        _isCheckingHealth = true;
-        _healthErrorMessage = null;
-        try
-        {
-            ApiResultDto<HealthCheckResultDto> result = await ApiClient.GetHealthStatusAsync();
-            _healthChecked = true;
-            _healthCheckedAt = TimeProvider.GetUtcNow();
-            _healthResult = result.Data;
-
-            if (!result.Success && !string.IsNullOrWhiteSpace(result.JoinedMessages))
-                _healthErrorMessage = result.JoinedMessages;
-            else if (_healthResult is null && !result.Success)
-                _healthErrorMessage = "Backend health endpoint did not return structured status details.";
-        }
-        catch (Exception ex)
-        {
-            _healthChecked = true;
-            _healthCheckedAt = TimeProvider.GetUtcNow();
-            _healthResult = null;
-            _healthErrorMessage = $"Failed to reach backend health endpoint: {ex.Message}";
-        }
-        finally
-        {
-            _isCheckingHealth = false;
-        }
-    }
-
-    private void DismissHealthStatus()
-    {
-        _healthChecked = false;
-        _healthResult = null;
-        _healthErrorMessage = null;
-        _healthCheckedAt = null;
-    }
-
-    private static string GetHealthBadgeClass(string? status) => status?.ToLowerInvariant() switch
-    {
-        "healthy" => "badge-ok",
-        "degraded" => "badge-warn",
-        _ => "badge-danger"
-    };
 }

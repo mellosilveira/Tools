@@ -255,9 +255,13 @@ body {
     flex-shrink: 0;
 }
 
-.sidebar-close-btn,
-.mobile-menu-btn,
+.btn.sidebar-close-btn,
+.btn.mobile-menu-btn,
 .sidebar-backdrop {
+    display: none;
+}
+
+.tab-panel-hidden {
     display: none;
 }
 
@@ -305,31 +309,8 @@ body {
     padding: clamp(1rem, 2.5vw, 1.75rem);
 }
 
-.header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-    margin-bottom: 1.25rem;
-}
-
 .header-brand {
     min-width: 0;
-}
-
-.header h1 {
-    font-size: clamp(1.25rem, 2.2vw, 1.55rem);
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--primary);
-}
-
-.header p {
-    color: var(--muted);
-    font-size: 0.88rem;
 }
 
 @media (min-width: 901px) {
@@ -535,7 +516,6 @@ textarea.form-control {
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn:focus-visible,
-.tab-btn:focus-visible,
 .form-control:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
@@ -871,18 +851,13 @@ details summary {
         z-index: 50;
     }
 
-    .sidebar-collapse-btn {
+    .btn.sidebar-collapse-btn {
         display: none;
     }
 
-    .sidebar-close-btn,
-    .mobile-menu-btn {
+    .btn.sidebar-close-btn,
+    .btn.mobile-menu-btn {
         display: inline-flex;
-    }
-
-    .header {
-        flex-direction: column;
-        align-items: stretch;
     }
 }
 
@@ -1317,4 +1292,48 @@ details summary {
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+.mt-xs { margin-top: 0.35rem; }
+.mt-sm { margin-top: 0.75rem; }
+.mb-sm { margin-bottom: 0.75rem; }
+.input-w-xs { max-width: 90px; }
+.input-w-sm { width: 120px; max-width: 100%; }
+.input-w-md { width: 170px; max-width: 100%; }
+.review-notes-group { max-width: 420px; }
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    padding: 0.75rem 1.25rem;
+    background: #7f1d1d;
+    color: #fecaca;
+    border-top: 1px solid rgba(239, 68, 68, 0.55);
+    box-shadow: 0 -6px 24px rgba(2, 6, 23, 0.55);
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.88rem;
+}
+
+#blazor-error-ui .reload {
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: underline;
+    margin-left: 0.5rem;
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #fecaca;
+    font-size: 1.25rem;
+    cursor: pointer;
 }

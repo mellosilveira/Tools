@@ -1,9 +1,9 @@
-@inject ApiClientService ApiClient
+@inherits WorkbenchComponentBase
 
 <section class="card">
     <div class="card-header-row">
         <h2>Registered Constitutive Models (@_models.Count)</h2>
-        <button class="btn btn-secondary" @onclick="LoadModelsAsync" disabled="@_isBusy">Refresh Models</button>
+        <button type="button" class="btn btn-secondary" @onclick="LoadModelsAsync" disabled="@IsBusy">Refresh Models</button>
     </div>
     <div class="table-wrap">
         <table class="table">
@@ -22,14 +22,10 @@
                     <tr>
                         <td><strong>@model.MechanicalModelName</strong></td>
                         <td><code>@model.CalculatorTypeName</code></td>
+                        <td><pre class="code-block code-block-compact">@UiFormatters.FormatJson(model.ConstitutiveParameters)</pre></td>
+                        <td><pre class="code-block code-block-compact">@UiFormatters.FormatJson(model.Output)</pre></td>
                         <td>
-                            <pre class="code-block code-block-compact">@FormatJson(model.ConstitutiveParameters)</pre>
-                        </td>
-                        <td>
-                            <pre class="code-block code-block-compact">@FormatJson(model.Output)</pre>
-                        </td>
-                        <td>
-                            <button class="btn btn-sm btn-secondary" @onclick="@(() => UseModelExample(model))">
+                            <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => UseModelExample(model))">
                                 Use Example
                             </button>
                         </td>
@@ -78,7 +74,7 @@
             </div>
             <div class="form-group">
                 <label for="spec-dt">Time Step (s)</label>
-                <input id="spec-dt" type="number" step="0.1" class="form-control" @bind="_timeStep" />
+                <input id="spec-dt" type="number" step="0.1" min="0.0001" class="form-control" @bind="_timeStep" />
             </div>
             <div class="form-group">
                 <label for="spec-tf">Final Time (s)</label>
@@ -88,7 +84,7 @@
             {
                 <div class="form-group">
                     <label for="spec-ramp-time">Ramp Time (s)</label>
-                    <input id="spec-ramp-time" type="number" step="0.1" class="form-control" @bind="_rampTime" />
+                    <input id="spec-ramp-time" type="number" step="0.1" min="0.0001" class="form-control" @bind="_rampTime" />
                 </div>
             }
         </div>
@@ -99,14 +95,14 @@
         </div>
 
         <div class="btn-row">
-            <button class="btn btn-primary" @onclick="ExecuteSpecimenAnalysisAsync" disabled="@_isBusy">
+            <button type="button" class="btn btn-primary" @onclick="ExecuteSpecimenAnalysisAsync" disabled="@IsBusy">
                 Execute Specimen Analysis
             </button>
             @if (_specimenResult is not null)
             {
-                <a class="btn btn-secondary" href="@($"/api/v1/storage-entry-metadata/{_specimenResult.OutputMetadataEntityId}/download")" download>
+                <button type="button" class="btn btn-secondary" @onclick="DownloadSpecimenOutputAsync" disabled="@IsBusy">
                     Download Output CSV (#@_specimenResult.OutputMetadataEntityId)
-                </a>
+                </button>
             }
         </div>
 
@@ -122,9 +118,9 @@
                     <span class="metric-value">@(_specimenResult.AsymptoteTime?.ToString("F3") ?? "Not reached")</span>
                 </div>
             </div>
-            <details style="margin-top: 0.75rem;">
+            <details class="mt-sm">
                 <summary>View Delta Output JSON</summary>
-                <div class="code-block">@FormatJson(_specimenResult.DeltaOutput)</div>
+                <div class="code-block">@UiFormatters.FormatJson(_specimenResult.DeltaOutput)</div>
             </details>
         }
     </section>
@@ -143,15 +139,15 @@
             </div>
             <div class="form-group">
                 <label for="fat-sut">Tensile Strength Sut (MPa)</label>
-                <input id="fat-sut" type="number" step="10" class="form-control" @bind="_tensileStress" />
+                <input id="fat-sut" type="number" step="10" min="0.1" class="form-control" @bind="_tensileStress" />
             </div>
             <div class="form-group">
                 <label for="fat-se">Fatigue Limit Se' (MPa)</label>
-                <input id="fat-se" type="number" step="10" class="form-control" @bind="_fatigueLimit" />
+                <input id="fat-se" type="number" step="10" min="0.1" class="form-control" @bind="_fatigueLimit" />
             </div>
             <div class="form-group">
                 <label for="fat-frac">Fatigue Fraction (f)</label>
-                <input id="fat-frac" type="number" step="0.01" class="form-control" @bind="_fatigueFraction" />
+                <input id="fat-frac" type="number" step="0.01" min="0.01" max="1" class="form-control" @bind="_fatigueFraction" />
             </div>
             <div class="form-group">
                 <label for="fat-temp">Temperature (°C)</label>
@@ -196,29 +192,29 @@
             {
                 <div class="form-group">
                     <label for="fat-diam">Diameter (mm)</label>
-                    <input id="fat-diam" type="number" step="1" class="form-control" @bind="_diameter" />
+                    <input id="fat-diam" type="number" step="1" min="0.1" class="form-control" @bind="_diameter" />
                 </div>
             }
             else
             {
                 <div class="form-group">
                     <label for="fat-w">Width (mm)</label>
-                    <input id="fat-w" type="number" step="1" class="form-control" @bind="_width" />
+                    <input id="fat-w" type="number" step="1" min="0.1" class="form-control" @bind="_width" />
                 </div>
                 <div class="form-group">
                     <label for="fat-h">Height (mm)</label>
-                    <input id="fat-h" type="number" step="1" class="form-control" @bind="_height" />
+                    <input id="fat-h" type="number" step="1" min="0.1" class="form-control" @bind="_height" />
                 </div>
             }
         </div>
 
-        <div class="checkbox-row" style="margin-bottom: 0.75rem;">
+        <div class="checkbox-row mb-sm">
             <label><input type="checkbox" @bind="_isRotativeSection" /> Rotative Section</label>
         </div>
 
         <div class="btn-row">
-            <button class="btn btn-primary" @onclick="CalculateFatigueAsync" disabled="@_isBusy">Calculate Fatigue</button>
-            <button class="btn btn-secondary" @onclick="CalculateEnduranceLimitAsync" disabled="@_isBusy">Calculate Se (Endurance Limit)</button>
+            <button type="button" class="btn btn-primary" @onclick="CalculateFatigueAsync" disabled="@IsBusy">Calculate Fatigue</button>
+            <button type="button" class="btn btn-secondary" @onclick="CalculateEnduranceLimitAsync" disabled="@IsBusy">Calculate Se (Endurance Limit)</button>
         </div>
 
         @if (_enduranceLimitResult.HasValue || _fatigueResult is not null)
@@ -270,13 +266,11 @@
 }
 
 @code {
-    /// <summary>Callback raised whenever this tab emits a status or error notification.</summary>
+    /// <summary>Monotonic authentication state counter triggering reloads on login/logout.</summary>
     [Parameter]
-    public EventCallback<(string Message, bool IsError)> OnStatus { get; set; }
+    public int AuthVersion { get; set; }
 
-    private static readonly JsonSerializerOptions _prettyJson = new() { WriteIndented = true };
-
-    private bool _isBusy;
+    private int _lastAuthVersion = -1;
     private List<MechanicalModelMetadataDto> _models = [];
 
     private string _specimenModel = "Elastic";
@@ -308,95 +302,138 @@
     private FatigueOutputDto? _fatigueResult;
     private double? _enduranceLimitResult;
 
-    protected override async Task OnInitializedAsync() => await LoadModelsAsync();
-
-    private async Task LoadModelsAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        _isBusy = true;
-        try
-        {
-            _models = await ApiClient.GetMechanicalModelsAsync();
-            if (_models.Count > 0)
-            {
-                if (!_models.Any(m => m.MechanicalModelName == _specimenModel))
-                    _specimenModel = _models[0].MechanicalModelName;
+        if (_lastAuthVersion == AuthVersion)
+            return;
 
-                ApplySpecimenPreset();
-            }
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Could not load mechanical models: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+        _lastAuthVersion = AuthVersion;
+        await LoadModelsAsync();
     }
+
+    private Task LoadModelsAsync() => RunBusyAsync(async () =>
+    {
+        _models = await ApiClient.GetMechanicalModelsAsync(ComponentToken);
+        if (_models.Count > 0)
+        {
+            if (!_models.Any(m => m.MechanicalModelName == _specimenModel))
+                _specimenModel = _models[0].MechanicalModelName;
+
+            ApplySpecimenPreset();
+        }
+    }, "Could not load mechanical models");
 
     private void UseModelExample(MechanicalModelMetadataDto model)
     {
         _specimenModel = model.MechanicalModelName;
-        _specimenParamsJson = FormatJson(model.ConstitutiveParameters);
+        _specimenParamsJson = UiFormatters.FormatJson(model.ConstitutiveParameters);
     }
 
     private void ApplySpecimenPreset()
     {
         MechanicalModelMetadataDto? selected = _models.FirstOrDefault(m => m.MechanicalModelName == _specimenModel);
-        if (selected is not null && selected.ConstitutiveParameters.ValueKind != JsonValueKind.Undefined)
-        {
-            _specimenParamsJson = FormatJson(selected.ConstitutiveParameters);
-            return;
-        }
-
-        _specimenParamsJson = """{"youngModulus": 100.0}""";
+        _specimenParamsJson = selected is not null && selected.ConstitutiveParameters.ValueKind != JsonValueKind.Undefined
+            ? UiFormatters.FormatJson(selected.ConstitutiveParameters)
+            : """{"youngModulus": 100.0}""";
     }
 
-    private async Task ExecuteSpecimenAnalysisAsync()
+    private string? ValidateSpecimenInputs(out JsonElement parsedParameters)
     {
-        _isBusy = true;
+        parsedParameters = default;
+        if (string.IsNullOrWhiteSpace(_specimenModel))
+            return "Select a constitutive model.";
+        if (!double.IsFinite(_independentValue))
+            return "Independent value must be a finite number.";
+        if (!double.IsFinite(_timeStep) || _timeStep <= 0.0)
+            return "Time Step must be greater than zero.";
+        if (!double.IsFinite(_initialTime) || !double.IsFinite(_finalTime) || _finalTime <= _initialTime)
+            return "Final Time must be greater than Initial Time.";
+        if (_rampConsideration == "Consider" && (_rampTime is null || !double.IsFinite(_rampTime.Value) || _rampTime.Value <= 0.0))
+            return "Ramp Time must be greater than zero when Ramp Consideration is enabled.";
+
         try
         {
             using JsonDocument doc = JsonDocument.Parse(_specimenParamsJson);
-            ExecuteSpecimenAnalysisRequestDto request = new()
-            {
-                MechanicalModelName = _specimenModel,
-                AnalysisParameter = new AnalysisParameterDto
-                {
-                    InitialDependentMechanicalParameterValue = 0.0,
-                    IndependentMechanicalParameter = new MechanicalParameterDto { InitialValue = _independentValue }
-                },
-                LoadResponseRelationship = "StressStrain",
-                ViscoelasticEffect = _viscoelasticEffect,
-                RampTimeConsideration = _rampConsideration,
-                RampTime = _rampConsideration == "Consider" ? _rampTime : null,
-                InitialTime = _initialTime,
-                TimeStep = _timeStep,
-                FinalTime = _finalTime,
-                ConstitutiveParameters = doc.RootElement.Clone()
-            };
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                return "Constitutive Parameters must be a valid JSON object.";
 
-            ApiResultDto<ExecuteSpecimenAnalysisResultDto> result = await ApiClient.ExecuteSpecimenAnalysisAsync(request);
-            if (!result.Success || result.Data is null)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Specimen analysis failed." : result.JoinedMessages, isError: true);
-                return;
-            }
-
-            _specimenResult = result.Data;
-            string csv = await ApiClient.DownloadStoredFileCsvAsync(_specimenResult.OutputMetadataEntityId);
-            _specimenChartPoints = ApiClientService.ParseStressStrainCsv(csv);
-            await NotifyAsync($"Specimen analysis completed (CSV Entry #{_specimenResult.OutputMetadataEntityId}).", isError: false);
+            parsedParameters = doc.RootElement.Clone();
+            return null;
         }
-        catch (Exception ex)
+        catch (JsonException ex)
         {
-            await NotifyAsync($"Specimen analysis error: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
+            return $"Invalid Constitutive Parameters JSON: {ex.Message}";
         }
     }
+
+    private string? ValidateFatigueInputs()
+    {
+        if (!double.IsFinite(_minStress) || !double.IsFinite(_maxStress) || _minStress > _maxStress)
+            return "Min Stress cannot exceed Max Stress.";
+        if (!double.IsFinite(_tensileStress) || _tensileStress <= 0.0)
+            return "Tensile Strength (Sut) must be greater than zero.";
+        if (!double.IsFinite(_fatigueLimit) || _fatigueLimit <= 0.0)
+            return "Fatigue Limit (Se') must be greater than zero.";
+        if (!double.IsFinite(_fatigueFraction) || _fatigueFraction <= 0.0 || _fatigueFraction > 1.0)
+            return "Fatigue Fraction (f) must be within (0, 1].";
+        if (_profileType == "Circular" && (!double.IsFinite(_diameter) || _diameter <= 0.0))
+            return "Circular Diameter must be greater than zero.";
+        if (_profileType != "Circular" && (!double.IsFinite(_width) || _width <= 0.0 || !double.IsFinite(_height) || _height <= 0.0))
+            return "Rectangular Width and Height must be greater than zero.";
+
+        return null;
+    }
+
+    private Task ExecuteSpecimenAnalysisAsync() => RunBusyAsync(async () =>
+    {
+        string? validationError = ValidateSpecimenInputs(out JsonElement parameters);
+        if (validationError is not null)
+        {
+            await NotifyAsync(validationError, isError: true);
+            return;
+        }
+
+        ExecuteSpecimenAnalysisRequestDto request = new()
+        {
+            MechanicalModelName = _specimenModel,
+            AnalysisParameter = new AnalysisParameterDto
+            {
+                InitialDependentMechanicalParameterValue = 0.0,
+                IndependentMechanicalParameter = new MechanicalParameterDto { InitialValue = _independentValue }
+            },
+            LoadResponseRelationship = "StressStrain",
+            ViscoelasticEffect = _viscoelasticEffect,
+            RampTimeConsideration = _rampConsideration,
+            RampTime = _rampConsideration == "Consider" ? _rampTime : null,
+            InitialTime = _initialTime,
+            TimeStep = _timeStep,
+            FinalTime = _finalTime,
+            ConstitutiveParameters = parameters
+        };
+
+        ApiResultDto<ExecuteSpecimenAnalysisResultDto> result = await ApiClient.ExecuteSpecimenAnalysisAsync(request, ComponentToken);
+        if (!result.Success || result.Data is null)
+        {
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Specimen analysis failed." : result.JoinedMessages, isError: true);
+            return;
+        }
+
+        _specimenResult = result.Data;
+        string csv = await ApiClient.DownloadStoredFileCsvAsync(_specimenResult.OutputMetadataEntityId, ComponentToken);
+        _specimenChartPoints = CsvChartParser.ParseStressStrainCsv(csv);
+        await NotifyAsync($"Specimen analysis completed (CSV Entry #{_specimenResult.OutputMetadataEntityId}).", isError: false);
+    }, "Specimen analysis error");
+
+    private Task DownloadSpecimenOutputAsync() => RunBusyAsync(async () =>
+    {
+        if (_specimenResult is null)
+            return;
+
+        string fallbackName = $"{_specimenModel.ToLowerInvariant()}-specimen-{_specimenResult.OutputMetadataEntityId}.csv";
+        ApiResultDto<object> result = await ApiClient.DownloadStoredFileToBrowserAsync(_specimenResult.OutputMetadataEntityId, fallbackName, ComponentToken);
+        if (!result.Success)
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Download failed." : result.JoinedMessages, isError: true);
+    }, "Download error");
 
     private FatigueInputDto BuildFatigueInput() => new()
     {
@@ -415,58 +452,43 @@
             : new FatigueProfileDto { Type = "Rectangular", Width = _width, Height = _height }
     };
 
-    private async Task CalculateFatigueAsync()
+    private Task CalculateFatigueAsync() => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
+        string? validationError = ValidateFatigueInputs();
+        if (validationError is not null)
         {
-            ApiResultDto<FatigueOutputDto> result = await ApiClient.CalculateFatigueAsync(BuildFatigueInput());
-            if (!result.Success || result.Data is null)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Fatigue calculation failed." : result.JoinedMessages, isError: true);
-                return;
-            }
+            await NotifyAsync(validationError, isError: true);
+            return;
+        }
 
-            _fatigueResult = result.Data;
-            await NotifyAsync($"Fatigue calculation succeeded (Safety Factor = {_fatigueResult.SafetyFactor:F3}).", isError: false);
-        }
-        catch (Exception ex)
+        ApiResultDto<FatigueOutputDto> result = await ApiClient.CalculateFatigueAsync(BuildFatigueInput(), ComponentToken);
+        if (!result.Success || result.Data is null)
         {
-            await NotifyAsync($"Fatigue calculation error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Fatigue calculation failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private async Task CalculateEnduranceLimitAsync()
+        _fatigueResult = result.Data;
+        await NotifyAsync($"Fatigue calculation succeeded (Safety Factor = {_fatigueResult.SafetyFactor:F3}).", isError: false);
+    }, "Fatigue calculation error");
+
+    private Task CalculateEnduranceLimitAsync() => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
+        string? validationError = ValidateFatigueInputs();
+        if (validationError is not null)
         {
-            ApiResultDto<double> result = await ApiClient.CalculateEnduranceLimitAsync(BuildFatigueInput());
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Endurance limit calculation failed." : result.JoinedMessages, isError: true);
-                return;
-            }
-
-            _enduranceLimitResult = result.Data;
-            await NotifyAsync($"Modified endurance limit Se = {result.Data:F2} MPa.", isError: false);
+            await NotifyAsync(validationError, isError: true);
+            return;
         }
-        catch (Exception ex)
+
+        ApiResultDto<double> result = await ApiClient.CalculateEnduranceLimitAsync(BuildFatigueInput(), ComponentToken);
+        if (!result.Success)
         {
-            await NotifyAsync($"Endurance limit error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Endurance limit calculation failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private static string FormatJson(JsonElement element) =>
-        element.ValueKind == JsonValueKind.Undefined ? "{}" : JsonSerializer.Serialize(element, _prettyJson);
-
-    private Task NotifyAsync(string message, bool isError) => OnStatus.InvokeAsync((message, isError));
+        _enduranceLimitResult = result.Data;
+        await NotifyAsync($"Modified endurance limit Se = {result.Data:F2} MPa.", isError: false);
+    }, "Endurance limit error");
 }

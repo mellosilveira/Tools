@@ -1,0 +1,632 @@
+@using System.Text.Json.Nodes
+
+<section class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Parametric Sweep Configuration (OAAT)</h2>
+            <p class="muted">Select <strong>MechanicalModelName</strong> first to populate all <code>ConstantVariables</code> and <code>ArrayVariables</code> keys from <code>ParametricSweepGeneratorStepBase&lt;T&gt;</code>.</p>
+        </div>
+        <div class="auth-mode-tabs sweep-source-toggle" role="tablist" aria-label="Parametric Sweep Source">
+            <button type="button"
+                    class="auth-mode-btn @(!_fromExperimental ? "active" : string.Empty)"
+                    role="tab"
+                    aria-selected="@(!_fromExperimental)"
+                    @onclick="@(() => _fromExperimental = false)">
+                Direct Baseline
+            </button>
+            <button type="button"
+                    class="auth-mode-btn @(_fromExperimental ? "active" : string.Empty)"
+                    role="tab"
+                    aria-selected="@_fromExperimental"
+                    @onclick="@(() => _fromExperimental = true)">
+                From Experimental Fit
+            </button>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="sweep-model">MechanicalModelName *</label>
+            <select id="sweep-model" class="form-control" @bind="_modelName" @bind:after="OnModelChanged">
+                @foreach (ParametricSweepModelMetadataDto model in SweepModels)
+                {
+                    <option value="@model.MechanicalModelName">@model.MechanicalModelName</option>
+                }
+            </select>
+        </div>
+
+        @if (_fromExperimental)
+        {
+            <div class="form-group">
+                <label for="sweep-exp-id">ExperimentalDataIdentifier *</label>
+                <input id="sweep-exp-id"
+                       type="text"
+                       class="form-control"
+                       list="exp-run-ids"
+                       placeholder="Pipeline Run ID (ExternalIdentifier)"
+                       @bind="_experimentalDataIdentifier" />
+                <datalist id="exp-run-ids">
+                    @foreach (string extId in SuggestedRunIds)
+                    {
+                        <option value="@extId"></option>
+                    }
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label for="sweep-exec-mode">ExecutionMode</label>
+                <select id="sweep-exec-mode" class="form-control" @bind="_executionMode">
+                    <option value="Sequential">Sequential</option>
+                    <option value="Parallel">Parallel</option>
+                </select>
+            </div>
+            @if (_executionMode == "Parallel")
+            {
+                <div class="form-group">
+                    <label for="sweep-max-dop">MaxDegreeOfParallelism</label>
+                    <input id="sweep-max-dop" type="number" min="1" step="1" class="form-control" placeholder="CPU count" @bind="_maxDegreeOfParallelism" />
+                </div>
+            }
+        }
+        else
+        {
+            <div class="form-group">
+                <label for="sweep-identifier">Identifier (optional)</label>
+                <input id="sweep-identifier" type="text" class="form-control" placeholder="Auto-generated GUID if empty" @bind="_directIdentifier" />
+            </div>
+        }
+    </div>
+
+    @if (!_fromExperimental)
+    {
+        <div class="form-group">
+            <label for="direct-baseline-json">Baseline Constitutive Parameters JSON <span class="muted">(<code>$type</code> is added automatically if omitted)</span></label>
+            <textarea id="direct-baseline-json" class="form-control" @bind="_directBaselineJson"></textarea>
+        </div>
+    }
+
+    <div class="sweep-section-block">
+        <div class="card-header-row">
+            <h3>ConstantVariables (<code>Dictionary&lt;string, RangeParameters&gt;</code>)</h3>
+            <span class="muted">@_constantRows.Count(r => r.Enabled) of @_constantRows.Count active</span>
+        </div>
+
+        @if (_constantRows.Count == 0)
+        {
+            <p class="muted">No scalar <code>ConstantVariables</code> exposed by the selected model generator.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table kv-sweep-table">
+                    <thead>
+                        <tr>
+                            <th>Sweep</th>
+                            <th>Variable Key</th>
+                            <th>InitialPoint</th>
+                            <th>FinalPoint (opt)</th>
+                            <th>Step (opt)</th>
+                            <th>MultiplicativeFactor (opt)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (SweepRangeRow row in _constantRows)
+                        {
+                            <tr>
+                                <td><input type="checkbox" aria-label="@($"Sweep {row.VariableName}")" @bind="row.Enabled" /></td>
+                                <td><code>@row.VariableName</code></td>
+                                <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName} initial point")" @bind="row.InitialPoint" disabled="@(!row.Enabled)" /></td>
+                                <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName} final point")" placeholder="null" @bind="row.FinalPoint" disabled="@(!row.Enabled)" /></td>
+                                <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName} step")" placeholder="null" @bind="row.Step" disabled="@(!row.Enabled)" /></td>
+                                <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName} multiplicative factor")" placeholder="&gt; 1" @bind="row.MultiplicativeFactor" disabled="@(!row.Enabled)" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="sweep-section-block">
+        <div class="card-header-row">
+            <h3>ArrayVariables (<code>Dictionary&lt;string, Dictionary&lt;int, RangeParameters&gt;&gt;</code>)</h3>
+            <span class="muted">@_arrayRows.Count(r => r.Enabled) indexed entries active</span>
+        </div>
+
+        @if (_arrayGroups.Count == 0)
+        {
+            <p class="muted">No array variables exposed by the selected model generator.</p>
+        }
+        else
+        {
+            @foreach (string arrayKey in _arrayGroups)
+            {
+                <div class="array-var-group">
+                    <div class="card-header-row">
+                        <div><code>@arrayKey</code></div>
+                        <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => AddArrayIndexRow(arrayKey))" disabled="@IsBusy">+ Add Index</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table kv-sweep-table">
+                            <thead>
+                                <tr>
+                                    <th>Sweep</th>
+                                    <th>Index</th>
+                                    <th>InitialPoint</th>
+                                    <th>FinalPoint (opt)</th>
+                                    <th>Step (opt)</th>
+                                    <th>MultiplicativeFactor (opt)</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (SweepRangeRow row in _arrayRows.Where(r => r.VariableName == arrayKey))
+                                {
+                                    <tr>
+                                        <td><input type="checkbox" aria-label="@($"Sweep {row.VariableName}[{row.Index}]")" @bind="row.Enabled" /></td>
+                                        <td><input type="number" min="0" step="1" class="form-control input-w-xs" aria-label="@($"{row.VariableName} index")" @bind="row.Index" disabled="@(!row.Enabled)" /></td>
+                                        <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName}[{row.Index}] initial point")" @bind="row.InitialPoint" disabled="@(!row.Enabled)" /></td>
+                                        <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName}[{row.Index}] final point")" placeholder="null" @bind="row.FinalPoint" disabled="@(!row.Enabled)" /></td>
+                                        <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName}[{row.Index}] step")" placeholder="null" @bind="row.Step" disabled="@(!row.Enabled)" /></td>
+                                        <td><input type="number" step="any" class="form-control" aria-label="@($"{row.VariableName}[{row.Index}] multiplicative factor")" placeholder="&gt; 1" @bind="row.MultiplicativeFactor" disabled="@(!row.Enabled)" /></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => _arrayRows.Remove(row))" disabled="@IsBusy">Remove</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="sweep-section-block">
+        <h3>Boundary Conditions &amp; Time Discretization</h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="sweep-base-strain">BaseStrain *</label>
+                <input id="sweep-base-strain" type="number" step="0.005" class="form-control" @bind="_baseStrain" />
+            </div>
+            <div class="form-group">
+                <label for="sweep-ramp-cons">RampTimeConsideration *</label>
+                <select id="sweep-ramp-cons" class="form-control" @bind="_rampTimeConsideration">
+                    <option value="Disregard">Disregard</option>
+                    <option value="Consider">Consider</option>
+                </select>
+            </div>
+            @if (_rampTimeConsideration == "Consider")
+            {
+                <div class="form-group">
+                    <label for="sweep-ramp-time">RampTime (s)</label>
+                    <input id="sweep-ramp-time" type="number" step="0.1" min="0.0001" class="form-control" @bind="_rampTime" />
+                </div>
+            }
+            <div class="form-group">
+                <label for="sweep-t0">InitialTime (s) *</label>
+                <input id="sweep-t0" type="number" step="0.5" class="form-control" @bind="_initialTime" />
+            </div>
+            <div class="form-group">
+                <label for="sweep-dt">TimeStep (s) *</label>
+                <input id="sweep-dt" type="number" step="0.5" min="0.0001" class="form-control" @bind="_timeStep" />
+            </div>
+            <div class="form-group">
+                <label for="sweep-tf">FinalTime (s) *</label>
+                <input id="sweep-tf" type="number" step="1" class="form-control" @bind="_finalTime" />
+            </div>
+        </div>
+
+        <div class="checkbox-row">
+            <label><input type="checkbox" @bind="_enableStrainRange" /> Include StrainRange Sweep</label>
+        </div>
+
+        @if (_enableStrainRange)
+        {
+            <div class="form-grid mt-xs">
+                <div class="form-group">
+                    <label for="strain-r-init">Strain InitialPoint</label>
+                    <input id="strain-r-init" type="number" step="0.005" class="form-control" @bind="_strainRangeInitialPoint" />
+                </div>
+                <div class="form-group">
+                    <label for="strain-r-end">Strain FinalPoint (opt)</label>
+                    <input id="strain-r-end" type="number" step="0.005" class="form-control" @bind="_strainRangeFinalPoint" />
+                </div>
+                <div class="form-group">
+                    <label for="strain-r-step">Strain Step (opt)</label>
+                    <input id="strain-r-step" type="number" step="0.005" class="form-control" @bind="_strainRangeStep" />
+                </div>
+                <div class="form-group">
+                    <label for="strain-r-mult">Strain MultiplicativeFactor (opt)</label>
+                    <input id="strain-r-mult" type="number" step="0.1" class="form-control" placeholder="&gt; 1" @bind="_strainRangeMultiplicativeFactor" />
+                </div>
+            </div>
+        }
+    </div>
+
+    <details class="sub-details">
+        <summary>Root-Finding Asymptote Solver (RootFindingAlgorithm &amp; BaseRootFindingInput)</summary>
+        <div class="form-grid mt-sm">
+            <div class="form-group">
+                <label for="rf-algo">RootFindingAlgorithm *</label>
+                <select id="rf-algo" class="form-control" @bind="_rootFindingAlgorithm">
+                    <option value="StepByStepMethod">StepByStepMethod</option>
+                    <option value="BisectionMethod">BisectionMethod</option>
+                    <option value="BrentMethod">BrentMethod</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="rf-init">InitialPoint (s) *</label>
+                <input id="rf-init" type="number" step="0.5" class="form-control" @bind="_rootFindingInitialPoint" />
+            </div>
+            <div class="form-group">
+                <label for="rf-end">FinalPoint (s) *</label>
+                <input id="rf-end" type="number" step="1" class="form-control" @bind="_rootFindingFinalPoint" />
+            </div>
+            <div class="form-group">
+                <label for="rf-tol">Tolerance *</label>
+                <input id="rf-tol" type="number" step="any" class="form-control" @bind="_rootFindingTolerance" />
+            </div>
+            <div class="form-group">
+                <label for="rf-max-iter">MaxIterations *</label>
+                <input id="rf-max-iter" type="number" min="1" step="1" class="form-control" @bind="_rootFindingMaxIterations" />
+            </div>
+        </div>
+    </details>
+
+    <div class="btn-row stack-gap">
+        <button type="button" class="btn btn-primary" @onclick="SubmitSweepAsync" disabled="@IsBusy">
+            @(_fromExperimental ? "Run OAAT Sweep from Experimental Fit" : "Run Direct OAAT Sweep")
+        </button>
+    </div>
+</section>
+
+@code {
+    /// <summary>Gets or sets whether an async operation is active in the parent workbench.</summary>
+    [Parameter] public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets the available sweep model metadata.</summary>
+    [Parameter] public IReadOnlyList<ParametricSweepModelMetadataDto> SweepModels { get; set; } = [];
+
+    /// <summary>Gets or sets the registered mechanical model metadata for baseline JSON presets.</summary>
+    [Parameter] public IReadOnlyList<MechanicalModelMetadataDto> MechanicalModels { get; set; } = [];
+
+    /// <summary>Gets or sets suggested experimental ExternalIdentifiers for datalist autocomplete.</summary>
+    [Parameter] public IReadOnlyList<string> SuggestedRunIds { get; set; } = [];
+
+    /// <summary>Callback raised when a validated direct sweep request is ready to execute.</summary>
+    [Parameter] public EventCallback<ExecuteDirectParametricSweepRequestDto> OnRunDirectSweep { get; set; }
+
+    /// <summary>Callback raised when a validated experimental-fit sweep request is ready to execute.</summary>
+    [Parameter] public EventCallback<ExecuteParametricSweepFromExperimentalDataRequestDto> OnRunExperimentalSweep { get; set; }
+
+    /// <summary>Callback raised to display validation errors.</summary>
+    [Parameter] public EventCallback<(string Message, bool IsError)> OnStatus { get; set; }
+
+    private int _lastSweepModelCount;
+    private bool _fromExperimental;
+    private string _modelName = "Fung";
+    private string _directIdentifier = string.Empty;
+    private string _experimentalDataIdentifier = string.Empty;
+    private string _executionMode = "Sequential";
+    private int? _maxDegreeOfParallelism;
+    private double _baseStrain = 0.04;
+    private bool _enableStrainRange = true;
+    private double _strainRangeInitialPoint = 0.02;
+    private double? _strainRangeFinalPoint = 0.06;
+    private double? _strainRangeStep = 0.01;
+    private double? _strainRangeMultiplicativeFactor;
+    private string _rampTimeConsideration = "Disregard";
+    private double? _rampTime = 1.0;
+    private double _initialTime = 1.0;
+    private double _timeStep = 5.0;
+    private double _finalTime = 21.0;
+    private string _rootFindingAlgorithm = "StepByStepMethod";
+    private double _rootFindingInitialPoint = 1.0;
+    private double _rootFindingFinalPoint = 21.0;
+    private double _rootFindingTolerance = 1e-2;
+    private int _rootFindingMaxIterations = 50;
+    private string _directBaselineJson = """
+{
+  "$type": "Fung",
+  "elasticStressConstant": 10.0,
+  "elasticPowerConstant": 15.0,
+  "reducedRelaxationFunction": {
+    "relaxationStiffness": 0.1,
+    "fastRelaxationTime": 0.01,
+    "slowRelaxationTime": 100.0
+  }
+}
+""";
+
+    private List<SweepRangeRow> _constantRows = [];
+    private List<string> _arrayGroups = [];
+    private List<SweepRangeRow> _arrayRows = [];
+
+    protected override void OnParametersSet()
+    {
+        if (SweepModels.Count > 0 && _lastSweepModelCount != SweepModels.Count)
+        {
+            _lastSweepModelCount = SweepModels.Count;
+            if (!SweepModels.Any(m => m.MechanicalModelName == _modelName))
+                _modelName = SweepModels[0].MechanicalModelName;
+
+            OnModelChanged();
+        }
+    }
+
+    /// <summary>Pre-fills the sweep configuration from an experimental pipeline run and model.</summary>
+    public void PrefillFromExperimentalFit(string? externalIdentifier, string? modelName)
+    {
+        if (!string.IsNullOrWhiteSpace(externalIdentifier))
+            _experimentalDataIdentifier = externalIdentifier;
+
+        if (!string.IsNullOrWhiteSpace(modelName) && SweepModels.Any(m => m.MechanicalModelName == modelName))
+        {
+            _modelName = modelName;
+            OnModelChanged();
+        }
+
+        _fromExperimental = true;
+    }
+
+    private void OnModelChanged()
+    {
+        ParametricSweepModelMetadataDto? modelMeta = SweepModels.FirstOrDefault(m => m.MechanicalModelName == _modelName);
+        List<string> constantNames = modelMeta?.ConstantVariableNames ?? [];
+        List<string> arrayNames = modelMeta?.ArrayVariableNames ?? [];
+
+        _constantRows = [.. constantNames.Select(static name => new SweepRangeRow(name, 0))];
+        _arrayGroups = [.. arrayNames];
+        _arrayRows = [.. arrayNames.Select(static name => new SweepRangeRow(name, 0))];
+
+        MechanicalModelMetadataDto? mechMeta = MechanicalModels.FirstOrDefault(m => m.MechanicalModelName == _modelName);
+        if (mechMeta is not null && mechMeta.ConstitutiveParameters.ValueKind == JsonValueKind.Object)
+        {
+            _directBaselineJson = BuildNormalizedBaselineJson(mechMeta.ConstitutiveParameters.GetRawText(), _modelName);
+            return;
+        }
+
+        string fallbackJson = _modelName switch
+        {
+            "SimplifiedFung" => """{"elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"independentParameter":0.5,"iteratorCoefficients":[0.5,-0.1]}}""",
+            "Schapery" => """{"ge":10.0,"g0":1.0,"g1":1.0,"g2":1.0,"j0":0.01}""",
+            _ => """{"elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"relaxationStiffness":0.1,"fastRelaxationTime":0.01,"slowRelaxationTime":100.0}}"""
+        };
+        _directBaselineJson = BuildNormalizedBaselineJson(fallbackJson, _modelName);
+    }
+
+    private void AddArrayIndexRow(string arrayVariableName)
+    {
+        int nextIndex = _arrayRows
+            .Where(r => r.VariableName == arrayVariableName)
+            .Select(static r => r.Index)
+            .DefaultIfEmpty(-1)
+            .Max() + 1;
+
+        _arrayRows.Add(new SweepRangeRow(arrayVariableName, nextIndex) { Enabled = true });
+    }
+
+    private async Task SubmitSweepAsync()
+    {
+        Dictionary<string, RangeParametersDto> constantVariables = [];
+        foreach (SweepRangeRow row in _constantRows.Where(static r => r.Enabled))
+        {
+            RangeParametersDto dto = row.ToDto();
+            string? rangeError = ValidateRange(row.VariableName, dto);
+            if (rangeError is not null)
+            {
+                await OnStatus.InvokeAsync((rangeError, true));
+                return;
+            }
+
+            constantVariables[row.VariableName] = dto;
+        }
+
+        Dictionary<string, Dictionary<int, RangeParametersDto>> arrayVariables = [];
+        foreach (SweepRangeRow row in _arrayRows.Where(static r => r.Enabled))
+        {
+            if (row.Index < 0)
+            {
+                await OnStatus.InvokeAsync(($"Array variable '{row.VariableName}' index cannot be negative.", true));
+                return;
+            }
+
+            RangeParametersDto dto = row.ToDto();
+            string? rangeError = ValidateRange($"{row.VariableName}[{row.Index}]", dto);
+            if (rangeError is not null)
+            {
+                await OnStatus.InvokeAsync((rangeError, true));
+                return;
+            }
+
+            if (!arrayVariables.TryGetValue(row.VariableName, out Dictionary<int, RangeParametersDto>? indexed))
+            {
+                indexed = [];
+                arrayVariables[row.VariableName] = indexed;
+            }
+
+            if (!indexed.TryAdd(row.Index, dto))
+            {
+                await OnStatus.InvokeAsync(($"Duplicate array index {row.Index} enabled for '{row.VariableName}'. Remove or change the duplicate index.", true));
+                return;
+            }
+        }
+
+        RangeParametersDto? strainRange = _enableStrainRange
+            ? new RangeParametersDto
+            {
+                InitialPoint = _strainRangeInitialPoint,
+                FinalPoint = _strainRangeFinalPoint,
+                Step = _strainRangeStep,
+                MultiplicativeFactor = _strainRangeMultiplicativeFactor
+            }
+            : null;
+
+        if (strainRange is not null)
+        {
+            string? strainError = ValidateRange("StrainRange", strainRange);
+            if (strainError is not null)
+            {
+                await OnStatus.InvokeAsync((strainError, true));
+                return;
+            }
+        }
+
+        if (strainRange is null && constantVariables.Count == 0 && arrayVariables.Count == 0)
+        {
+            await OnStatus.InvokeAsync(("Enable at least one swept variable (StrainRange, ConstantVariables, or ArrayVariables).", true));
+            return;
+        }
+
+        if (!double.IsFinite(_timeStep) || _timeStep <= 0.0 || !double.IsFinite(_initialTime) || !double.IsFinite(_finalTime) || _finalTime <= _initialTime)
+        {
+            await OnStatus.InvokeAsync(("TimeStep must be > 0 and FinalTime must be greater than InitialTime.", true));
+            return;
+        }
+
+        if (_rampTimeConsideration == "Consider" && (_rampTime is null || !double.IsFinite(_rampTime.Value) || _rampTime.Value <= 0.0))
+        {
+            await OnStatus.InvokeAsync(("RampTime must be greater than zero when RampTimeConsideration is Consider.", true));
+            return;
+        }
+
+        if (!double.IsFinite(_rootFindingTolerance) || _rootFindingTolerance <= 0.0 || _rootFindingMaxIterations <= 0 || _rootFindingFinalPoint <= _rootFindingInitialPoint)
+        {
+            await OnStatus.InvokeAsync(("RootFindingInput requires Tolerance > 0, MaxIterations > 0, and FinalPoint > InitialPoint.", true));
+            return;
+        }
+
+        RootFindingInputDto rootFindingInput = new(_rootFindingInitialPoint, _rootFindingFinalPoint, _rootFindingTolerance, _rootFindingMaxIterations);
+        double? rampTime = _rampTimeConsideration == "Consider" ? _rampTime : null;
+
+        if (_fromExperimental)
+        {
+            if (string.IsNullOrWhiteSpace(_experimentalDataIdentifier))
+            {
+                await OnStatus.InvokeAsync(("ExperimentalDataIdentifier is required when running from an experimental fit.", true));
+                return;
+            }
+
+            if (_executionMode == "Parallel" && _maxDegreeOfParallelism is <= 0)
+            {
+                await OnStatus.InvokeAsync(("MaxDegreeOfParallelism must be greater than zero.", true));
+                return;
+            }
+
+            ExecuteParametricSweepFromExperimentalDataRequestDto expRequest = new()
+            {
+                ExperimentalDataIdentifier = _experimentalDataIdentifier.Trim(),
+                MechanicalModelName = _modelName,
+                ExecutionMode = _executionMode,
+                MaxDegreeOfParallelism = _executionMode == "Parallel" ? _maxDegreeOfParallelism : null,
+                BaseStrain = _baseStrain,
+                StrainRange = strainRange,
+                ConstantVariables = constantVariables,
+                ArrayVariables = arrayVariables,
+                RampTimeConsideration = _rampTimeConsideration,
+                RampTime = rampTime,
+                InitialTime = _initialTime,
+                TimeStep = _timeStep,
+                FinalTime = _finalTime,
+                RootFindingAlgorithm = _rootFindingAlgorithm,
+                BaseRootFindingInput = rootFindingInput
+            };
+
+            await OnRunExperimentalSweep.InvokeAsync(expRequest);
+            return;
+        }
+
+        JsonElement baselineElement;
+        try
+        {
+            string normalizedJson = BuildNormalizedBaselineJson(_directBaselineJson, _modelName);
+            using JsonDocument baselineDoc = JsonDocument.Parse(normalizedJson);
+            baselineElement = baselineDoc.RootElement.Clone();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            await OnStatus.InvokeAsync(($"Invalid Baseline JSON: {ex.Message}", true));
+            return;
+        }
+
+        ExecuteDirectParametricSweepRequestDto directRequest = new()
+        {
+            Identifier = string.IsNullOrWhiteSpace(_directIdentifier) ? null : _directIdentifier.Trim(),
+            MechanicalModelName = _modelName,
+            Baseline = baselineElement,
+            BaseStrain = _baseStrain,
+            StrainRange = strainRange,
+            ConstantVariables = constantVariables,
+            ArrayVariables = arrayVariables,
+            RampTimeConsideration = _rampTimeConsideration,
+            RampTime = rampTime,
+            InitialTime = _initialTime,
+            TimeStep = _timeStep,
+            FinalTime = _finalTime,
+            RootFindingAlgorithm = _rootFindingAlgorithm,
+            BaseRootFindingInput = rootFindingInput
+        };
+
+        await OnRunDirectSweep.InvokeAsync(directRequest);
+    }
+
+    private static readonly JsonSerializerOptions _prettyJson = new() { WriteIndented = true };
+
+    private static string BuildNormalizedBaselineJson(string rawJson, string modelName)
+    {
+        JsonNode? parsed = JsonNode.Parse(rawJson);
+        if (parsed is not JsonObject source)
+            throw new InvalidOperationException("Baseline Constitutive Parameters must be a valid JSON object.");
+
+        string discriminator = source.TryGetPropertyValue("$type", out JsonNode? existingType)
+            && existingType is JsonValue typeVal
+            && typeVal.TryGetValue(out string? typeStr)
+            && !string.IsNullOrWhiteSpace(typeStr)
+            ? typeStr
+            : modelName;
+
+        JsonObject normalized = new() { ["$type"] = discriminator };
+        foreach (KeyValuePair<string, JsonNode?> kv in source)
+        {
+            if (string.Equals(kv.Key, "$type", StringComparison.Ordinal))
+                continue;
+
+            normalized[kv.Key] = kv.Value?.DeepClone();
+        }
+
+        return normalized.ToJsonString(_prettyJson);
+    }
+
+    private static string? ValidateRange(string label, RangeParametersDto range)
+    {
+        if (!double.IsFinite(range.InitialPoint))
+            return $"{label}: InitialPoint must be a finite number.";
+        if (range.FinalPoint.HasValue && (!double.IsFinite(range.FinalPoint.Value) || range.FinalPoint.Value < range.InitialPoint))
+            return $"{label}: FinalPoint must be greater than or equal to InitialPoint.";
+        if (range.Step.HasValue && (!double.IsFinite(range.Step.Value) || range.Step.Value <= 0.0))
+            return $"{label}: Step must be greater than zero.";
+        if (range.MultiplicativeFactor.HasValue && (!double.IsFinite(range.MultiplicativeFactor.Value) || range.MultiplicativeFactor.Value <= 1.0))
+            return $"{label}: MultiplicativeFactor must be strictly greater than 1.";
+
+        return null;
+    }
+
+    private sealed class SweepRangeRow(string variableName, int index)
+    {
+        public string VariableName { get; } = variableName;
+        public int Index { get; set; } = index;
+        public bool Enabled { get; set; }
+        public double InitialPoint { get; set; } = 0.1;
+        public double? FinalPoint { get; set; }
+        public double? Step { get; set; }
+        public double? MultiplicativeFactor { get; set; }
+
+        public RangeParametersDto ToDto() => new()
+        {
+            InitialPoint = InitialPoint,
+            FinalPoint = FinalPoint,
+            Step = Step,
+            MultiplicativeFactor = MultiplicativeFactor
+        };
+    }
+}
