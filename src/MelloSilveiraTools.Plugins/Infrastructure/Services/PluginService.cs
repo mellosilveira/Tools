@@ -120,7 +120,7 @@ public class PluginService(
 
             await foreach (StorageEntryMetadata entry in entries.ConfigureAwait(false))
             {
-                if (!entry.IsFile || string.IsNullOrEmpty(entry.FileName) || !entry.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                if (entry.StorageEntryType != StorageEntryType.File || string.IsNullOrEmpty(entry.FileName) || !entry.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (!fileProcessor.TryParsePluginFileName(entry.FileName, out string parsedName, out PluginVersion parsedVersion))

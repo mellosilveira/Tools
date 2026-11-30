@@ -1,7 +1,9 @@
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process;
 
 /// <summary>
-/// Represents an individual experimental data group (strain.csv and stress.csv pair) within a batch pipeline execution request.
+/// Represents an individual experimental data group (<c>strain.csv</c> and <c>stress.csv</c> pair) within a pipeline execution request.
+/// Each file may be identified either by its storage location (authenticated callers) or by its persisted storage entry ID
+/// (<see cref="StrainStorageEntryId"/> / <see cref="StressStorageEntryId"/>) when physical paths are redacted for anonymous callers.
 /// </summary>
 public record ExperimentalDataGroupRequest
 {
@@ -16,12 +18,26 @@ public record ExperimentalDataGroupRequest
     public double? StartExperimentalTimeThreshold { get; init; }
 
     /// <summary>
-    /// Storage location URI or path for the raw experimental strain time-history CSV.
+    /// Optional storage location URI or path for the raw experimental strain time-history CSV.
+    /// Required when <see cref="StrainStorageEntryId"/> is omitted.
     /// </summary>
-    public required string StrainFileLocation { get; init; }
+    public string? StrainFileLocation { get; init; }
 
     /// <summary>
-    /// Storage location URI or path for the raw experimental stress time-history CSV.
+    /// Optional storage location URI or path for the raw experimental stress time-history CSV.
+    /// Required when <see cref="StressStorageEntryId"/> is omitted.
     /// </summary>
-    public required string StressFileLocation { get; init; }
+    public string? StressFileLocation { get; init; }
+
+    /// <summary>
+    /// Optional persisted storage metadata entity ID for the raw experimental strain time-history CSV.
+    /// Required when <see cref="StrainFileLocation"/> is omitted (e.g., anonymous callers).
+    /// </summary>
+    public long? StrainStorageEntryId { get; init; }
+
+    /// <summary>
+    /// Optional persisted storage metadata entity ID for the raw experimental stress time-history CSV.
+    /// Required when <see cref="StressFileLocation"/> is omitted (e.g., anonymous callers).
+    /// </summary>
+    public long? StressStorageEntryId { get; init; }
 }

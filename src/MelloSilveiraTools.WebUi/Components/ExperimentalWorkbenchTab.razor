@@ -1,358 +1,401 @@
-@inject ApiClientService ApiClient
+@inherits WorkbenchComponentBase
+@inject TimeProvider TimeProvider
 
-<div class="grid">
-    <section class="card">
-        <h2>1. Experimental Dataset (Sample or CSV Upload)</h2>
-
-        <div class="form-group">
-            <label for="sample-select">Pre-bundled Knee Ligament Sample</label>
-            <div class="btn-row">
-                <select id="sample-select" class="form-control" style="flex: 1;" @bind="_selectedSampleId">
-                    @foreach (SampleDatasetDto sample in _samples)
-                    {
-                        <option value="@sample.Id">@sample.Name</option>
-                    }
-                </select>
-                <button class="btn btn-secondary" @onclick="LoadSamplesAsync" disabled="@_isBusy">Reload</button>
-                <button class="btn btn-secondary" @onclick="AddCurrentPairToBatch" disabled="@_isBusy">Add to Batch</button>
-            </div>
-            @if (_samples.Count == 0)
-            {
-                <p class="muted" style="margin-top: 0.4rem;">No sample datasets found yet.</p>
-            }
-        </div>
-
-        <div class="form-group">
-            <label>Or Upload Custom Raw CSV Pair (strain.csv &amp; stress.csv)</label>
-            <div class="form-grid">
-                <div>
-                    <small class="muted">Strain CSV</small>
-                    <InputFile OnChange="OnStrainFileSelected" accept=".csv" class="form-control" />
-                </div>
-                <div>
-                    <small class="muted">Stress CSV</small>
-                    <InputFile OnChange="OnStressFileSelected" accept=".csv" class="form-control" />
-                </div>
-            </div>
-        </div>
-
-        @if (_strainUploadFile is not null && _stressUploadFile is not null)
-        {
-            <button class="btn btn-secondary" @onclick="UploadCustomCsvPairAsync" disabled="@_isBusy">
-                Upload Selected CSVs
-            </button>
-        }
-
-        @if (_batchGroups.Count > 0)
-        {
-            <div style="margin-top: 0.9rem;">
-                <div class="card-header-row">
-                    <h3>Queued Batch Groups (@_batchGroups.Count)</h3>
-                    <button class="btn btn-sm btn-secondary" @onclick="ClearBatchGroups" disabled="@_isBusy">Clear</button>
-                </div>
-                <ul class="muted" style="padding-left: 1.2rem; font-size: 0.8rem;">
-                    @foreach (ExperimentalDataGroupDto grp in _batchGroups)
-                    {
-                        <li>@Path.GetFileName(grp.StrainFileLocation) + @Path.GetFileName(grp.StressFileLocation)</li>
-                    }
-                </ul>
-            </div>
-        }
-    </section>
-
-    <section class="card">
-        <h2>2. Constitutive Model &amp; Fitting Configuration</h2>
-
-        <div class="form-grid">
-            <div class="form-group">
-                <label for="fit-model">Constitutive Model</label>
-                <select id="fit-model" class="form-control" @bind="_selectedModel">
-                    @foreach (string modelName in _availableModels)
-                    {
-                        <option value="@modelName">@modelName</option>
-                    }
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="fitter-type">Curve Fitter Engine</label>
-                <select id="fitter-type" class="form-control" @bind="_curveFitterType">
-                    <option value="Alglib">Alglib (Levenberg-Marquardt)</option>
-                    <option value="MathNet">MathNet</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="target-r2">Target R²</label>
-                <input id="target-r2" type="number" step="0.01" min="0.50" max="0.999" class="form-control" @bind="_targetRSquared" />
-            </div>
-
-            <div class="form-group">
-                <label for="downsample-step">Downsample Step (s, optional)</label>
-                <input id="downsample-step" type="number" step="0.01" min="0" class="form-control" @bind="_downsamplingSkipTimeStep" />
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>Target Segments</label>
-            <div class="checkbox-row">
-                <label><input type="checkbox" @bind="_segmentRamp" /> Ramp</label>
-                <label><input type="checkbox" @bind="_segmentRelaxation" /> Relaxation</label>
-                <label><input type="checkbox" @bind="_segmentDescent" /> Descent</label>
-                <label><input type="checkbox" @bind="_segmentRecovery" /> Recovery</label>
-            </div>
-        </div>
-
-        <div class="btn-row">
-            <button class="btn btn-primary" @onclick="RunExperimentalPipelineAsync" disabled="@_isBusy">
-                @(_isRunningPipeline ? "Running Pipeline..." : "Run Single Pipeline")
-            </button>
-            @if (_batchGroups.Count > 0)
-            {
-                <button class="btn btn-secondary" @onclick="RunBatchPipelineAsync" disabled="@_isBusy">
-                    Run Batch (@_batchGroups.Count)
-                </button>
-            }
-            @if (!string.IsNullOrWhiteSpace(_currentPipelineId))
-            {
-                <span class="badge badge-info">Run ID: @_currentPipelineId</span>
-            }
-        </div>
-    </section>
+<div class="subtabs" role="tablist" aria-label="Experimental and Parametric Sweep Workflows">
+    <button type="button"
+            id="subtab-fit"
+            class="subtab-btn @(_subTab == SubTabFit ? "active" : string.Empty)"
+            role="tab"
+            aria-selected="@(_subTab == SubTabFit)"
+            aria-controls="subpanel-fit"
+            @onclick="@(() => _subTab = SubTabFit)">
+        1. Experimental Fit &amp; Batch
+    </button>
+    <button type="button"
+            id="subtab-sweep"
+            class="subtab-btn @(_subTab == SubTabSweep ? "active" : string.Empty)"
+            role="tab"
+            aria-selected="@(_subTab == SubTabSweep)"
+            aria-controls="subpanel-sweep"
+            @onclick="@(() => _subTab = SubTabSweep)">
+        2. Parametric Sweep (OAAT)
+    </button>
+    <button type="button"
+            id="subtab-saved"
+            class="subtab-btn @(_subTab == SubTabSaved ? "active" : string.Empty)"
+            role="tab"
+            aria-selected="@(_subTab == SubTabSaved)"
+            aria-controls="subpanel-saved"
+            @onclick="@(() => _subTab = SubTabSaved)">
+        3. Saved Runs (@(_savedCurveFits.Count + _savedSimulations.Count + _savedSweeps.Count))
+    </button>
 </div>
 
-<PipelineProgressMonitor Events="@_progressEvents" />
+<div id="subpanel-fit" role="tabpanel" aria-labelledby="subtab-fit" class="@(_subTab == SubTabFit ? null : "tab-panel-hidden")">
+    <section class="card">
+            <div class="card-header-row">
+                <h2>1. Experimental Dataset</h2>
+                <span class="badge @(HasPendingCustomUpload ? "badge-warn" : (_uploadedLocations is not null ? "badge-ok" : "badge-info"))">
+                    @GetActiveDatasetBadgeLabel()
+                </span>
+            </div>
 
-@if (_curveFits.Count > 0)
-{
-    <section class="card stack-gap">
-        <div class="card-header-row">
-            <h2>3. Calibrated Constitutive Parameters</h2>
-            <button class="btn btn-primary" @onclick="RunOaatSweepAsync" disabled="@_isBusy">
-                Run OAAT Sweep from Fit
-            </button>
-        </div>
-        <div class="table-wrap">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Model</th>
-                        <th>Identifier</th>
-                        <th>Error</th>
-                        <th>Iterations</th>
-                        <th>Calibrated Parameters (JSON)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (MechanicalModelCurveFitOutputDto fit in _curveFits)
+            <div class="form-group">
+                <label for="sample-select">Pre-bundled Knee Ligament Sample</label>
+                <div class="btn-row">
+                    <select id="sample-select" class="form-control flex-grow-control" @bind="_selectedSampleId" @bind:after="OnSampleSelectionChanged">
+                        @if (_samples.Count == 0)
+                        {
+                            <option value="">No samples loaded</option>
+                        }
+                        @foreach (SampleDatasetDto sample in _samples)
+                        {
+                            <option value="@sample.Id">@sample.Name</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-secondary" @onclick="LoadSamplesAsync" disabled="@IsBusy">Reload</button>
+                    <button type="button" class="btn btn-secondary" @onclick="AddCurrentPairToBatchAsync" disabled="@IsBusy">Add to Batch</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Or Upload Custom Raw CSV Pair (strain.csv &amp; stress.csv)</label>
+                <div class="form-grid">
+                    <div>
+                        <label for="exp-strain-csv" class="muted">Strain CSV</label>
+                        <InputFile @key="_customUploadKey" id="exp-strain-csv" OnChange="OnStrainFileSelected" accept=".csv" class="form-control" />
+                    </div>
+                    <div>
+                        <label for="exp-stress-csv" class="muted">Stress CSV</label>
+                        <InputFile @key="_customUploadKey" id="exp-stress-csv" OnChange="OnStressFileSelected" accept=".csv" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            @if (_strainUploadFile is not null || _stressUploadFile is not null)
+            {
+                <div class="btn-row mb-sm">
+                    @if (_strainUploadFile is not null && _stressUploadFile is not null)
                     {
-                        <tr>
-                            <td><strong>@fit.MechanicalModelName</strong></td>
-                            <td>@fit.Identifier</td>
-                            <td>@fit.Error.ToString("E4")</td>
-                            <td>@fit.Iterations</td>
-                            <td><div class="code-block">@fit.ConstitutiveParameters</div></td>
-                        </tr>
+                        <button type="button" class="btn btn-secondary" @onclick="UploadCustomCsvPairAsync" disabled="@IsBusy">
+                            Upload Selected CSVs
+                        </button>
                     }
-                </tbody>
-            </table>
-        </div>
-    </section>
-}
+                    <button type="button" class="btn btn-sm btn-secondary" @onclick="ClearCustomCsvSelection" disabled="@IsBusy">
+                        Clear Custom Files
+                    </button>
+                </div>
+            }
 
-@if (_experimentalChartPoints.Count > 0 || _simulationChartPoints.Count > 0)
-{
-    <section class="card stack-gap">
-        <h2>4. Stress-Time Segmentation &amp; Constitutive Fit Overlay</h2>
-        <BiomechanicsChart ElementId="exp-sim-chart"
-                           Title="@($"Experimental vs. {_selectedModel} Model Fit")"
-                           ExperimentalPoints="@_experimentalChartPoints"
-                           SimulationPoints="@_simulationChartPoints" />
-    </section>
-}
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="exp-group-id">Group Identifier (optional)</label>
+                    <input id="exp-group-id" type="text" class="form-control" placeholder="Auto-generated GUID if empty" @bind="_groupIdentifier" />
+                </div>
+                <div class="form-group">
+                    <label for="exp-start-threshold">Start Time Threshold (s, optional)</label>
+                    <input id="exp-start-threshold" type="number" step="0.01" min="0" class="form-control" placeholder="Ignore transient &lt; t" @bind="_startExperimentalTimeThreshold" />
+                </div>
+            </div>
 
-@if (_sensitivityChartPoints.Count > 0)
-{
-    <section class="card stack-gap">
-        <h2>5. One-At-A-Time (OAAT) Parametric Sensitivity Analysis</h2>
-        <BiomechanicsChart ElementId="oaat-chart"
-                           Title="@($"OAAT Sensitivity Sweep ({_selectedSensitivityFileName})")"
-                           SensitivityPoints="@_sensitivityChartPoints"
-                           IsSensitivityChart="true" />
-    </section>
-}
+            @if (_batchGroups.Count > 0)
+            {
+                <div class="batch-queue-box">
+                    <div class="card-header-row">
+                        <h3>Queued Batch Groups (@_batchGroups.Count)</h3>
+                        <button type="button" class="btn btn-sm btn-secondary" @onclick="ClearBatchGroups" disabled="@IsBusy">Clear</button>
+                    </div>
+                    <ul class="batch-queue-list">
+                        @for (int i = 0; i < _batchGroups.Count; i++)
+                        {
+                            int index = i;
+                            ExperimentalDataGroupDto grp = _batchGroups[index];
+                            <li>
+                                <span>@(string.IsNullOrWhiteSpace(grp.DisplayLabel) ? $"{Path.GetFileName(grp.StrainFileLocation) ?? $"#{grp.StrainStorageEntryId}"} + {Path.GetFileName(grp.StressFileLocation) ?? $"#{grp.StressStorageEntryId}"}" : grp.DisplayLabel)</span>
+                                <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => RemoveBatchGroupAt(index))" disabled="@IsBusy">Remove</button>
+                            </li>
+                        }
+                    </ul>
 
-<section class="card stack-gap">
-    <div class="card-header-row">
-        <h2>Direct OAAT Parametric Sweep (Custom Baseline)</h2>
-        <button class="btn btn-primary" @onclick="RunDirectSweepAsync" disabled="@_isBusy">Run Direct Sweep</button>
-    </div>
-    <div class="form-grid">
-        <div class="form-group">
-            <label for="direct-sweep-model">Model</label>
-            <select id="direct-sweep-model" class="form-control" @bind="_directSweepModel" @bind:after="ApplyDirectSweepPreset">
-                <option value="Fung">Fung</option>
-                <option value="SimplifiedFung">SimplifiedFung</option>
-                <option value="Schapery">Schapery</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="direct-base-strain">Base Strain</label>
-            <input id="direct-base-strain" type="number" step="0.005" class="form-control" @bind="_directBaseStrain" />
-        </div>
-        <div class="form-group">
-            <label for="direct-strain-start">Strain Start</label>
-            <input id="direct-strain-start" type="number" step="0.005" class="form-control" @bind="_directStrainStart" />
-        </div>
-        <div class="form-group">
-            <label for="direct-strain-end">Strain End</label>
-            <input id="direct-strain-end" type="number" step="0.005" class="form-control" @bind="_directStrainEnd" />
-        </div>
-        <div class="form-group">
-            <label for="direct-strain-step">Strain Step</label>
-            <input id="direct-strain-step" type="number" step="0.005" class="form-control" @bind="_directStrainStep" />
-        </div>
-    </div>
-    <div class="form-group">
-        <label for="direct-baseline-json">Baseline Constitutive Parameters JSON (includes polymorphic <code>$type</code>)</label>
-        <textarea id="direct-baseline-json" class="form-control" @bind="_directBaselineJson"></textarea>
-    </div>
-</section>
+                    <div class="form-grid mt-sm">
+                        <div class="form-group">
+                            <label for="batch-exec-mode">Batch Execution Mode</label>
+                            <select id="batch-exec-mode" class="form-control" @bind="_batchExecutionMode">
+                                <option value="Sequential">Sequential</option>
+                                <option value="Parallel">Parallel</option>
+                            </select>
+                        </div>
+                        @if (_batchExecutionMode == "Parallel")
+                        {
+                            <div class="form-group">
+                                <label for="batch-max-dop">Max Degree of Parallelism (optional)</label>
+                                <input id="batch-max-dop" type="number" min="1" step="1" class="form-control" placeholder="CPU count" @bind="_batchMaxDegreeOfParallelism" />
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </section>
 
-<section class="card stack-gap">
-    <div class="card-header-row">
-        <h2>Persisted Runs Explorer (Curve Fits, Simulations &amp; Sweeps)</h2>
-        <div class="btn-row">
-            <input type="text" class="form-control" style="width: 220px;" placeholder="Filter ExternalIdentifier..." @bind="_savedFilterExternalId" />
-            <button class="btn btn-secondary" @onclick="LoadSavedRunsAsync" disabled="@_isBusy">Refresh Saved Runs</button>
-        </div>
-    </div>
+        <section class="card">
+            <h2>2. Constitutive Model &amp; Fitting Configuration</h2>
 
-    <h3>Curve Fit Outputs (@_savedCurveFits.Count)</h3>
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Model</th>
-                    <th>External ID</th>
-                    <th>Error</th>
-                    <th>Iterations</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (MechanicalModelCurveFitOutputDto item in _savedCurveFits)
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="fit-model">Constitutive Model</label>
+                    <select id="fit-model" class="form-control" @bind="_selectedModel">
+                        @foreach (string modelName in _availableModels)
+                        {
+                            <option value="@modelName">@modelName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="fitter-type">Curve Fitter Engine</label>
+                    <select id="fitter-type" class="form-control" @bind="_curveFitterType">
+                        <option value="Alglib">Alglib (Levenberg-Marquardt)</option>
+                        <option value="MathNet">MathNet</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="target-r2">Target R² (0, 1]</label>
+                    <input id="target-r2" type="number" step="0.005" min="0.01" max="1" class="form-control" @bind="_targetRSquared" />
+                </div>
+
+                <div class="form-group">
+                    <label for="confidence-level">Confidence Level (0, 1)</label>
+                    <input id="confidence-level" type="number" step="0.01" min="0.01" max="0.999" class="form-control" @bind="_confidenceLevel" />
+                </div>
+
+                <div class="form-group">
+                    <label for="asymptote-pts">Asymptote Consecutive Points</label>
+                    <input id="asymptote-pts" type="number" min="0" step="1" class="form-control" @bind="_asymptoteConsecutivePointsThreshold" />
+                </div>
+
+                <div class="form-group">
+                    <label for="downsample-step">Downsample Step (s, optional)</label>
+                    <input id="downsample-step" type="number" step="0.01" min="0" class="form-control" @bind="_downsamplingSkipTimeStep" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Target Segments <span class="muted">(leave unchecked for all model-supported segments)</span></label>
+                <div class="checkbox-row">
+                    <label><input type="checkbox" @bind="_segmentRamp" /> Ramp</label>
+                    <label><input type="checkbox" @bind="_segmentRelaxation" /> Relaxation</label>
+                    <label><input type="checkbox" @bind="_segmentDescent" /> Descent</label>
+                    <label><input type="checkbox" @bind="_segmentRecovery" /> Recovery</label>
+                </div>
+            </div>
+
+            <details class="sub-details">
+                <summary>Advanced Simulation &amp; Segmentation Options</summary>
+                <div class="form-grid mt-sm">
+                    <div class="form-group">
+                        <label for="sim-dt">Simulation Time Step (s, optional)</label>
+                        <input id="sim-dt" type="number" step="0.01" min="0.0001" class="form-control" placeholder="Experimental dt" @bind="_simulationTimeStep" />
+                    </div>
+                    <div class="form-group">
+                        <label for="sim-tf">Final Simulation Time (s, optional)</label>
+                        <input id="sim-tf" type="number" step="0.5" min="0.0001" class="form-control" placeholder="Default" @bind="_finalSimulationTime" />
+                    </div>
+                </div>
+
+                <div class="checkbox-row">
+                    <label><input type="checkbox" @bind="_useCustomProcessingOptions" /> Override ExperimentalDataProcessingOptions</label>
+                </div>
+
+                @if (_useCustomProcessingOptions)
                 {
-                    <tr>
-                        <td>@item.Id</td>
-                        <td>@item.MechanicalModelName</td>
-                        <td>@(item.ExternalIdentifier ?? "-")</td>
-                        <td>@item.Error.ToString("E3")</td>
-                        <td>@item.Iterations</td>
-                        <td>
-                            @if (ApiClient.IsAuthenticated)
-                            {
-                                <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteSavedItemAsync("/api/v1/curve-fit-outputs", item.Id))" disabled="@_isBusy">Delete</button>
-                            }
-                        </td>
-                    </tr>
+                    <div class="form-grid mt-xs">
+                        <div class="form-group">
+                            <label for="opt-buf">Buffer Size</label>
+                            <input id="opt-buf" type="number" min="1" max="65535" step="1" class="form-control" @bind="_optBufferSize" />
+                        </div>
+                        <div class="form-group">
+                            <label for="opt-tol">Tolerance</label>
+                            <input id="opt-tol" type="number" step="any" class="form-control" @bind="_optTolerance" />
+                        </div>
+                        <div class="form-group">
+                            <label for="opt-rtol">Relative Tolerance</label>
+                            <input id="opt-rtol" type="number" step="any" class="form-control" @bind="_optRelativeTolerance" />
+                        </div>
+                        <div class="form-group">
+                            <label for="opt-rate">Rate Tolerance</label>
+                            <input id="opt-rate" type="number" step="any" class="form-control" @bind="_optRateTolerance" />
+                        </div>
+                        <div class="form-group">
+                            <label for="opt-acc">Acceleration Tolerance</label>
+                            <input id="opt-acc" type="number" step="any" class="form-control" @bind="_optAccelerationTolerance" />
+                        </div>
+                    </div>
                 }
-            </tbody>
-        </table>
-    </div>
+            </details>
 
-    <h3>Mechanical Model Simulations (@_savedSimulations.Count)</h3>
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Model</th>
-                    <th>External ID</th>
-                    <th>Asymptote (s)</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (MechanicalModelSimulationDto sim in _savedSimulations)
+            <div class="btn-row stack-gap">
+                <button type="button" class="btn btn-primary" @onclick="RunExperimentalPipelineAsync" disabled="@IsBusy">
+                    @(_isRunningPipeline ? "Running Pipeline..." : "Run Single Pipeline")
+                </button>
+                @if (_batchGroups.Count > 0)
                 {
-                    <tr>
-                        <td>@sim.Id</td>
-                        <td>@sim.MechanicalModelName</td>
-                        <td>@(sim.ExternalIdentifier ?? "-")</td>
-                        <td>@(sim.AsymptoteTime?.ToString("F2") ?? "-")</td>
-                        <td class="btn-row">
-                            <button class="btn btn-sm btn-secondary" @onclick="@(() => PlotSimulationAsync(sim))" disabled="@_isBusy">Plot</button>
-                            @if (ApiClient.IsAuthenticated)
-                            {
-                                <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteSavedItemAsync("/api/v1/mechanical-model-simulations", sim.Id))" disabled="@_isBusy">Delete</button>
-                            }
-                        </td>
-                    </tr>
+                    <button type="button" class="btn btn-secondary" @onclick="RunBatchPipelineAsync" disabled="@IsBusy">
+                        Run Batch (@_batchGroups.Count)
+                    </button>
                 }
-            </tbody>
-        </table>
-    </div>
+                @if (!string.IsNullOrWhiteSpace(_currentPipelineId))
+                {
+                    <span class="badge badge-info">Run ID: @_currentPipelineId</span>
+                    <button type="button" class="btn btn-sm btn-secondary" @onclick="OpenSweepFromCurrentFit" disabled="@IsBusy">
+                        Configure OAAT Sweep &rarr;
+                    </button>
+                }
+            </div>
+        </section>
 
-    <h3>Parametric Sweeps (@_savedSweeps.Count)</h3>
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Model</th>
-                    <th>External ID</th>
-                    <th>Base Strain</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (ParametricSweepDto sweep in _savedSweeps)
-                {
-                    <tr>
-                        <td>@sweep.Id</td>
-                        <td>@sweep.MechanicalModelName</td>
-                        <td>@(sweep.ExternalIdentifier ?? "-")</td>
-                        <td>@sweep.BaseStrain.ToString("F4")</td>
-                        <td class="btn-row">
-                            @if (!string.IsNullOrWhiteSpace(sweep.ExternalIdentifier))
-                            {
-                                <button class="btn btn-sm btn-secondary" @onclick="@(() => PlotSweepCsvAsync(sweep.ExternalIdentifier!))" disabled="@_isBusy">Plot CSV</button>
-                            }
-                            @if (ApiClient.IsAuthenticated)
-                            {
-                                <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteSavedItemAsync("/api/v1/parametric-sweeps", sweep.Id))" disabled="@_isBusy">Delete</button>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</section>
+    <PipelineProgressMonitor Steps="@_progressSnapshot" IsRunning="@_isRunningPipeline" OnCancel="CancelActiveStream" />
+
+    @if (_curveFits.Count > 0)
+    {
+        <section class="card stack-gap">
+            <div class="card-header-row">
+                <h2>3. Calibrated Constitutive Parameters</h2>
+                <button type="button" class="btn btn-primary" @onclick="OpenSweepFromCurrentFit" disabled="@IsBusy">
+                    Configure OAAT Sweep from Fit
+                </button>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Identifier</th>
+                            <th>Error</th>
+                            <th>Iterations</th>
+                            <th>Calibrated Parameters (JSON)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (MechanicalModelCurveFitOutputDto fit in _curveFits)
+                        {
+                            <tr>
+                                <td><strong>@fit.MechanicalModelName</strong></td>
+                                <td>@fit.Identifier</td>
+                                <td>@fit.Error.ToString("E4")</td>
+                                <td>@fit.Iterations</td>
+                                <td><div class="code-block">@fit.ConstitutiveParameters</div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (_experimentalChartPoints.Count > 0 || _simulationChartPoints.Count > 0)
+    {
+        <section class="card stack-gap">
+            <h2>4. Stress-Time Segmentation &amp; Constitutive Fit Overlay</h2>
+            <BiomechanicsChart ElementId="exp-sim-chart"
+                               Title="@($"Experimental vs. {_selectedModel} Model Fit")"
+                               ExperimentalPoints="@_experimentalChartPoints"
+                               SimulationPoints="@_simulationChartPoints" />
+        </section>
+    }
+</div>
+
+<div id="subpanel-sweep" role="tabpanel" aria-labelledby="subtab-sweep" class="@(_subTab == SubTabSweep ? null : "tab-panel-hidden")">
+    <ParametricSweepSection @ref="_sweepSection"
+                            IsBusy="@IsBusy"
+                            SweepModels="@_sweepModels"
+                            MechanicalModels="@_mechanicalModelMetadata"
+                            SuggestedRunIds="@GetSuggestedRunIds()"
+                            OnRunDirectSweep="RunDirectParametricSweepAsync"
+                            OnRunExperimentalSweep="RunExperimentalParametricSweepAsync"
+                            OnStatus="OnStatus" />
+
+    <PipelineProgressMonitor Steps="@_progressSnapshot" IsRunning="@_isRunningPipeline" OnCancel="CancelActiveStream" />
+
+    @if (_sensitivityChartPoints.Count > 0)
+    {
+        <section class="card stack-gap">
+            <h2>OAAT Parametric Sensitivity Analysis</h2>
+            <BiomechanicsChart ElementId="oaat-chart"
+                               Title="@($"OAAT Sensitivity Sweep ({_selectedSensitivityFileName})")"
+                               SensitivityPoints="@_sensitivityChartPoints"
+                               IsSensitivityChart="true" />
+        </section>
+    }
+</div>
+
+<div id="subpanel-saved" role="tabpanel" aria-labelledby="subtab-saved" class="@(_subTab == SubTabSaved ? null : "tab-panel-hidden")">
+    <ExperimentalSavedRunsSection IsBusy="@IsBusy"
+                                  IsAuthenticated="@ApiClient.IsAuthenticated"
+                                  @bind-FilterExternalId="_savedFilterExternalId"
+                                  SelectedModel="@_selectedModel"
+                                  SelectedSensitivityFileName="@_selectedSensitivityFileName"
+                                  ExperimentalChartPoints="@_experimentalChartPoints"
+                                  SimulationChartPoints="@_simulationChartPoints"
+                                  SensitivityChartPoints="@_sensitivityChartPoints"
+                                  CurveFits="@_savedCurveFits"
+                                  Simulations="@_savedSimulations"
+                                  Sweeps="@_savedSweeps"
+                                  OnRefresh="LoadSavedRunsAsync"
+                                  OnClearSimulationPreview="ClearSimulationPreview"
+                                  OnClearSweepPreview="ClearSweepPreview"
+                                  OnUseFitForSweep="UseFitForSweep"
+                                  OnPlotSimulation="PlotSimulationFromExplorerAsync"
+                                  OnPlotSweepCsv="PlotSweepCsvFromExplorerAsync"
+                                  OnDeleteItem="DeleteSavedItemAsync" />
+</div>
 
 @code {
-    /// <summary>Callback raised whenever this tab emits a status or error notification.</summary>
-    [Parameter]
-    public EventCallback<(string Message, bool IsError)> OnStatus { get; set; }
+    private const string SubTabFit = "fit";
+    private const string SubTabSweep = "sweep";
+    private const string SubTabSaved = "saved";
+    private static readonly TimeSpan _uiThrottleInterval = TimeSpan.FromMilliseconds(120);
 
     /// <summary>Monotonic authentication state counter triggering data reloads on login/logout.</summary>
     [Parameter]
     public int AuthVersion { get; set; }
 
+    private ParametricSweepSection? _sweepSection;
+    private CancellationTokenSource? _activeStreamCts;
     private int _lastAuthVersion = -1;
+    private int _customUploadKey;
+    private string _subTab = SubTabFit;
+
     private List<SampleDatasetDto> _samples = [];
     private List<string> _availableModels = ["Fung", "SimplifiedFung", "Schapery"];
+    private List<MechanicalModelMetadataDto> _mechanicalModelMetadata = [];
+    private List<ParametricSweepModelMetadataDto> _sweepModels = [];
+
     private string _selectedSampleId = string.Empty;
     private string _selectedModel = "Fung";
     private string _curveFitterType = "Alglib";
-    private double _targetRSquared = 0.90;
+    private double _targetRSquared = 0.99;
+    private double _confidenceLevel = 0.95;
+    private int _asymptoteConsecutivePointsThreshold = 5;
+    private double? _simulationTimeStep;
+    private double? _finalSimulationTime;
     private double? _downsamplingSkipTimeStep;
     private bool _segmentRamp;
     private bool _segmentRelaxation = true;
     private bool _segmentDescent;
     private bool _segmentRecovery;
+
+    private bool _useCustomProcessingOptions;
+    private ushort _optBufferSize = 10;
+    private double _optTolerance = 1e-10;
+    private double _optRelativeTolerance = 1e-8;
+    private double _optRateTolerance = 1e-10;
+    private double _optAccelerationTolerance = 1e-10;
+
+    private string _groupIdentifier = string.Empty;
+    private double? _startExperimentalTimeThreshold;
+    private string _batchExecutionMode = "Sequential";
+    private int? _batchMaxDegreeOfParallelism;
 
     private IBrowserFile? _strainUploadFile;
     private IBrowserFile? _stressUploadFile;
@@ -360,27 +403,22 @@
     private List<ExperimentalDataGroupDto> _batchGroups = [];
 
     private string? _currentPipelineId;
-    private bool _isBusy;
     private bool _isRunningPipeline;
 
-    private List<PipelineProgressEventDto> _progressEvents = [];
+    private readonly Dictionary<string, PipelineProgressEventDto> _latestStepByKey = new(StringComparer.Ordinal);
+    private List<PipelineProgressEventDto> _progressSnapshot = [];
     private List<MechanicalModelCurveFitOutputDto> _curveFits = [];
     private List<ChartDataPoint> _experimentalChartPoints = [];
     private List<ChartDataPoint> _simulationChartPoints = [];
     private List<SensitivityPoint> _sensitivityChartPoints = [];
     private string _selectedSensitivityFileName = string.Empty;
 
-    private string _directSweepModel = "Fung";
-    private double _directBaseStrain = 0.04;
-    private double _directStrainStart = 0.02;
-    private double _directStrainEnd = 0.06;
-    private double _directStrainStep = 0.01;
-    private string _directBaselineJson = """{"$type":"Fung","elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"relaxationStiffness":0.1,"fastRelaxationTime":0.01,"slowRelaxationTime":100.0}}""";
-
     private string _savedFilterExternalId = string.Empty;
     private List<MechanicalModelCurveFitOutputDto> _savedCurveFits = [];
     private List<MechanicalModelSimulationDto> _savedSimulations = [];
     private List<ParametricSweepDto> _savedSweeps = [];
+
+    private bool HasPendingCustomUpload => (_strainUploadFile is not null || _stressUploadFile is not null) && _uploadedLocations is null;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -391,31 +429,70 @@
         await LoadInitialDataAsync();
     }
 
-    private async Task LoadInitialDataAsync()
+    public override void Dispose()
     {
-        try
-        {
-            await LoadSamplesAsync();
-            List<MechanicalModelMetadataDto> models = await ApiClient.GetMechanicalModelsAsync();
-            if (models.Count > 0)
-            {
-                _availableModels = models.Select(m => m.MechanicalModelName).ToList();
-                if (!_availableModels.Contains(_selectedModel))
-                    _selectedModel = _availableModels[0];
-            }
-            await LoadSavedRunsAsync();
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Could not load experimental workspace data: {ex.Message}", isError: true);
-        }
+        CancelActiveStream();
+        base.Dispose();
     }
 
-    private async Task LoadSamplesAsync()
+    private void CancelActiveStream()
     {
-        _samples = await ApiClient.GetSamplesAsync();
+        _activeStreamCts?.Cancel();
+        _activeStreamCts?.Dispose();
+        _activeStreamCts = null;
+    }
+
+    private Task LoadInitialDataAsync() => RunBusyAsync(async () =>
+    {
+        await LoadSamplesAsync();
+
+        _mechanicalModelMetadata = await ApiClient.GetMechanicalModelsAsync(ComponentToken);
+        if (_mechanicalModelMetadata.Count > 0)
+        {
+            _availableModels = [.. _mechanicalModelMetadata.Select(static m => m.MechanicalModelName)];
+            if (!_availableModels.Contains(_selectedModel))
+                _selectedModel = _availableModels[0];
+        }
+
+        _sweepModels = await ApiClient.GetParametricSweepModelsAsync(ComponentToken);
+        if (_sweepModels.Count == 0)
+        {
+            _sweepModels =
+            [
+                new ParametricSweepModelMetadataDto
+                {
+                    MechanicalModelName = "Fung",
+                    ConstantVariableNames = ["ElasticStressConstant", "ElasticPowerConstant", "RelaxationStiffness", "FastRelaxationTime", "SlowRelaxationTime"]
+                },
+                new ParametricSweepModelMetadataDto
+                {
+                    MechanicalModelName = "SimplifiedFung",
+                    ConstantVariableNames = ["ElasticStressConstant", "ElasticPowerConstant"],
+                    ArrayVariableNames = ["ReducedRelaxationFunction"]
+                },
+                new ParametricSweepModelMetadataDto
+                {
+                    MechanicalModelName = "Schapery",
+                    ConstantVariableNames = ["G0", "G1", "G2", "J0", "Ge", "He", "H1", "H2", "TransientRelaxationFunction.C", "TransientRelaxationFunction.n"],
+                    ArrayVariableNames = ["TransientCreepCompliance"]
+                }
+            ];
+        }
+
+        await LoadSavedRunsAsync();
+    }, "Could not load experimental workspace data");
+
+    private Task LoadSamplesAsync() => RunBusyAsync(async () =>
+    {
+        _samples = await ApiClient.GetSamplesAsync(ComponentToken);
         if (_samples.Count > 0 && !_samples.Any(s => s.Id == _selectedSampleId))
             _selectedSampleId = _samples[0].Id;
+    }, "Could not reload samples");
+
+    private void OnSampleSelectionChanged()
+    {
+        if (_uploadedLocations is not null)
+            ClearCustomCsvSelection();
     }
 
     private void OnStrainFileSelected(InputFileChangeEventArgs args)
@@ -430,22 +507,109 @@
         _uploadedLocations = null;
     }
 
-    private void AddCurrentPairToBatch()
+    private void ClearCustomCsvSelection()
     {
-        (string? strainLoc, string? stressLoc) = ResolveActiveFilePair();
-        if (string.IsNullOrWhiteSpace(strainLoc) || string.IsNullOrWhiteSpace(stressLoc))
-            return;
+        _strainUploadFile = null;
+        _stressUploadFile = null;
+        _uploadedLocations = null;
+        _customUploadKey++;
+    }
 
-        _batchGroups.Add(new ExperimentalDataGroupDto { StrainFileLocation = strainLoc, StressFileLocation = stressLoc });
+    private string GetActiveDatasetBadgeLabel()
+    {
+        if (HasPendingCustomUpload)
+            return "Custom CSV pending upload";
+        if (_uploadedLocations is not null)
+            return $"Uploaded: {_uploadedLocations.UploadIdentifier}";
+        SampleDatasetDto? sample = _samples.FirstOrDefault(s => s.Id == _selectedSampleId);
+        return sample is not null ? $"Sample: {sample.Name}" : "No dataset selected";
+    }
+
+    private IReadOnlyList<string> GetSuggestedRunIds()
+    {
+        List<string> ids = [];
+        if (!string.IsNullOrWhiteSpace(_currentPipelineId))
+            ids.Add(_currentPipelineId);
+
+        foreach (string extId in _savedCurveFits
+            .Where(c => !string.IsNullOrWhiteSpace(c.ExternalIdentifier))
+            .Select(c => c.ExternalIdentifier!)
+            .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!ids.Contains(extId, StringComparer.OrdinalIgnoreCase))
+                ids.Add(extId);
+        }
+
+        return ids;
+    }
+
+    private Task AddCurrentPairToBatchAsync() => RunBusyAsync(async () =>
+    {
+        if (HasPendingCustomUpload)
+        {
+            if (_strainUploadFile is null || _stressUploadFile is null)
+            {
+                await NotifyAsync("Select both Strain CSV and Stress CSV before adding custom files to the batch.", isError: true);
+                return;
+            }
+
+            bool uploaded = await UploadCustomCsvPairInternalAsync();
+            if (!uploaded)
+                return;
+        }
+
+        (string? strainLoc, string? stressLoc, long? strainId, long? stressId, string? displayLabel) = ResolveActiveFilePair();
+        bool hasLocationPair = !string.IsNullOrWhiteSpace(strainLoc) && !string.IsNullOrWhiteSpace(stressLoc);
+        bool hasIdPair = strainId is > 0L && stressId is > 0L;
+        if (!hasLocationPair && !hasIdPair)
+        {
+            await NotifyAsync("Select a sample or upload a custom CSV pair first.", isError: true);
+            return;
+        }
+
+        _batchGroups.Add(BuildExperimentalGroup(strainLoc, stressLoc, strainId, stressId, displayLabel));
+    }, "Could not add dataset to batch");
+
+    private void RemoveBatchGroupAt(int index)
+    {
+        if (index >= 0 && index < _batchGroups.Count)
+            _batchGroups.RemoveAt(index);
     }
 
     private void ClearBatchGroups() => _batchGroups.Clear();
 
-    private (string? Strain, string? Stress) ResolveActiveFilePair()
+    private ExperimentalDataGroupDto BuildExperimentalGroup(
+        string? strainLoc,
+        string? stressLoc,
+        long? strainId,
+        long? stressId,
+        string? displayLabel) => new()
     {
+        Identifier = string.IsNullOrWhiteSpace(_groupIdentifier) ? null : _groupIdentifier.Trim(),
+        StartExperimentalTimeThreshold = _startExperimentalTimeThreshold,
+        StrainFileLocation = strainLoc,
+        StressFileLocation = stressLoc,
+        StrainStorageEntryId = strainId,
+        StressStorageEntryId = stressId,
+        DisplayLabel = displayLabel
+    };
+
+    private (string? StrainLocation, string? StressLocation, long? StrainEntityId, long? StressEntityId, string? DisplayLabel) ResolveActiveFilePair()
+    {
+        if (_uploadedLocations is not null)
+        {
+            string strainName = _uploadedLocations.StrainFileMetadata?.FileName ?? $"#{_uploadedLocations.StrainStorageEntryId}";
+            string stressName = _uploadedLocations.StressFileMetadata?.FileName ?? $"#{_uploadedLocations.StressStorageEntryId}";
+            return (_uploadedLocations.StrainFileLocation, _uploadedLocations.StressFileLocation, _uploadedLocations.StrainStorageEntryId, _uploadedLocations.StressStorageEntryId, $"{strainName} + {stressName}");
+        }
+
         SampleDatasetDto? sample = _samples.FirstOrDefault(s => s.Id == _selectedSampleId);
-        return (_uploadedLocations?.StrainFileLocation ?? sample?.StrainFileLocation,
-                _uploadedLocations?.StressFileLocation ?? sample?.StressFileLocation);
+        if (sample is null)
+            return (null, null, null, null, null);
+
+        string sampleStrainName = string.IsNullOrWhiteSpace(sample.StrainFileName) ? $"{sample.Id}_strain.csv" : sample.StrainFileName;
+        string sampleStressName = string.IsNullOrWhiteSpace(sample.StressFileName) ? $"{sample.Id}_stress.csv" : sample.StressFileName;
+        return (sample.StrainFileLocation, sample.StressFileLocation, sample.StrainEntityId, sample.StressEntityId, $"{sampleStrainName} + {sampleStressName}");
     }
 
     private List<string> ResolveSelectedSegments()
@@ -458,340 +622,396 @@
         return segments;
     }
 
-    private async Task UploadCustomCsvPairAsync()
+    private ExperimentalDataProcessingOptionsDto? ResolveProcessingOptions() => _useCustomProcessingOptions
+        ? new ExperimentalDataProcessingOptionsDto
+        {
+            BufferSize = _optBufferSize,
+            Tolerance = _optTolerance,
+            RelativeTolerance = _optRelativeTolerance,
+            RateTolerance = _optRateTolerance,
+            AccelerationTolerance = _optAccelerationTolerance
+        }
+        : null;
+
+    private string? ValidateExperimentalInputs()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedModel))
+            return "Constitutive Model is required.";
+        if (!double.IsFinite(_targetRSquared) || _targetRSquared <= 0.0 || _targetRSquared > 1.0)
+            return "Target R² must be within (0, 1].";
+        if (!double.IsFinite(_confidenceLevel) || _confidenceLevel <= 0.0 || _confidenceLevel >= 1.0)
+            return "Confidence Level must be strictly between 0 and 1 (e.g., 0.95).";
+        if (_asymptoteConsecutivePointsThreshold < 0)
+            return "Asymptote Consecutive Points cannot be negative.";
+        if (_simulationTimeStep is <= 0.0)
+            return "Simulation Time Step must be greater than zero.";
+        if (_finalSimulationTime is <= 0.0)
+            return "Final Simulation Time must be greater than zero.";
+        if (_downsamplingSkipTimeStep is < 0.0)
+            return "Downsample Step cannot be negative.";
+        if (_startExperimentalTimeThreshold is < 0.0)
+            return "Start Time Threshold cannot be negative.";
+
+        return null;
+    }
+
+    private Task UploadCustomCsvPairAsync() => RunBusyAsync(async () =>
     {
         if (_strainUploadFile is null || _stressUploadFile is null)
             return;
 
-        _isBusy = true;
-        try
-        {
-            ApiResultDto<ExperimentalUploadResponseDto> response = await ApiClient.UploadExperimentalCsvAsync(_strainUploadFile, _stressUploadFile);
-            if (!response.Success || response.Data is null)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(response.JoinedMessages) ? "Upload failed." : response.JoinedMessages, isError: true);
-                return;
-            }
+        await UploadCustomCsvPairInternalAsync();
+    }, "Upload error");
 
-            _uploadedLocations = response.Data;
-            await NotifyAsync($"Uploaded custom CSV pair ({_uploadedLocations.UploadIdentifier}).", isError: false);
-        }
-        catch (Exception ex)
+    private async Task<bool> UploadCustomCsvPairInternalAsync()
+    {
+        if (_strainUploadFile is null || _stressUploadFile is null)
+            return false;
+
+        ApiResultDto<ExperimentalUploadResponseDto> response = await ApiClient.UploadExperimentalCsvAsync(_strainUploadFile, _stressUploadFile, ComponentToken);
+        if (!response.Success || response.Data is null)
         {
-            await NotifyAsync($"Upload error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(response.JoinedMessages) ? "Upload failed." : response.JoinedMessages, isError: true);
+            return false;
         }
-        finally
-        {
-            _isBusy = false;
-        }
+
+        _uploadedLocations = response.Data;
+        await NotifyAsync($"Uploaded custom CSV pair ({_uploadedLocations.UploadIdentifier}).", isError: false);
+        return true;
     }
 
-    private async Task RunExperimentalPipelineAsync()
+    private Task RunExperimentalPipelineAsync() => RunBusyAsync(async () =>
     {
-        (string? strainLoc, string? stressLoc) = ResolveActiveFilePair();
-        if (string.IsNullOrWhiteSpace(strainLoc) || string.IsNullOrWhiteSpace(stressLoc))
+        string? validationError = ValidateExperimentalInputs();
+        if (validationError is not null)
+        {
+            await NotifyAsync(validationError, isError: true);
+            return;
+        }
+
+        if (_strainUploadFile is not null ^ _stressUploadFile is not null)
+        {
+            await NotifyAsync("Select both Strain CSV and Stress CSV, or click 'Clear Custom Files' to use the selected sample.", isError: true);
+            return;
+        }
+
+        if (HasPendingCustomUpload && !await UploadCustomCsvPairInternalAsync())
+            return;
+
+        (string? strainLoc, string? stressLoc, long? strainId, long? stressId, string? displayLabel) = ResolveActiveFilePair();
+        bool hasLocationPair = !string.IsNullOrWhiteSpace(strainLoc) && !string.IsNullOrWhiteSpace(stressLoc);
+        bool hasIdPair = strainId is > 0L && stressId is > 0L;
+        if (!hasLocationPair && !hasIdPair)
         {
             await NotifyAsync("Select a bundled sample or upload a custom strain/stress CSV pair first.", isError: true);
             return;
         }
 
-        _isBusy = true;
-        _isRunningPipeline = true;
-        _progressEvents = [];
-        _curveFits = [];
-        _experimentalChartPoints = [];
-        _simulationChartPoints = [];
-        _sensitivityChartPoints = [];
-
-        try
+        ResetProgressAndResults();
+        ExecuteExperimentalDataRequestDto request = new()
         {
-            ExecuteExperimentalDataRequestDto request = new()
-            {
-                ExperimentalDataGroupRequest = new ExperimentalDataGroupDto
-                {
-                    StrainFileLocation = strainLoc,
-                    StressFileLocation = stressLoc
-                },
-                MechanicalModelName = _selectedModel,
-                CurveFitterType = _curveFitterType,
-                TargetRSquared = _targetRSquared,
-                TargetSegments = ResolveSelectedSegments(),
-                DownsamplingSkipTimeStep = _downsamplingSkipTimeStep
-            };
+            ExperimentalDataGroupRequest = BuildExperimentalGroup(strainLoc, stressLoc, strainId, stressId, displayLabel),
+            MechanicalModelName = _selectedModel,
+            CurveFitterType = _curveFitterType,
+            TargetRSquared = _targetRSquared,
+            ConfidenceLevel = _confidenceLevel,
+            AsymptoteConsecutivePointsThreshold = _asymptoteConsecutivePointsThreshold,
+            SimulationTimeStep = _simulationTimeStep,
+            FinalSimulationTime = _finalSimulationTime,
+            TargetSegments = ResolveSelectedSegments(),
+            DownsamplingSkipTimeStep = _downsamplingSkipTimeStep,
+            Options = ResolveProcessingOptions()
+        };
 
-            ApiResultDto<string> startResult = await ApiClient.StartExperimentalPipelineAsync(request);
-            if (!startResult.Success || string.IsNullOrWhiteSpace(startResult.Data))
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(startResult.JoinedMessages) ? "Failed to start experimental data pipeline." : startResult.JoinedMessages, isError: true);
-                return;
-            }
-
-            _currentPipelineId = startResult.Data;
-            await NotifyAsync($"Pipeline started (ID: {_currentPipelineId}). Streaming NDJSON telemetry...", isError: false);
-            StateHasChanged();
-
-            bool faulted = await ConsumePipelineProgressAsync(_currentPipelineId, "MechanicalModelOutputPersistence");
-            if (!faulted)
-            {
-                await LoadExperimentalResultsAsync(_currentPipelineId);
-                await LoadSavedRunsAsync();
-            }
-        }
-        catch (Exception ex)
+        ApiResultDto<string> startResult = await ApiClient.StartExperimentalPipelineAsync(request, ComponentToken);
+        if (!startResult.Success || string.IsNullOrWhiteSpace(startResult.Data))
         {
-            await NotifyAsync($"Pipeline execution error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(startResult.JoinedMessages) ? "Failed to start experimental data pipeline." : startResult.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isRunningPipeline = false;
-            _isBusy = false;
-        }
-    }
 
-    private async Task RunBatchPipelineAsync()
+        _currentPipelineId = startResult.Data;
+        await NotifyAsync($"Pipeline started (ID: {_currentPipelineId}). Streaming NDJSON telemetry...", isError: false);
+
+        (bool faulted, bool cancelled) = await ConsumePipelinesProgressAsync([_currentPipelineId], "MechanicalModelOutputPersistence");
+        if (!faulted && !cancelled)
+        {
+            await LoadExperimentalResultsAsync(_currentPipelineId);
+            await LoadSavedRunsAsync();
+        }
+    }, "Pipeline execution error");
+
+    private Task RunBatchPipelineAsync() => RunBusyAsync(async () =>
     {
         if (_batchGroups.Count == 0)
             return;
 
-        _isBusy = true;
+        string? validationError = ValidateExperimentalInputs();
+        if (validationError is not null)
+        {
+            await NotifyAsync(validationError, isError: true);
+            return;
+        }
+
+        if (_batchExecutionMode == "Parallel" && _batchMaxDegreeOfParallelism is <= 0)
+        {
+            await NotifyAsync("Batch MaxDegreeOfParallelism must be greater than zero.", isError: true);
+            return;
+        }
+
+        ResetProgressAndResults();
+        ExecuteBatchExperimentalDataRequestDto request = new()
+        {
+            Groups = _batchGroups,
+            MechanicalModelName = _selectedModel,
+            CurveFitterType = _curveFitterType,
+            TargetRSquared = _targetRSquared,
+            ConfidenceLevel = _confidenceLevel,
+            AsymptoteConsecutivePointsThreshold = _asymptoteConsecutivePointsThreshold,
+            SimulationTimeStep = _simulationTimeStep,
+            FinalSimulationTime = _finalSimulationTime,
+            TargetSegments = ResolveSelectedSegments(),
+            ExecutionMode = _batchExecutionMode,
+            MaxDegreeOfParallelism = _batchExecutionMode == "Parallel" ? _batchMaxDegreeOfParallelism : null,
+            DownsamplingSkipTimeStep = _downsamplingSkipTimeStep,
+            Options = ResolveProcessingOptions()
+        };
+
+        List<string> pipelineIds = await ApiClient.StartExperimentalBatchPipelineAsync(request, ComponentToken);
+        if (pipelineIds.Count == 0)
+        {
+            await NotifyAsync("Batch pipeline returned no execution identifiers.", isError: true);
+            return;
+        }
+
+        _currentPipelineId = pipelineIds[^1];
+        await NotifyAsync($"Batch started ({pipelineIds.Count} pipelines). Tracking all executions...", isError: false);
+
+        (bool faulted, bool cancelled) = await ConsumePipelinesProgressAsync(pipelineIds, "MechanicalModelOutputPersistence");
+        if (!faulted && !cancelled)
+        {
+            await LoadExperimentalResultsAsync(_currentPipelineId);
+            await LoadSavedRunsAsync();
+        }
+    }, "Batch pipeline error");
+
+    private Task RunDirectParametricSweepAsync(ExecuteDirectParametricSweepRequestDto request) => RunBusyAsync(async () =>
+    {
+        ApiResultDto<string> startResult = await ApiClient.StartDirectParametricSweepAsync(request, ComponentToken);
+        if (!startResult.Success || string.IsNullOrWhiteSpace(startResult.Data))
+        {
+            await NotifyAsync(string.IsNullOrWhiteSpace(startResult.JoinedMessages) ? "Failed to start direct sweep." : startResult.JoinedMessages, isError: true);
+            return;
+        }
+
+        await TrackSweepsAndPlotAsync([startResult.Data]);
+    }, "Parametric sweep error");
+
+    private Task RunExperimentalParametricSweepAsync(ExecuteParametricSweepFromExperimentalDataRequestDto request) => RunBusyAsync(async () =>
+    {
+        List<string> sweepIds = await ApiClient.StartParametricSweepFromExperimentalDataAsync(request, ComponentToken);
+        if (sweepIds.Count == 0)
+        {
+            await NotifyAsync("Parametric sweep returned no execution identifiers.", isError: true);
+            return;
+        }
+
+        await TrackSweepsAndPlotAsync(sweepIds);
+    }, "Parametric sweep error");
+
+    private async Task TrackSweepsAndPlotAsync(IReadOnlyList<string> sweepIds)
+    {
+        _latestStepByKey.Clear();
+        _progressSnapshot = [];
+        _sensitivityChartPoints = [];
+        StateHasChanged();
+
+        (bool faulted, bool cancelled) = await ConsumePipelinesProgressAsync(sweepIds, "Persistence");
+        if (!faulted && !cancelled)
+        {
+            string latestId = sweepIds[^1];
+            await PlotSweepCsvInternalAsync(latestId);
+            await LoadSavedRunsAsync();
+            await NotifyAsync($"Parametric sweep completed ({sweepIds.Count} run(s), latest ID: {latestId}).", isError: false);
+        }
+    }
+
+    private async Task<(bool Faulted, bool Cancelled)> ConsumePipelinesProgressAsync(
+        IReadOnlyList<string> pipelineIds,
+        string completionStepContains)
+    {
+        CancelActiveStream();
+        _activeStreamCts = CancellationTokenSource.CreateLinkedTokenSource(ComponentToken);
+        CancellationToken token = _activeStreamCts.Token;
+
         _isRunningPipeline = true;
-        _progressEvents = [];
+        bool anyFaulted = false;
+        DateTimeOffset lastRenderAt = DateTimeOffset.MinValue;
+
         try
         {
-            ExecuteBatchExperimentalDataRequestDto request = new()
+            bool showPrefix = pipelineIds.Count > 1;
+            foreach (string pipelineId in pipelineIds)
             {
-                Groups = _batchGroups,
-                MechanicalModelName = _selectedModel,
-                CurveFitterType = _curveFitterType,
-                TargetRSquared = _targetRSquared,
-                TargetSegments = ResolveSelectedSegments(),
-                ExecutionMode = "Sequential",
-                DownsamplingSkipTimeStep = _downsamplingSkipTimeStep
-            };
+                await foreach (PipelineProgressEventDto evt in ApiClient.StreamPipelineProgressAsync(pipelineId, token))
+                {
+                    string displayStep = showPrefix ? $"[{pipelineId[..Math.Min(8, pipelineId.Length)]}] {evt.StepName}" : evt.StepName;
+                    _latestStepByKey[displayStep] = evt with { StepName = displayStep };
 
-            List<string> pipelineIds = await ApiClient.StartExperimentalBatchPipelineAsync(request);
-            if (pipelineIds.Count == 0)
-            {
-                await NotifyAsync("Batch pipeline returned no execution identifiers.", isError: true);
-                return;
+                    DateTimeOffset now = TimeProvider.GetUtcNow();
+                    if (now - lastRenderAt >= _uiThrottleInterval || evt.State is "Completed" or "Faulted" or "Failed")
+                    {
+                        _progressSnapshot = [.. _latestStepByKey.Values];
+                        lastRenderAt = now;
+                        StateHasChanged();
+                    }
+
+                    if (evt.State is "Faulted" or "Failed")
+                    {
+                        anyFaulted = true;
+                        await NotifyAsync($"Pipeline '{pipelineId}' faulted at step '{evt.StepName}': {evt.Description}", isError: true);
+                        break;
+                    }
+
+                    if (evt.StepName.Contains(completionStepContains, StringComparison.OrdinalIgnoreCase) && evt.State == "Completed")
+                        break;
+                }
             }
 
-            _currentPipelineId = pipelineIds[^1];
-            await NotifyAsync($"Batch started ({pipelineIds.Count} pipelines). Tracking latest run {_currentPipelineId}...", isError: false);
-            bool faulted = await ConsumePipelineProgressAsync(_currentPipelineId, "MechanicalModelOutputPersistence");
-            if (!faulted)
-            {
-                await LoadExperimentalResultsAsync(_currentPipelineId);
-                await LoadSavedRunsAsync();
-            }
+            _progressSnapshot = [.. _latestStepByKey.Values];
+            StateHasChanged();
+            return (anyFaulted, false);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (!ComponentToken.IsCancellationRequested)
         {
-            await NotifyAsync($"Batch pipeline error: {ex.Message}", isError: true);
+            await NotifyAsync("NDJSON progress stream cancelled by user.", isError: false);
+            return (false, true);
         }
         finally
         {
             _isRunningPipeline = false;
-            _isBusy = false;
+            CancelActiveStream();
         }
     }
 
-    private async Task<bool> ConsumePipelineProgressAsync(string pipelineId, string completionStepContains)
+    private void ResetProgressAndResults()
     {
-        await foreach (PipelineProgressEventDto evt in ApiClient.StreamPipelineProgressAsync(pipelineId))
-        {
-            _progressEvents.Add(evt);
-            StateHasChanged();
-            if (evt.State == "Faulted")
-            {
-                await NotifyAsync($"Pipeline faulted at step '{evt.StepName}': {evt.Description}", isError: true);
-                return true;
-            }
-
-            if (evt.StepName.Contains(completionStepContains, StringComparison.OrdinalIgnoreCase) && evt.State == "Completed")
-                return false;
-        }
-
-        return false;
+        _latestStepByKey.Clear();
+        _progressSnapshot = [];
+        _curveFits = [];
+        _experimentalChartPoints = [];
+        _simulationChartPoints = [];
+        _sensitivityChartPoints = [];
     }
 
     private async Task LoadExperimentalResultsAsync(string externalIdentifier)
     {
-        _curveFits = await ApiClient.GetCurveFitsAsync(externalIdentifier);
-        List<MechanicalModelSimulationDto> simulations = await ApiClient.GetSimulationsAsync(externalIdentifier);
+        _curveFits = await ApiClient.GetCurveFitsAsync(externalIdentifier, ComponentToken);
+        List<MechanicalModelSimulationDto> simulations = await ApiClient.GetSimulationsAsync(externalIdentifier, ComponentToken);
         if (simulations.Count > 0)
-            await PlotSimulationAsync(simulations[0]);
+            await LoadSimulationChartInternalAsync(simulations[0]);
 
         await NotifyAsync($"Completed pipeline {externalIdentifier}. Found {_curveFits.Count} calibrated model(s).", isError: false);
     }
 
-    private async Task PlotSimulationAsync(MechanicalModelSimulationDto sim)
+    private Task PlotSimulationFromExplorerAsync(MechanicalModelSimulationDto sim) => RunBusyAsync(async () =>
+    {
+        await LoadSimulationChartInternalAsync(sim);
+        await NotifyAsync($"Loaded simulation chart for #{sim.Id} ({sim.MechanicalModelName}).", isError: false);
+    }, $"Could not plot simulation #{sim.Id}");
+
+    private async Task LoadSimulationChartInternalAsync(MechanicalModelSimulationDto sim)
     {
         _selectedModel = sim.MechanicalModelName;
         if (sim.ExperimentalDataFileMetadataId > 0)
         {
-            string expCsv = await ApiClient.DownloadStoredFileCsvAsync(sim.ExperimentalDataFileMetadataId);
-            _experimentalChartPoints = ApiClientService.ParseStressStrainCsv(expCsv);
+            string expCsv = await ApiClient.DownloadStoredFileCsvAsync(sim.ExperimentalDataFileMetadataId, ComponentToken);
+            _experimentalChartPoints = CsvChartParser.ParseStressStrainCsv(expCsv);
+        }
+        else
+        {
+            _experimentalChartPoints = [];
         }
 
         if (sim.SimulationOutputFileMetadataId > 0)
         {
-            string simCsv = await ApiClient.DownloadStoredFileCsvAsync(sim.SimulationOutputFileMetadataId);
-            _simulationChartPoints = ApiClientService.ParseStressStrainCsv(simCsv);
+            string simCsv = await ApiClient.DownloadStoredFileCsvAsync(sim.SimulationOutputFileMetadataId, ComponentToken);
+            _simulationChartPoints = CsvChartParser.ParseStressStrainCsv(simCsv);
+        }
+        else
+        {
+            _simulationChartPoints = [];
         }
     }
 
-    private async Task RunOaatSweepAsync()
+    private void ClearSimulationPreview()
     {
-        if (string.IsNullOrWhiteSpace(_currentPipelineId))
-            return;
-
-        _isBusy = true;
-        try
-        {
-            ExecuteParametricSweepFromExperimentalDataRequestDto sweepRequest = new()
-            {
-                ExperimentalDataIdentifier = _currentPipelineId,
-                MechanicalModelName = _selectedModel,
-                ExecutionMode = "Sequential",
-                BaseStrain = 0.04,
-                StrainRange = new RangeParametersDto { InitialPoint = 0.03, FinalPoint = 0.05, Step = 0.01 },
-                RampTimeConsideration = "Disregard",
-                InitialTime = 1.0,
-                TimeStep = 10.0,
-                FinalTime = 51.0,
-                RootFindingAlgorithm = "StepByStepMethod",
-                BaseRootFindingInput = new RootFindingInputDto(1.0, 51.0, 1e-2, 50)
-            };
-
-            List<string> sweepIds = await ApiClient.StartParametricSweepFromExperimentalDataAsync(sweepRequest);
-            if (sweepIds.Count == 0)
-            {
-                await NotifyAsync("Parametric sweep returned no execution identifiers.", isError: true);
-                return;
-            }
-
-            string sweepId = sweepIds[0];
-            bool faulted = await ConsumePipelineProgressAsync(sweepId, "Persistence");
-            if (!faulted)
-            {
-                await PlotSweepCsvAsync(sweepId);
-                await LoadSavedRunsAsync();
-                await NotifyAsync($"OAAT sweep completed (ID: {sweepId}).", isError: false);
-            }
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"OAAT sweep error: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+        _experimentalChartPoints = [];
+        _simulationChartPoints = [];
     }
 
-    private async Task RunDirectSweepAsync()
+    private void ClearSweepPreview()
     {
-        _isBusy = true;
-        try
-        {
-            using JsonDocument baselineDoc = JsonDocument.Parse(_directBaselineJson);
-            ExecuteDirectParametricSweepRequestDto request = new()
-            {
-                MechanicalModelName = _directSweepModel,
-                Baseline = baselineDoc.RootElement.Clone(),
-                BaseStrain = _directBaseStrain,
-                StrainRange = new RangeParametersDto
-                {
-                    InitialPoint = _directStrainStart,
-                    FinalPoint = _directStrainEnd,
-                    Step = _directStrainStep
-                },
-                RampTimeConsideration = "Disregard",
-                InitialTime = 1.0,
-                TimeStep = 5.0,
-                FinalTime = 21.0,
-                RootFindingAlgorithm = "StepByStepMethod",
-                BaseRootFindingInput = new RootFindingInputDto(1.0, 21.0, 1e-2, 50)
-            };
-
-            ApiResultDto<string> startResult = await ApiClient.StartDirectParametricSweepAsync(request);
-            if (!startResult.Success || string.IsNullOrWhiteSpace(startResult.Data))
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(startResult.JoinedMessages) ? "Failed to start direct sweep." : startResult.JoinedMessages, isError: true);
-                return;
-            }
-
-            string sweepId = startResult.Data;
-            _progressEvents = [];
-            bool faulted = await ConsumePipelineProgressAsync(sweepId, "Persistence");
-            if (!faulted)
-            {
-                await PlotSweepCsvAsync(sweepId);
-                await LoadSavedRunsAsync();
-                await NotifyAsync($"Direct parametric sweep completed (ID: {sweepId}).", isError: false);
-            }
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Direct sweep error: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+        _sensitivityChartPoints = [];
+        _selectedSensitivityFileName = string.Empty;
     }
 
-    private async Task PlotSweepCsvAsync(string sweepExternalId)
+    private void OpenSweepFromCurrentFit()
     {
-        List<StorageEntryResultDto> files = await ApiClient.GetStorageEntriesAsync(externalIdentifier: sweepExternalId);
+        _sweepSection?.PrefillFromExperimentalFit(_currentPipelineId, _selectedModel);
+        _subTab = SubTabSweep;
+    }
+
+    private void UseFitForSweep(MechanicalModelCurveFitOutputDto fit)
+    {
+        _sweepSection?.PrefillFromExperimentalFit(fit.ExternalIdentifier, fit.MechanicalModelName);
+        _subTab = SubTabSweep;
+    }
+
+    private Task PlotSweepCsvFromExplorerAsync(string sweepExternalId) => RunBusyAsync(async () =>
+    {
+        bool found = await PlotSweepCsvInternalAsync(sweepExternalId);
+        if (!found)
+            await NotifyAsync($"No sensitivity CSV output found for sweep '{sweepExternalId}'.", isError: true);
+        else
+            await NotifyAsync($"Loaded OAAT sensitivity chart for '{sweepExternalId}'.", isError: false);
+    }, "Could not plot sweep CSV");
+
+    private async Task<bool> PlotSweepCsvInternalAsync(string sweepExternalId)
+    {
+        List<StorageEntryResultDto> files = await ApiClient.GetStorageEntriesAsync(externalIdentifier: sweepExternalId, cancellationToken: ComponentToken);
         StorageEntryResultDto? csvFile = files.FirstOrDefault(f => f.Metadata.FileName?.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) == true);
-        if (csvFile is not null)
-        {
-            _selectedSensitivityFileName = csvFile.Metadata.FileName ?? $"entry-{csvFile.EntityId}.csv";
-            string csv = await ApiClient.DownloadStoredFileCsvAsync(csvFile.EntityId);
-            _sensitivityChartPoints = ApiClientService.ParseSensitivityCsv(csv);
-        }
+        if (csvFile is null)
+            return false;
+
+        _selectedSensitivityFileName = csvFile.Metadata.FileName ?? $"entry-{csvFile.EntityId}.csv";
+        string csv = await ApiClient.DownloadStoredFileCsvAsync(csvFile.EntityId, ComponentToken);
+        _sensitivityChartPoints = CsvChartParser.ParseSensitivityCsv(csv);
+        return _sensitivityChartPoints.Count > 0;
     }
 
-    private async Task LoadSavedRunsAsync()
+    private Task LoadSavedRunsAsync() => RunBusyAsync(async () =>
     {
         string? filter = string.IsNullOrWhiteSpace(_savedFilterExternalId) ? null : _savedFilterExternalId.Trim();
-        _savedCurveFits = await ApiClient.GetCurveFitsAsync(filter);
-        _savedSimulations = await ApiClient.GetSimulationsAsync(filter);
-        _savedSweeps = await ApiClient.GetParametricSweepsAsync(filter);
-    }
+        _savedCurveFits = await ApiClient.GetCurveFitsAsync(filter, ComponentToken);
+        _savedSimulations = await ApiClient.GetSimulationsAsync(filter, ComponentToken);
+        _savedSweeps = await ApiClient.GetParametricSweepsAsync(filter, ComponentToken);
+    }, "Could not refresh saved runs");
 
-    private async Task DeleteSavedItemAsync(string route, long id)
+    private Task DeleteSavedItemAsync((string Route, long Id) target) => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
-        {
-            ApiResultDto<object> result = await ApiClient.DeleteCrudEntityAsync(route, id);
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Delete failed." : result.JoinedMessages, isError: true);
-                return;
-            }
+        bool confirmed = await ConfirmActionAsync($"Delete record #{target.Id}? This action cannot be undone.");
+        if (!confirmed)
+            return;
 
-            await LoadSavedRunsAsync();
-            await NotifyAsync($"Deleted record #{id}.", isError: false);
+        ApiResultDto<object> result = await ApiClient.DeleteCrudEntityAsync(target.Route, target.Id, ComponentToken);
+        if (!result.Success)
+        {
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Delete failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private void ApplyDirectSweepPreset()
-    {
-        _directBaselineJson = _directSweepModel switch
-        {
-            "SimplifiedFung" => """{"$type":"SimplifiedFung","elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"independentParameter":0.5,"iteratorCoefficients":[0.5,-0.1]}}""",
-            "Schapery" => """{"$type":"Schapery","ge":10.0,"g0":1.0,"g1":1.0,"g2":1.0,"j0":0.01}""",
-            _ => """{"$type":"Fung","elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"relaxationStiffness":0.1,"fastRelaxationTime":0.01,"slowRelaxationTime":100.0}}"""
-        };
-    }
-
-    private Task NotifyAsync(string message, bool isError) => OnStatus.InvokeAsync((message, isError));
+        await LoadSavedRunsAsync();
+        await NotifyAsync($"Deleted record #{target.Id}.", isError: false);
+    }, "Delete error");
 }

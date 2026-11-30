@@ -59,6 +59,7 @@ using Microsoft.IdentityModel.Tokens;
 using Moq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using HostSettings = MelloSilveiraTools.WebApi.Host.Settings;
 
@@ -304,7 +305,7 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -332,11 +333,11 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("stress")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/stress.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/stress.csv", "/storage/upload-1/ExperimentalUploads", "stress.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/stress.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "stress.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -365,11 +366,11 @@ public class WebApiHostAndQuickstartTests
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("strain")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/strain.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/strain.csv", "/storage/upload-1/ExperimentalUploads", "strain.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/strain.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/strain.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "strain.csv"));
         storageMock
             .Setup(s => s.CreateWriteAsync(It.IsAny<string>(), "ExperimentalUploads", It.Is<string>(n => n.Contains("stress")), It.IsAny<CancellationToken>()))
             .ReturnsAsync(((Stream)new MemoryStream(), "/storage/upload-1/ExperimentalUploads/stress.csv"));
-        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/upload-1/ExperimentalUploads/stress.csv", "/storage/upload-1/ExperimentalUploads", "stress.csv", 14, DateTimeOffset.UtcNow));
+        storageMock.Setup(s => s.GetMetadataAsync("/storage/upload-1/ExperimentalUploads/stress.csv", It.IsAny<CancellationToken>())).ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/upload-1/ExperimentalUploads/stress.csv", "upload-1", "ExperimentalUploads", 14, DateTimeOffset.UtcNow, "stress.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -464,14 +465,14 @@ public class WebApiHostAndQuickstartTests
     public void ApiClientService_CsvParsers_ParseExperimentalAndSensitivityData()
     {
         string expCsv = "Time,Strain,Stress,SegmentType\n0.5,0.02,0.50,1\n2.0,0.05,1.20,2\n";
-        List<ChartDataPoint> expPoints = ApiClientService.ParseStressStrainCsv(expCsv);
+        List<ChartDataPoint> expPoints = CsvChartParser.ParseStressStrainCsv(expCsv);
 
         Assert.Equal(2, expPoints.Count);
         Assert.Equal("1", expPoints[0].SegmentType);
         Assert.Equal(1.20, expPoints[1].Stress, precision: 6);
 
         string sweepCsv = "VariableValue,InitialStress,FinalStress,AbsoluteDeltaStress,PercentageDeltaStress,AsymptoteTime\n0.03,1.10,0.80,-0.30,-27.27,15.0\n";
-        List<SensitivityPoint> sweepPoints = ApiClientService.ParseSensitivityCsv(sweepCsv);
+        List<SensitivityPoint> sweepPoints = CsvChartParser.ParseSensitivityCsv(sweepCsv);
 
         Assert.Single(sweepPoints);
         Assert.Equal(0.03, sweepPoints[0].VariableValue, precision: 6);
@@ -651,7 +652,7 @@ public class WebApiHostAndQuickstartTests
             .ReturnsAsync(() => ((Stream)captureStream, "/storage/spec-1/Elastic/Disregard.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("/storage/spec-1/Elastic/Disregard.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "/storage/spec-1/Elastic/Disregard.csv", "/storage/spec-1/Elastic", "Disregard.csv", 128, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "/storage/spec-1/Elastic/Disregard.csv", "spec-1", "Elastic", 128, DateTimeOffset.UtcNow, "Disregard.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock
@@ -751,8 +752,10 @@ public class WebApiHostAndQuickstartTests
             Id = 42,
             ExternalIdentifier = GetSampleDatasetsCommand.SampleIdentifier,
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "/storage/strain/SamplesData/strain.csv",
-            Directory = "/storage/strain/SamplesData",
+            Identifier = GetSampleDatasetsCommand.SampleIdentifier,
+            Context = GetSampleDatasetsCommand.SampleContext,
             FileName = "strain.csv",
             SizeBytes = 256,
             ContentType = "text/csv"
@@ -769,7 +772,7 @@ public class WebApiHostAndQuickstartTests
         Mock<IFileStorageService> storageMock = new();
         storageMock
             .Setup(s => s.GetMetadataAsync(storedEntity.Location, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, storedEntity.Location, storedEntity.Directory, storedEntity.FileName!, storedEntity.SizeBytes, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, storedEntity.Location, GetSampleDatasetsCommand.SampleIdentifier, GetSampleDatasetsCommand.SampleContext, storedEntity.SizeBytes, DateTimeOffset.UtcNow, storedEntity.FileName!));
 
         ServiceCollection services = new();
         services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
@@ -777,7 +780,7 @@ public class WebApiHostAndQuickstartTests
         services.AddSingleton(storageMock.Object);
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        ReadStorageEntriesCommand readCommand = new(repoMock.Object, provider.GetRequiredService<ServiceLocator>());
+        ReadStorageEntriesCommand readCommand = new(repoMock.Object, provider.GetRequiredService<ServiceLocator>(), new StorageEntryResultMapper());
         GetSampleDatasetsCommand command = new(readCommand);
         SamplesController controller = new();
 
@@ -901,6 +904,65 @@ public class WebApiHostAndQuickstartTests
         Assert.NotEqual("MelloSilveiraToolsQuickstartKey!", secrets.JwtEncryptionKey);
         Assert.NotEqual("MelloSilveiraToolsSigningKey2026!!", secrets.JwtSigningKey);
         Assert.NotEqual("SuperuserQuickstart2026!", secrets.SuperuserPassword);
+    }
+
+    [Fact]
+    public void DynamicJsonFieldHelper_ParsesEditsInjectsDiscriminator_AndCreatesArrayTemplates()
+    {
+        JsonObject editable = DynamicJsonFieldHelper.ParseMutableObject(
+            """
+            {
+              "elasticStressConstant": 12.5,
+              "reducedRelaxationFunction": {
+                "independentParameter": 0.4,
+                "iteratorCoefficients": [0.5, -0.1]
+              }
+            }
+            """,
+            "SimplifiedFung");
+
+        Assert.Equal("SimplifiedFung", DynamicJsonFieldHelper.ExtractDiscriminator(editable));
+        Assert.Equal("Elastic Stress Constant", DynamicJsonFieldHelper.FormatLabel("elasticStressConstant"));
+
+        editable["elasticStressConstant"] = JsonValue.Create(22.5);
+        JsonObject nested = Assert.IsType<JsonObject>(editable["reducedRelaxationFunction"]);
+        JsonArray coeffs = Assert.IsType<JsonArray>(nested["iteratorCoefficients"]);
+        JsonNode? addedCoeff = DynamicJsonFieldHelper.CreateArrayItemTemplate(coeffs);
+        coeffs.Add(addedCoeff);
+        coeffs.Add(DynamicJsonFieldHelper.CreateArrayItemTemplate(coeffs));
+
+        JsonValue addedScalar = Assert.IsAssignableFrom<JsonValue>(coeffs[^1]);
+        Assert.Equal(JsonValueKind.Number, addedScalar.GetValueKind());
+        Assert.Equal("0", DynamicJsonFieldHelper.FormatScalarDisplay(addedScalar));
+        Assert.Equal("22.5", DynamicJsonFieldHelper.FormatScalarDisplay(editable["elasticStressConstant"]));
+        Assert.Equal("42", DynamicJsonFieldHelper.FormatNumberValue(JsonValue.Create(42)));
+        Assert.Equal("false", DynamicJsonFieldHelper.FormatScalarDisplay(JsonValue.Create(false)));
+
+        JsonElement serialized = DynamicJsonFieldHelper.ToJsonElement(editable, "SimplifiedFung");
+        Assert.Equal("SimplifiedFung", serialized.GetProperty("$type").GetString());
+        Assert.Equal(22.5, serialized.GetProperty("elasticStressConstant").GetDouble(), precision: 6);
+        Assert.Equal(4, serialized.GetProperty("reducedRelaxationFunction").GetProperty("iteratorCoefficients").GetArrayLength());
+
+        JsonObject objectArrayHost = DynamicJsonFieldHelper.ParseMutableObject("""{"terms":[{"modulus":50.0,"relaxationTime":2.5}]}""");
+        JsonArray terms = Assert.IsType<JsonArray>(objectArrayHost["terms"]);
+        JsonObject newTerm = Assert.IsType<JsonObject>(DynamicJsonFieldHelper.CreateArrayItemTemplate(terms));
+        terms.Add(newTerm);
+        JsonObject secondTerm = Assert.IsType<JsonObject>(DynamicJsonFieldHelper.CreateArrayItemTemplate(terms));
+        Assert.Equal(0.0, newTerm["modulus"]!.GetValue<double>());
+        Assert.Equal(0.0, newTerm["relaxationTime"]!.GetValue<double>());
+        Assert.Equal("0", DynamicJsonFieldHelper.FormatScalarDisplay(secondTerm["modulus"]));
+
+        using JsonDocument docA = JsonDocument.Parse("""{"$type":"Fung","time":0.0,"stress":0.0,"reducedRelaxationFunction":1.0}""");
+        using JsonDocument docB = JsonDocument.Parse("""{"$type":"Elastic","time":0.0,"stress":0.0}""");
+        (JsonObject commons, List<JsonObject> specifics) = DynamicJsonFieldHelper.SplitCommonFields(
+            [docA.RootElement, docB.RootElement]);
+
+        Assert.Equal(2, commons.Count);
+        Assert.True(commons.ContainsKey("time"));
+        Assert.True(commons.ContainsKey("stress"));
+        Assert.Single(specifics[0]);
+        Assert.True(specifics[0].ContainsKey("reducedRelaxationFunction"));
+        Assert.Empty(specifics[1]);
     }
 
     private static async IAsyncEnumerable<T> ToAsyncEnumerable<T>(params T[] items)

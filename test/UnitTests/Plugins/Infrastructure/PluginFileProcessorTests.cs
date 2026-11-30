@@ -33,14 +33,16 @@ public sealed class PluginFileProcessorTests
 
         StorageEntryMetadata entry = new(
             StorageProvider.Local,
+            StorageEntryType.File,
             filePath,
-            "storage/plugins/incoming",
-            fileName,
+            "plugins",
+            "incoming",
             validBytes.Length,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            fileName);
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(CreateAsyncEnumerable([entry]));
 
         _storageMock
@@ -72,14 +74,16 @@ public sealed class PluginFileProcessorTests
 
         StorageEntryMetadata entry = new(
             StorageProvider.Local,
+            StorageEntryType.File,
             filePath,
-            "storage/plugins/incoming",
-            fileName,
+            "plugins",
+            "incoming",
             100L,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            fileName);
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(CreateAsyncEnumerable([entry]));
 
         _storageMock
@@ -119,14 +123,16 @@ public sealed class PluginFileProcessorTests
 
         StorageEntryMetadata entry = new(
             StorageProvider.Local,
+            StorageEntryType.File,
             filePath,
-            "storage/plugins/incoming",
-            fileName,
+            "plugins",
+            "incoming",
             fakeNativeBytes.Length,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            fileName);
 
         _storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(CreateAsyncEnumerable([entry]));
 
         _storageMock

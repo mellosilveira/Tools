@@ -2,6 +2,7 @@ using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Mathematics.NumericalMethods.RootFindingAlgorithms;
@@ -11,7 +12,7 @@ public class StepByStepMethodTests
     [Fact]
     public void FindRoot_ShouldFindPointMeetingTolerance()
     {
-        StepByStepMethod method = new();
+        StepByStepMethod method = new(NullLogger<StepByStepMethod>.Instance);
         // Target zero at x = 3.0
         Func<double, double> func = x => Math.Abs(x - 3.0);
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 6.0, Tolerance: 0.1, MaxIterations: 60);
@@ -25,7 +26,7 @@ public class StepByStepMethodTests
     [Fact]
     public void FindRoot_WhenNoPointMeetsTolerance_ShouldThrowNonConvergenceException()
     {
-        StepByStepMethod method = new();
+        StepByStepMethod method = new(NullLogger<StepByStepMethod>.Instance);
         // Values are all >= 10.0
         Func<double, double> func = x => 10.0 + x;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 5.0, Tolerance: 0.01, MaxIterations: 10);
@@ -39,7 +40,7 @@ public class StepByStepMethodTests
     [Fact]
     public void TryFindRoot_ShouldReturnSuccess_WhenConvergenceSucceeds()
     {
-        StepByStepMethod method = new();
+        StepByStepMethod method = new(NullLogger<StepByStepMethod>.Instance);
         Func<double, double> func = x => Math.Abs(x - 3.0);
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 6.0, Tolerance: 0.1, MaxIterations: 60);
 
@@ -53,7 +54,7 @@ public class StepByStepMethodTests
     [Fact]
     public void TryFindRoot_ShouldReturnFailure_WhenNoPointMeetsTolerance()
     {
-        StepByStepMethod method = new();
+        StepByStepMethod method = new(NullLogger<StepByStepMethod>.Instance);
         Func<double, double> func = x => 10.0 + x;
         RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 5.0, Tolerance: 0.01, MaxIterations: 10);
 
@@ -86,7 +87,7 @@ public class StepByStepMethodTests
     [Fact]
     public void FindRoot_WithSignedFunctionAndZeroWidthBracket_AvoidsFalseEarlyMatchAndInfiniteLoop()
     {
-        StepByStepMethod method = new();
+        StepByStepMethod method = new(NullLogger<StepByStepMethod>.Instance);
         (double root, double error) = method.FindRoot(new RootFindingInput(0.0, 6.0, 0.1, 60), x => x - 3.0);
 
         Assert.Equal(3.0, root, precision: 6);

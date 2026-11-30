@@ -86,9 +86,7 @@ public class AwsS3FileStorageService(
     /// <inheritdoc />
     public override async ValueTask<Stream> OpenWriteAsync(string location, CancellationToken cancellationToken = default)
     {
-        string fileName = ExtractCloudPath(location).FileName!;
-        string uploadId = Guid.NewGuid().ToString("N");
-        (Stream localStream, string tempLocation) = await defaultStorage.CreateWriteAsync(uploadId, "s3-uploads", fileName, cancellationToken).ConfigureAwait(false);
+        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(defaultStorage, "s3-uploads", location, cancellationToken).ConfigureAwait(false);
 
         logger.LogDebug("Starting temporary buffer for AWS S3 upload. Bucket: {BucketName}, Key: {Key}, TempLocation: {TempLocation}", settings.BucketName, location, tempLocation);
         return new S3DiskUploadStream(logger, defaultStorage, amazonS3Client, settings.BucketName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
@@ -160,9 +158,7 @@ public class AwsS3FileStorageService(
             if (response.HttpStatusCode != HttpStatusCode.OK || string.Equals(response.DeleteMarker, "true", StringComparison.OrdinalIgnoreCase))
                 throw new FileNotFoundException($"The requested S3 object does not exist or has been deleted. Bucket: '{settings.BucketName}', Key: '{location}'.", location);
 
-            DateTimeOffset createdAt = response.LastModified?.ToUniversalTime() ?? TimeProvider.GetUtcNow();
-            (string path, string? fileName) = ExtractCloudPath(location);
-            return new StorageEntryMetadata(StorageProvider.AwsS3, location, path, fileName, response.ContentLength, createdAt);
+            return CreateMetadataFromLocation(location, response.ContentLength, response.LastModified);
         }
         catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound
                                         || string.Equals(ex.ErrorCode, "NotFound", StringComparison.OrdinalIgnoreCase)
@@ -203,52 +199,14 @@ public class AwsS3FileStorageService(
     }
 
     /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListFilesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        string prefix = BuildDirectoryPrefix(identifier, context);
-        ListObjectsV2Request request = new() { BucketName = settings.BucketName, Prefix = prefix };
-
-        ListObjectsV2Response response;
-        do
-        {
-            try
-            {
-                response = await resiliencePipeline
-                    .ExecuteAsync(async _ => await amazonS3Client.ListObjectsV2Async(request, cancellationToken).ConfigureAwait(false))
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                LogS3Error(ex, nameof(ListFilesAsync), prefix);
-                throw;
-            }
-
-            foreach (S3Object s3Obj in response.S3Objects)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (s3Obj.Key.EndsWith('/'))
-                {
-                    continue;
-                }
-
-                (string path, string? fileName) = ExtractCloudPath(s3Obj.Key);
-                DateTimeOffset createdAt = s3Obj.LastModified?.ToUniversalTime() ?? TimeProvider.GetUtcNow();
-                yield return new StorageEntryMetadata(StorageProvider.AwsS3, s3Obj.Key, path, fileName, s3Obj.Size ?? 0L, createdAt);
-            }
-
-            request.ContinuationToken = response.NextContinuationToken;
-        } while (response.IsTruncated == true);
-    }
-
-    /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, StorageEntryType? entryType = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         string prefix = BuildDirectoryPrefix(identifier, context);
         ListObjectsV2Request request = new()
         {
             BucketName = settings.BucketName,
             Prefix = prefix,
-            Delimiter = "/"
+            Delimiter = entryType == StorageEntryType.File ? null : "/"
         };
 
         ListObjectsV2Response response;
@@ -266,26 +224,25 @@ public class AwsS3FileStorageService(
                 throw;
             }
 
-            foreach (string commonPrefix in response.CommonPrefixes)
+            if (entryType != StorageEntryType.File)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                string directory = ExtractCloudPath(commonPrefix).Directory;
-                yield return new StorageEntryMetadata(StorageProvider.AwsS3, commonPrefix, directory, null, 0L, TimeProvider.GetUtcNow());
+                foreach (string commonPrefix in response.CommonPrefixes)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    yield return CreateCloudEntryMetadata(StorageEntryType.Directory, commonPrefix, identifier, context, 0L);
+                }
             }
 
-            foreach (S3Object s3Obj in response.S3Objects)
+            if (entryType != StorageEntryType.Directory)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (s3Obj.Key.EndsWith('/') || s3Obj.Key == prefix)
+                foreach (S3Object s3Obj in response.S3Objects)
                 {
-                    continue;
-                }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (s3Obj.Key.EndsWith('/') || s3Obj.Key == prefix)
+                        continue;
 
-                (string path, string? fileName) = ExtractCloudPath(s3Obj.Key);
-                DateTimeOffset createdAt = s3Obj.LastModified?.ToUniversalTime() ?? TimeProvider.GetUtcNow();
-                yield return new StorageEntryMetadata(StorageProvider.AwsS3, s3Obj.Key, path, fileName, s3Obj.Size ?? 0L, createdAt);
+                    yield return CreateCloudEntryMetadata(StorageEntryType.File, s3Obj.Key, identifier, context, s3Obj.Size ?? 0L, s3Obj.LastModified);
+                }
             }
 
             request.ContinuationToken = response.NextContinuationToken;

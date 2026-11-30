@@ -105,23 +105,15 @@ public class LocalFileStorageService(
     /// <inheritdoc />
     public override string ResolveLocation(string identifier, string context, string fileName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         string directory = GetDirectory(identifier, context);
         return Path.GetFullPath(Path.Combine(directory, fileName));
     }
 
     /// <inheritdoc />
-    public override (string Identifier, string Context, string FileName) ParseLocation(string location)
-    {
-        string relative = Path.GetRelativePath(settings.BaseDirectory, location);
-        if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-            throw new FormatException($"Location '{location}' is outside the configured base directory.");
-
-        string[] segments = relative.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length != 3)
-            throw new FormatException($"Location '{location}' does not match the canonical '{{identifier}}/{{context}}/{{fileName}}' layout.");
-
-        return (segments[0], segments[1], segments[2]);
-    }
+    public override (string Identifier, string Context, string FileName) ParseLocation(string location) => !TryGetRelativePath(location, out string relative)
+        ? throw new FormatException($"Location '{location}' is outside the configured base directory.")
+        : ParseCanonicalSegments(relative, location, Provider, PathSeparators);
 
     /// <inheritdoc />
     public override ValueTask<Stream> OpenWriteAsync(string location, CancellationToken cancellationToken = default)
@@ -157,8 +149,8 @@ public class LocalFileStorageService(
             directoryInfo.Refresh();
 
             long directorySizeBytes = GetDirectorySizeSecure(directoryInfo);
-            string directoryPath = directoryInfo.Parent?.FullName ?? directoryInfo.FullName;
-            return ValueTask.FromResult(new StorageEntryMetadata(Provider, directoryInfo.FullName, directoryPath, null, directorySizeBytes, directoryInfo.CreationTimeUtc));
+            (string identifier, string context) = ExtractLocalPartition(directoryInfo.FullName, StorageEntryType.Directory);
+            return ValueTask.FromResult(new StorageEntryMetadata(Provider, StorageEntryType.Directory, directoryInfo.FullName, identifier, context, directorySizeBytes, directoryInfo.CreationTimeUtc, null));
         }
 
         if (File.Exists(location))
@@ -166,7 +158,8 @@ public class LocalFileStorageService(
             FileInfo fileInfo = new(location);
             fileInfo.Refresh();
 
-            return ValueTask.FromResult(new StorageEntryMetadata(Provider, fileInfo.FullName, fileInfo.DirectoryName!, fileInfo.Name, fileInfo.Length, fileInfo.CreationTimeUtc));
+            (string identifier, string context) = ExtractLocalPartition(fileInfo.FullName, StorageEntryType.File);
+            return ValueTask.FromResult(new StorageEntryMetadata(Provider, StorageEntryType.File, fileInfo.FullName, identifier, context, fileInfo.Length, fileInfo.CreationTimeUtc, fileInfo.Name));
         }
 
         throw new FileNotFoundException("The specified file or directory does not exist.", location);
@@ -200,25 +193,11 @@ public class LocalFileStorageService(
     }
 
     /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListFilesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        string directory = GetDirectory(identifier, context);
-        if (!Directory.Exists(directory))
-            yield break;
-
-        DirectoryInfo directoryInfo = new(directory);
-        foreach (FileInfo fileInfo in directoryInfo.EnumerateFiles())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            yield return new StorageEntryMetadata(Provider, fileInfo.FullName, fileInfo.DirectoryName ?? directoryInfo.FullName, fileInfo.Name, fileInfo.Length, fileInfo.CreationTimeUtc);
-        }
-
-        await Task.CompletedTask.ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(string identifier, string context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public override async IAsyncEnumerable<StorageEntryMetadata> ListEntriesAsync(
+        string identifier,
+        string context,
+        StorageEntryType? entryType = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string directory = GetDirectory(identifier, context);
@@ -232,12 +211,15 @@ public class LocalFileStorageService(
 
             if (entry is DirectoryInfo subDir)
             {
+                if (entryType == StorageEntryType.File)
+                    continue;
+
                 long directorySizeBytes = GetDirectorySizeSecure(subDir);
-                yield return new StorageEntryMetadata(Provider, subDir.FullName, directoryInfo.FullName, null, directorySizeBytes, subDir.CreationTimeUtc);
+                yield return new StorageEntryMetadata(Provider, StorageEntryType.Directory, subDir.FullName, identifier, context, directorySizeBytes, subDir.CreationTimeUtc, null);
             }
-            else if (entry is FileInfo fileInfo)
+            else if (entry is FileInfo fileInfo && entryType != StorageEntryType.Directory)
             {
-                yield return new StorageEntryMetadata(Provider, fileInfo.FullName, fileInfo.DirectoryName ?? directoryInfo.FullName, fileInfo.Name, fileInfo.Length, fileInfo.CreationTimeUtc);
+                yield return new StorageEntryMetadata(Provider, StorageEntryType.File, fileInfo.FullName, identifier, context, fileInfo.Length, fileInfo.CreationTimeUtc, fileInfo.Name);
             }
         }
 
@@ -245,14 +227,27 @@ public class LocalFileStorageService(
     }
 
     /// <summary>
-    /// Computes the directory path for the given identifier and context partition.
+    /// Computes the directory path for the mandatory identifier and context partition.
     /// </summary>
     /// <param name="identifier">Unique run, experiment, or analysis identifier.</param>
     /// <param name="context">Business domain context.</param>
     /// <returns>The combined directory path.</returns>
-    protected string GetDirectory(string identifier, string context) => string.IsNullOrEmpty(context)
-        ? Path.Combine(settings.BaseDirectory, identifier)
-        : Path.Combine(settings.BaseDirectory, identifier, context);
+    protected string GetDirectory(string identifier, string context)
+    {
+        ValidatePartition(identifier, context);
+        return Path.Combine(settings.BaseDirectory, identifier, context);
+    }
+
+    private bool TryGetRelativePath(string location, out string relative)
+    {
+        relative = Path.GetRelativePath(settings.BaseDirectory, location);
+        return !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
+    }
+
+    private (string Identifier, string Context) ExtractLocalPartition(string location, StorageEntryType entryType) =>
+        TryGetRelativePath(location, out string relative)
+            ? ExtractPartitionSegments(relative, entryType, PathSeparators)
+            : (string.Empty, string.Empty);
 
     /// <summary>
     /// Creates a write stream for the specified physical location.

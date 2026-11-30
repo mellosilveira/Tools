@@ -1,0 +1,238 @@
+@if (ExperimentalChartPoints.Count > 0 || SimulationChartPoints.Count > 0)
+{
+    <section class="card">
+        <div class="card-header-row">
+            <h2>Plotted Simulation Preview (@SelectedModel)</h2>
+            <button type="button" class="btn btn-sm btn-secondary" @onclick="OnClearSimulationPreview">Close Preview</button>
+        </div>
+        <BiomechanicsChart ElementId="saved-sim-chart"
+                           Title="@($"Experimental vs. {SelectedModel} Model Fit")"
+                           ExperimentalPoints="@ExperimentalChartPoints"
+                           SimulationPoints="@SimulationChartPoints" />
+    </section>
+}
+
+@if (SensitivityChartPoints.Count > 0)
+{
+    <section class="card stack-gap">
+        <div class="card-header-row">
+            <h2>Plotted Sweep Preview (@SelectedSensitivityFileName)</h2>
+            <button type="button" class="btn btn-sm btn-secondary" @onclick="OnClearSweepPreview">Close Preview</button>
+        </div>
+        <BiomechanicsChart ElementId="saved-oaat-chart"
+                           Title="@($"OAAT Sensitivity Sweep ({SelectedSensitivityFileName})")"
+                           SensitivityPoints="@SensitivityChartPoints"
+                           IsSensitivityChart="true" />
+    </section>
+}
+
+<section class="card stack-gap">
+    <div class="card-header-row">
+        <h2>Persisted Runs Explorer (Curve Fits, Simulations &amp; Sweeps)</h2>
+        <div class="btn-row">
+            <input type="text"
+                   class="form-control filter-input-inline"
+                   aria-label="Filter by ExternalIdentifier"
+                   placeholder="Filter ExternalIdentifier..."
+                   value="@FilterExternalId"
+                   @onchange="OnFilterChanged" />
+            <button type="button" class="btn btn-secondary" @onclick="OnRefresh" disabled="@IsBusy">Refresh Saved Runs</button>
+        </div>
+    </div>
+
+    <h3>Curve Fit Outputs (@CurveFits.Count)</h3>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Model</th>
+                    <th>External ID</th>
+                    <th>Error</th>
+                    <th>Iterations</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (CurveFits.Count == 0)
+                {
+                    <tr><td colspan="6" class="muted table-empty">No curve fit outputs found.</td></tr>
+                }
+                else
+                {
+                    @foreach (MechanicalModelCurveFitOutputDto item in CurveFits)
+                    {
+                        <tr>
+                            <td>@item.Id</td>
+                            <td>@item.MechanicalModelName</td>
+                            <td>@(item.ExternalIdentifier ?? "-")</td>
+                            <td>@item.Error.ToString("E3")</td>
+                            <td>@item.Iterations</td>
+                            <td>
+                                <div class="btn-row">
+                                    @if (!string.IsNullOrWhiteSpace(item.ExternalIdentifier))
+                                    {
+                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => OnUseFitForSweep.InvokeAsync(item))" disabled="@IsBusy">Sweep</button>
+                                    }
+                                    @if (IsAuthenticated)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/curve-fit-outputs", item.Id)))" disabled="@IsBusy">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Mechanical Model Simulations (@Simulations.Count)</h3>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Model</th>
+                    <th>External ID</th>
+                    <th>Asymptote (s)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Simulations.Count == 0)
+                {
+                    <tr><td colspan="5" class="muted table-empty">No mechanical model simulations found.</td></tr>
+                }
+                else
+                {
+                    @foreach (MechanicalModelSimulationDto sim in Simulations)
+                    {
+                        <tr>
+                            <td>@sim.Id</td>
+                            <td>@sim.MechanicalModelName</td>
+                            <td>@(sim.ExternalIdentifier ?? "-")</td>
+                            <td>@(sim.AsymptoteTime?.ToString("F2") ?? "-")</td>
+                            <td>
+                                <div class="btn-row">
+                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => OnPlotSimulation.InvokeAsync(sim))" disabled="@IsBusy">Plot</button>
+                                    @if (IsAuthenticated)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/mechanical-model-simulations", sim.Id)))" disabled="@IsBusy">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Parametric Sweeps (@Sweeps.Count)</h3>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Model</th>
+                    <th>External ID</th>
+                    <th>Base Strain</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Sweeps.Count == 0)
+                {
+                    <tr><td colspan="5" class="muted table-empty">No parametric sweeps found.</td></tr>
+                }
+                else
+                {
+                    @foreach (ParametricSweepDto sweep in Sweeps)
+                    {
+                        <tr>
+                            <td>@sweep.Id</td>
+                            <td>@sweep.MechanicalModelName</td>
+                            <td>@(sweep.ExternalIdentifier ?? "-")</td>
+                            <td>@sweep.BaseStrain.ToString("F4")</td>
+                            <td>
+                                <div class="btn-row">
+                                    @if (!string.IsNullOrWhiteSpace(sweep.ExternalIdentifier))
+                                    {
+                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => OnPlotSweepCsv.InvokeAsync(sweep.ExternalIdentifier!))" disabled="@IsBusy">Plot CSV</button>
+                                    }
+                                    @if (IsAuthenticated)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/parametric-sweeps", sweep.Id)))" disabled="@IsBusy">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    /// <summary>Gets or sets whether an async operation is active in the parent workbench.</summary>
+    [Parameter] public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets whether the caller is authenticated (enables delete actions).</summary>
+    [Parameter] public bool IsAuthenticated { get; set; }
+
+    /// <summary>Gets or sets the active filter value for ExternalIdentifier.</summary>
+    [Parameter] public string FilterExternalId { get; set; } = string.Empty;
+
+    /// <summary>Callback raised when the filter text changes.</summary>
+    [Parameter] public EventCallback<string> FilterExternalIdChanged { get; set; }
+
+    /// <summary>Gets or sets the active model name for the simulation preview title.</summary>
+    [Parameter] public string SelectedModel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the active sensitivity file name for the sweep preview title.</summary>
+    [Parameter] public string SelectedSensitivityFileName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the experimental curve points currently previewed.</summary>
+    [Parameter] public List<ChartDataPoint> ExperimentalChartPoints { get; set; } = [];
+
+    /// <summary>Gets or sets the simulated curve points currently previewed.</summary>
+    [Parameter] public List<ChartDataPoint> SimulationChartPoints { get; set; } = [];
+
+    /// <summary>Gets or sets the sensitivity sweep points currently previewed.</summary>
+    [Parameter] public List<SensitivityPoint> SensitivityChartPoints { get; set; } = [];
+
+    /// <summary>Gets or sets the persisted curve fits.</summary>
+    [Parameter] public IReadOnlyList<MechanicalModelCurveFitOutputDto> CurveFits { get; set; } = [];
+
+    /// <summary>Gets or sets the persisted mechanical simulations.</summary>
+    [Parameter] public IReadOnlyList<MechanicalModelSimulationDto> Simulations { get; set; } = [];
+
+    /// <summary>Gets or sets the persisted parametric sweeps.</summary>
+    [Parameter] public IReadOnlyList<ParametricSweepDto> Sweeps { get; set; } = [];
+
+    /// <summary>Callback raised to refresh saved runs.</summary>
+    [Parameter] public EventCallback OnRefresh { get; set; }
+
+    /// <summary>Callback raised to clear the simulation chart preview.</summary>
+    [Parameter] public EventCallback OnClearSimulationPreview { get; set; }
+
+    /// <summary>Callback raised to clear the sweep chart preview.</summary>
+    [Parameter] public EventCallback OnClearSweepPreview { get; set; }
+
+    /// <summary>Callback raised to configure an OAAT sweep from a saved curve fit.</summary>
+    [Parameter] public EventCallback<MechanicalModelCurveFitOutputDto> OnUseFitForSweep { get; set; }
+
+    /// <summary>Callback raised to plot a saved simulation.</summary>
+    [Parameter] public EventCallback<MechanicalModelSimulationDto> OnPlotSimulation { get; set; }
+
+    /// <summary>Callback raised to plot a saved sweep CSV.</summary>
+    [Parameter] public EventCallback<string> OnPlotSweepCsv { get; set; }
+
+    /// <summary>Callback raised to delete a persisted record (route, id).</summary>
+    [Parameter] public EventCallback<(string Route, long Id)> OnDeleteItem { get; set; }
+
+    private Task OnFilterChanged(ChangeEventArgs args) =>
+        FilterExternalIdChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+}

@@ -1,0 +1,179 @@
+<main class="auth-gate-shell">
+    <div class="auth-gate-layout">
+        <section class="auth-brand-panel" aria-label="About MelloSilveiraTools">
+            <span class="auth-eyebrow">Computational Biomechanics Suite</span>
+            <h1 class="auth-brand-title">
+                MelloSilveiraTools
+                <span>Viscoelastic Workbench</span>
+            </h1>
+            <p class="auth-brand-lead">
+                Modular scientific computing for constitutive modeling, uniaxial stress-relaxation fitting,
+                and reproducible biomechanics workflows.
+            </p>
+
+            <ul class="auth-highlights">
+                <li>
+                    <span class="auth-highlight-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>Experimental Fitting &amp; Sweeps</strong>
+                        <span>Automated phase segmentation, ALGLIB/MathNet calibration, and live NDJSON progress.</span>
+                    </div>
+                </li>
+                <li>
+                    <span class="auth-highlight-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>Constitutive &amp; Fatigue Engines</strong>
+                        <span>Elastic, Maxwell, Fung QLV, Prony, Schapery, MSM, and 3D load-sharing calculators.</span>
+                    </div>
+                </li>
+                <li>
+                    <span class="auth-highlight-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>RLS Workspaces &amp; Plugins</strong>
+                        <span>PostgreSQL Row-Level Security isolation and collectible .NET plugin sandboxes.</span>
+                    </div>
+                </li>
+            </ul>
+
+            <p class="auth-brand-meta">.NET 10 &middot; Blazor WebAssembly &middot; GPL-3.0-or-later</p>
+        </section>
+
+        <section class="auth-gate-card" aria-label="Workspace Access">
+            <div class="auth-card-heading">
+                <h2>@(_isRegisterMode ? "Create your account" : "Welcome back")</h2>
+                <p class="muted">
+                    @(_isRegisterMode
+                        ? "Register a workspace account to save fits and manage private datasets."
+                        : "Sign in to access your private research workspace and plugins.")
+                </p>
+            </div>
+
+            <div class="auth-mode-tabs" role="tablist" aria-label="Authentication Mode">
+                <button type="button"
+                        class="auth-mode-btn @(!_isRegisterMode ? "active" : string.Empty)"
+                        role="tab"
+                        aria-selected="@(!_isRegisterMode)"
+                        disabled="@IsBusy"
+                        @onclick="@(() => SetAuthMode(isRegister: false))">
+                    Sign In
+                </button>
+                <button type="button"
+                        class="auth-mode-btn @(_isRegisterMode ? "active" : string.Empty)"
+                        role="tab"
+                        aria-selected="@_isRegisterMode"
+                        disabled="@IsBusy"
+                        @onclick="@(() => SetAuthMode(isRegister: true))">
+                    Create Account
+                </button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(StatusMessage))
+            {
+                <div class="alert @(IsError ? "alert-error" : "alert-info") auth-alert" role="status">@StatusMessage</div>
+            }
+
+            <form class="auth-form" @onsubmit="SubmitAsync">
+                <div class="form-group">
+                    <label for="auth-username">Username</label>
+                    <input id="auth-username"
+                           type="text"
+                           class="form-control auth-input"
+                           placeholder="Enter your username"
+                           autocomplete="username"
+                           required
+                           @bind="_username"
+                           disabled="@IsBusy" />
+                </div>
+
+                <div class="form-group">
+                    <label for="auth-password">Password</label>
+                    <div class="password-field-wrap">
+                        <input id="auth-password"
+                               type="@(_showPassword ? "text" : "password")"
+                               class="form-control auth-input password-input"
+                               placeholder="Enter your password"
+                               autocomplete="@(_isRegisterMode ? "new-password" : "current-password")"
+                               required
+                               @bind="_password"
+                               disabled="@IsBusy" />
+                        <button type="button"
+                                class="password-toggle-btn"
+                                aria-label="@(_showPassword ? "Hide password" : "Show password")"
+                                aria-pressed="@_showPassword"
+                                disabled="@IsBusy"
+                                @onclick="@(() => _showPassword = !_showPassword)">
+                            @(_showPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block auth-submit-btn" disabled="@IsBusy">
+                    @(IsBusy
+                        ? (_isRegisterMode ? "Creating account..." : "Signing in...")
+                        : (_isRegisterMode ? "Create Account" : "Sign In"))
+                </button>
+            </form>
+
+            <div class="auth-divider"><span>or</span></div>
+
+            <button type="button"
+                    class="btn btn-secondary btn-block auth-anon-btn"
+                    disabled="@IsBusy"
+                    @onclick="OnContinueAnonymous">
+                Continue as Anonymous
+            </button>
+            <p class="auth-anon-hint">Public Mode: explore reference datasets &amp; calculators without an account.</p>
+
+            <footer class="auth-gate-footer">
+                <a href="/swagger" target="_blank" rel="noopener noreferrer" class="auth-text-link">Swagger API Docs</a>
+                <span class="auth-footer-sep" aria-hidden="true">&middot;</span>
+                <a href="/api/health" target="_blank" rel="noopener noreferrer" class="auth-text-link">API Health</a>
+            </footer>
+        </section>
+    </div>
+</main>
+
+@code {
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private bool _isRegisterMode;
+    private bool _showPassword;
+
+    /// <summary>Gets or sets whether an authentication call is currently running.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets the optional status or error banner message.</summary>
+    [Parameter]
+    public string? StatusMessage { get; set; }
+
+    /// <summary>Gets or sets whether <see cref="StatusMessage"/> represents an error.</summary>
+    [Parameter]
+    public bool IsError { get; set; }
+
+    /// <summary>Callback raised when the user submits sign-in or registration credentials.</summary>
+    [Parameter]
+    public EventCallback<(string Username, string Password, bool IsRegister)> OnSubmit { get; set; }
+
+    /// <summary>Callback raised when the user enters public anonymous mode.</summary>
+    [Parameter]
+    public EventCallback OnContinueAnonymous { get; set; }
+
+    /// <summary>Callback raised when switching between Sign In and Create Account to clear status messages.</summary>
+    [Parameter]
+    public EventCallback OnClearStatus { get; set; }
+
+    private async Task SetAuthMode(bool isRegister)
+    {
+        _isRegisterMode = isRegister;
+        _showPassword = false;
+        await OnClearStatus.InvokeAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        string password = _password;
+        _password = string.Empty;
+        await OnSubmit.InvokeAsync((_username, password, _isRegisterMode));
+    }
+}

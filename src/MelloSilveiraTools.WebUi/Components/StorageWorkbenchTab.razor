@@ -1,9 +1,13 @@
-@inject ApiClientService ApiClient
+@inherits WorkbenchComponentBase
 
 <div class="grid">
     <section class="card">
         <h2>Upload Storage Entry</h2>
         <div class="form-grid">
+            <div class="form-group">
+                <label for="st-ext">External Identifier</label>
+                <input id="st-ext" type="text" class="form-control" placeholder="Optional (e.g. Sim_ACL_01)" @bind="_uploadExternalId" />
+            </div>
             <div class="form-group">
                 <label for="st-id">Identifier</label>
                 <input id="st-id" type="text" class="form-control" placeholder="e.g. experiment-01" @bind="_uploadIdentifier" />
@@ -12,16 +16,12 @@
                 <label for="st-ctx">Context</label>
                 <input id="st-ctx" type="text" class="form-control" placeholder="e.g. datasets" @bind="_uploadContext" />
             </div>
-            <div class="form-group">
-                <label for="st-ext">External Identifier (optional)</label>
-                <input id="st-ext" type="text" class="form-control" placeholder="Correlation ID" @bind="_uploadExternalId" />
-            </div>
         </div>
         <div class="form-group">
-            <label>Select File</label>
-            <InputFile OnChange="OnUploadFileSelected" class="form-control" />
+            <label for="st-file">File</label>
+            <InputFile @key="_uploadInputKey" id="st-file" OnChange="OnUploadFileSelected" class="form-control" />
         </div>
-        <button class="btn btn-primary" @onclick="UploadFileAsync" disabled="@(_isBusy || _selectedFile is null)">
+        <button type="button" class="btn btn-primary" @onclick="UploadFileAsync" disabled="@(IsBusy || _selectedFile is null)">
             Upload to Storage
         </button>
     </section>
@@ -31,20 +31,20 @@
         <div class="form-grid">
             <div class="form-group">
                 <label for="flt-ext">External Identifier</label>
-                <input id="flt-ext" type="text" class="form-control" @bind="_filterExternalId" />
+                <input id="flt-ext" type="text" class="form-control" placeholder="Filter by external identifier" @bind="_filterExternalId" />
             </div>
             <div class="form-group">
                 <label for="flt-id">Identifier</label>
-                <input id="flt-id" type="text" class="form-control" @bind="_filterIdentifier" />
+                <input id="flt-id" type="text" class="form-control" placeholder="Filter by identifier" @bind="_filterIdentifier" />
             </div>
             <div class="form-group">
                 <label for="flt-ctx">Context</label>
-                <input id="flt-ctx" type="text" class="form-control" @bind="_filterContext" />
+                <input id="flt-ctx" type="text" class="form-control" placeholder="Filter by context" @bind="_filterContext" />
             </div>
         </div>
         <div class="btn-row">
-            <button class="btn btn-primary" @onclick="LoadEntriesAsync" disabled="@_isBusy">Search Storage</button>
-            <button class="btn btn-secondary" @onclick="ResetFiltersAsync" disabled="@_isBusy">Reset Filters</button>
+            <button type="button" class="btn btn-primary" @onclick="LoadEntriesAsync" disabled="@IsBusy">Search Storage</button>
+            <button type="button" class="btn btn-secondary" @onclick="ResetFiltersAsync" disabled="@IsBusy">Reset Filters</button>
         </div>
     </section>
 </div>
@@ -54,7 +54,7 @@
         <h2>Storage Entries (@_entries.Count)</h2>
         @if (!ApiClient.IsAuthenticated)
         {
-            <span class="muted">Sign in to overwrite or delete your own files (superuser for public files).</span>
+            <span class="muted">Sign in via the sidebar to overwrite or delete your own files (superuser for public files).</span>
         }
     </div>
 
@@ -63,6 +63,9 @@
             <thead>
                 <tr>
                     <th>ID</th>
+                    <th>External Identifier</th>
+                    <th>Identifier</th>
+                    <th>Context</th>
                     <th>File Name</th>
                     <th>Provider</th>
                     <th>Size</th>
@@ -71,26 +74,38 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (StorageEntryResultDto entry in _entries)
+                @if (_entries.Count == 0)
                 {
                     <tr>
-                        <td>@entry.EntityId</td>
-                        <td><strong>@(entry.Metadata.FileName ?? "(directory)")</strong></td>
-                        <td>@entry.Metadata.StorageProvider</td>
-                        <td>@FormatSize(entry.Metadata.SizeBytes)</td>
-                        <td>@entry.Metadata.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>
-                            <div class="btn-row">
-                                <a class="btn btn-sm btn-secondary" href="@($"/api/v1/storage-entry-metadata/{entry.EntityId}/download")" download>Download</a>
-                                <button class="btn btn-sm btn-secondary" @onclick="@(() => PreviewEntryAsync(entry))" disabled="@_isBusy">Preview</button>
-                                @if (ApiClient.IsAuthenticated)
-                                {
-                                    <button class="btn btn-sm btn-secondary" @onclick="@(() => BeginOverwrite(entry.EntityId))" disabled="@_isBusy">Overwrite</button>
-                                    <button class="btn btn-sm btn-danger" @onclick="@(() => DeleteEntryAsync(entry.EntityId))" disabled="@_isBusy">Delete</button>
-                                }
-                            </div>
-                        </td>
+                        <td colspan="9" class="muted table-empty">No storage entries match the current filters.</td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (StorageEntryResultDto entry in _entries)
+                    {
+                        <tr>
+                            <td>@entry.EntityId</td>
+                            <td>@UiFormatters.DisplayOrDash(entry.ExternalIdentifier)</td>
+                            <td>@UiFormatters.DisplayOrDash(entry.Metadata.Identifier)</td>
+                            <td>@UiFormatters.DisplayOrDash(entry.Metadata.Context)</td>
+                            <td><strong>@(entry.Metadata.FileName ?? "(directory)")</strong></td>
+                            <td>@entry.Metadata.StorageProvider</td>
+                            <td>@UiFormatters.FormatBytes(entry.Metadata.SizeBytes)</td>
+                            <td class="text-nowrap">@entry.Metadata.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <div class="btn-row">
+                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => DownloadEntryAsync(entry))" disabled="@IsBusy">Download</button>
+                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => PreviewEntryAsync(entry))" disabled="@IsBusy">Preview</button>
+                                    @if (ApiClient.IsAuthenticated)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BeginOverwrite(entry.EntityId))" disabled="@IsBusy">Overwrite</button>
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => DeleteEntryAsync(entry.EntityId))" disabled="@IsBusy">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -98,12 +113,12 @@
 
     @if (_overwriteEntryId.HasValue)
     {
-        <div class="stack-gap" style="padding-top: 0.75rem; border-top: 1px solid var(--border);">
+        <div class="stack-gap storage-overwrite-panel">
             <h3>Overwrite Entry #@_overwriteEntryId.Value</h3>
             <div class="btn-row">
-                <InputFile OnChange="OnOverwriteFileSelected" class="form-control" style="max-width: 340px;" />
-                <button class="btn btn-primary" @onclick="CommitOverwriteAsync" disabled="@(_isBusy || _overwriteFile is null)">Confirm Overwrite</button>
-                <button class="btn btn-secondary" @onclick="CancelOverwrite">Cancel</button>
+                <InputFile @key="_overwriteInputKey" aria-label="Select replacement file" OnChange="OnOverwriteFileSelected" class="form-control storage-overwrite-input" />
+                <button type="button" class="btn btn-primary" @onclick="CommitOverwriteAsync" disabled="@(IsBusy || _overwriteFile is null)">Confirm Overwrite</button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelOverwrite">Cancel</button>
             </div>
         </div>
     }
@@ -113,7 +128,7 @@
         <div class="stack-gap">
             <div class="card-header-row">
                 <h3>Preview: @_previewTitle</h3>
-                <button class="btn btn-sm btn-secondary" @onclick="ClearPreview">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary" @onclick="ClearPreview">Close</button>
             </div>
             <div class="code-block">@_previewContent</div>
         </div>
@@ -121,16 +136,13 @@
 </section>
 
 @code {
-    /// <summary>Callback raised whenever this tab emits a status or error notification.</summary>
-    [Parameter]
-    public EventCallback<(string Message, bool IsError)> OnStatus { get; set; }
-
     /// <summary>Monotonic authentication state counter triggering reloads on login/logout.</summary>
     [Parameter]
     public int AuthVersion { get; set; }
 
     private int _lastAuthVersion = -1;
-    private bool _isBusy;
+    private int _uploadInputKey;
+    private int _overwriteInputKey;
     private List<StorageEntryResultDto> _entries = [];
 
     private string _uploadIdentifier = "workbench";
@@ -165,12 +177,14 @@
     {
         _overwriteEntryId = entryId;
         _overwriteFile = null;
+        _overwriteInputKey++;
     }
 
     private void CancelOverwrite()
     {
         _overwriteEntryId = null;
         _overwriteFile = null;
+        _overwriteInputKey++;
     }
 
     private void ClearPreview()
@@ -187,137 +201,91 @@
         await LoadEntriesAsync();
     }
 
-    private async Task LoadEntriesAsync()
+    private Task LoadEntriesAsync() => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
-        {
-            _entries = await ApiClient.GetStorageEntriesAsync(_filterExternalId, _filterIdentifier, _filterContext);
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Could not query storage entries: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+        _entries = await ApiClient.GetStorageEntriesAsync(_filterExternalId, _filterIdentifier, _filterContext, cancellationToken: ComponentToken);
+    }, "Could not query storage entries");
 
-    private async Task UploadFileAsync()
+    private Task UploadFileAsync() => RunBusyAsync(async () =>
     {
         if (_selectedFile is null)
             return;
 
-        _isBusy = true;
-        try
+        if (string.IsNullOrWhiteSpace(_uploadIdentifier) || string.IsNullOrWhiteSpace(_uploadContext))
         {
-            ApiResultDto<StorageEntryResultDto> result = await ApiClient.UploadStorageEntryAsync(
-                _selectedFile,
-                _uploadIdentifier,
-                _uploadContext,
-                _uploadExternalId);
-
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Upload failed." : result.JoinedMessages, isError: true);
-                return;
-            }
-
-            _selectedFile = null;
-            await LoadEntriesAsync();
-            await NotifyAsync($"Uploaded storage entry #{result.Data?.EntityId}.", isError: false);
+            await NotifyAsync("Identifier and Context are required to upload a file.", isError: true);
+            return;
         }
-        catch (Exception ex)
+
+        ApiResultDto<StorageEntryResultDto> result = await ApiClient.UploadStorageEntryAsync(
+            _selectedFile,
+            _uploadIdentifier.Trim(),
+            _uploadContext.Trim(),
+            _uploadExternalId,
+            cancellationToken: ComponentToken);
+
+        if (!result.Success)
         {
-            await NotifyAsync($"Storage upload error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Upload failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private async Task CommitOverwriteAsync()
+        _selectedFile = null;
+        _uploadInputKey++;
+        await LoadEntriesAsync();
+        await NotifyAsync($"Uploaded storage entry #{result.Data?.EntityId}.", isError: false);
+    }, "Storage upload error");
+
+    private Task CommitOverwriteAsync() => RunBusyAsync(async () =>
     {
         if (!_overwriteEntryId.HasValue || _overwriteFile is null)
             return;
 
-        _isBusy = true;
-        try
-        {
-            ApiResultDto<StorageEntryResultDto> result = await ApiClient.UpdateStorageEntryFileAsync(_overwriteEntryId.Value, _overwriteFile);
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Overwrite failed." : result.JoinedMessages, isError: true);
-                return;
-            }
+        long targetId = _overwriteEntryId.Value;
+        bool confirmed = await ConfirmActionAsync($"Overwrite storage entry #{targetId} with '{_overwriteFile.Name}'? This replaces the stored file permanently.");
+        if (!confirmed)
+            return;
 
-            long overwrittenId = _overwriteEntryId.Value;
-            CancelOverwrite();
-            await LoadEntriesAsync();
-            await NotifyAsync($"Overwrote storage entry #{overwrittenId}.", isError: false);
-        }
-        catch (Exception ex)
+        ApiResultDto<StorageEntryResultDto> result = await ApiClient.UpdateStorageEntryFileAsync(targetId, _overwriteFile, ComponentToken);
+        if (!result.Success)
         {
-            await NotifyAsync($"Overwrite error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Overwrite failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private async Task DeleteEntryAsync(long entryId)
+        CancelOverwrite();
+        await LoadEntriesAsync();
+        await NotifyAsync($"Overwrote storage entry #{targetId}.", isError: false);
+    }, "Overwrite error");
+
+    private Task DeleteEntryAsync(long entryId) => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
-        {
-            ApiResultDto<object> result = await ApiClient.DeleteStorageEntryAsync(entryId);
-            if (!result.Success)
-            {
-                await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Delete failed." : result.JoinedMessages, isError: true);
-                return;
-            }
+        bool confirmed = await ConfirmActionAsync($"Delete storage entry #{entryId}? This action cannot be undone.");
+        if (!confirmed)
+            return;
 
-            await LoadEntriesAsync();
-            await NotifyAsync($"Deleted storage entry #{entryId}.", isError: false);
-        }
-        catch (Exception ex)
+        ApiResultDto<object> result = await ApiClient.DeleteStorageEntryAsync(entryId, ComponentToken);
+        if (!result.Success)
         {
-            await NotifyAsync($"Delete error: {ex.Message}", isError: true);
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Delete failed." : result.JoinedMessages, isError: true);
+            return;
         }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
 
-    private async Task PreviewEntryAsync(StorageEntryResultDto entry)
+        await LoadEntriesAsync();
+        await NotifyAsync($"Deleted storage entry #{entryId}.", isError: false);
+    }, "Delete error");
+
+    private Task DownloadEntryAsync(StorageEntryResultDto entry) => RunBusyAsync(async () =>
     {
-        _isBusy = true;
-        try
-        {
-            string raw = await ApiClient.DownloadStoredFileCsvAsync(entry.EntityId);
-            _previewTitle = $"{entry.Metadata.FileName ?? $"entry-{entry.EntityId}"} (#{entry.EntityId})";
-            _previewContent = raw.Length > 4000 ? $"{raw[..4000]}\n... (truncated)" : raw;
-        }
-        catch (Exception ex)
-        {
-            await NotifyAsync($"Preview failed: {ex.Message}", isError: true);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+        ApiResultDto<object> result = await ApiClient.DownloadStoredFileToBrowserAsync(entry.EntityId, entry.Metadata.FileName, ComponentToken);
+        if (!result.Success)
+            await NotifyAsync(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Download failed." : result.JoinedMessages, isError: true);
+    }, "Download failed");
 
-    private static string FormatSize(long bytes) => bytes switch
+    private Task PreviewEntryAsync(StorageEntryResultDto entry) => RunBusyAsync(async () =>
     {
-        >= 1024 * 1024 => $"{bytes / (1024.0 * 1024.0):F2} MB",
-        >= 1024 => $"{bytes / 1024.0:F1} KB",
-        _ => $"{bytes} B"
-    };
-
-    private Task NotifyAsync(string message, bool isError) => OnStatus.InvokeAsync((message, isError));
+        string raw = await ApiClient.DownloadStoredFileCsvAsync(entry.EntityId, ComponentToken);
+        _previewTitle = $"{entry.Metadata.FileName ?? $"entry-{entry.EntityId}"} (#{entry.EntityId})";
+        _previewContent = raw.Length > 4000 ? $"{raw[..4000]}\n... (truncated)" : raw;
+    }, "Preview failed");
 }

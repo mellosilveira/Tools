@@ -1,52 +1,64 @@
-<div class="card">
-    <h2>Real-Time Pipeline Progress (NDJSON Stream)</h2>
-    @if (Events.Count == 0)
+<div class="card stack-gap">
+    <div class="card-header-row">
+        <h2>Real-Time Pipeline Progress (NDJSON Stream)</h2>
+        @if (IsRunning && OnCancel.HasDelegate)
+        {
+            <button type="button" class="btn btn-sm btn-danger" @onclick="OnCancel">Cancel Stream</button>
+        }
+    </div>
+
+    @if (Steps.Count == 0)
     {
-        <p style="color: var(--muted); font-size: 0.9rem;">No pipeline telemetry received yet.</p>
+        <p class="muted">No pipeline telemetry received yet.</p>
     }
     else
     {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Step</th>
-                    <th>State</th>
-                    <th>Items (Processed / Received)</th>
-                    <th>Progress</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (PipelineProgressEventDto item in LatestByStep)
-                {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
                     <tr>
-                        <td>@item.StepName</td>
-                        <td>
-                            <span class="badge @GetStateClass(item.State)">@item.State</span>
-                        </td>
-                        <td>@item.ProcessedItems / @item.ReceivedItems</td>
-                        <td>@item.ProgressPercentage.ToString("F1")%</td>
+                        <th>Step</th>
+                        <th>State</th>
+                        <th>Items (Processed / Received)</th>
+                        <th>Progress</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (PipelineProgressEventDto item in Steps)
+                    {
+                        <tr>
+                            <td>@item.StepName</td>
+                            <td>
+                                <span class="badge @GetStateClass(item.State)">@item.State</span>
+                            </td>
+                            <td>@item.ProcessedItems / @item.ReceivedItems</td>
+                            <td>@item.ProgressPercentage.ToString("F1")%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
 </div>
 
 @code {
-    /// <summary>Gets or sets the list of NDJSON pipeline progress events received so far.</summary>
+    /// <summary>Gets or sets the latest NDJSON progress snapshot per pipeline step.</summary>
     [Parameter]
-    public List<PipelineProgressEventDto> Events { get; set; } = [];
+    public IReadOnlyList<PipelineProgressEventDto> Steps { get; set; } = [];
 
-    private List<PipelineProgressEventDto> LatestByStep => Events
-        .GroupBy(e => e.StepName)
-        .Select(g => g.Last())
-        .ToList();
+    /// <summary>Gets or sets whether a pipeline stream is currently active.</summary>
+    [Parameter]
+    public bool IsRunning { get; set; }
+
+    /// <summary>Optional callback raised when the user requests to cancel the active stream.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
 
     private static string GetStateClass(string state) => state switch
     {
         "Completed" => "badge-ok",
         "Started" => "badge-info",
-        "Faulted" or "Failed" => "badge-warn",
+        "Faulted" or "Failed" => "badge-danger",
         _ => "badge-info"
     };
 }

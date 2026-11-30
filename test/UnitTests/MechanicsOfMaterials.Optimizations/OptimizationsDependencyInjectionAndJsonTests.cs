@@ -209,11 +209,13 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             .Setup(s => s.GetMetadataAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MelloSilveiraTools.Core.Files.Models.StorageEntryMetadata(
                 MelloSilveiraTools.Core.Files.Models.StorageProvider.Local,
+                MelloSilveiraTools.Core.Files.Models.StorageEntryType.File,
                 "loc.csv",
-                "dir",
-                "loc.csv",
+                "pipe-1",
+                "Elastic",
                 16,
-                DateTimeOffset.UtcNow));
+                DateTimeOffset.UtcNow,
+                "loc.csv"));
 
         Mock<IRepository> repoMock = new();
         repoMock

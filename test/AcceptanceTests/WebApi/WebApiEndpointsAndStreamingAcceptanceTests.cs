@@ -96,8 +96,10 @@ public sealed class WebApiEndpointsAndStreamingAcceptanceTests : IAsyncLifetime
             Id = 1L,
             ExternalIdentifier = "EXP-KNEE-001",
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = "optimizations/experiments/knee_ligament_01.csv",
-            Directory = "optimizations/experiments",
+            Identifier = "optimizations",
+            Context = "experiments",
             FileName = "knee_ligament_01.csv",
             SizeBytes = 2048,
             ContentType = "text/csv"

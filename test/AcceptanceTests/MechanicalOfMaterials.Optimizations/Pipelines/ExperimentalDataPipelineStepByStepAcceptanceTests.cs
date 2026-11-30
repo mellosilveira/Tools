@@ -215,7 +215,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         Assert.True(storedMetadata.Count >= 2, "At least experimental segmented CSV and simulation output CSV metadata must be persisted.");
 
         StorageEntryMetadataEntity experimentalMetadata = storedMetadata.First(f =>
-            f.Directory.Contains("ExperimentalData", StringComparison.OrdinalIgnoreCase)
+            f.Context.Contains("ExperimentalData", StringComparison.OrdinalIgnoreCase)
             || f.Location.Contains("ExperimentalData", StringComparison.OrdinalIgnoreCase));
         Assert.True(File.Exists(experimentalMetadata.Location), $"Expected segmented CSV file at '{experimentalMetadata.Location}'.");
 

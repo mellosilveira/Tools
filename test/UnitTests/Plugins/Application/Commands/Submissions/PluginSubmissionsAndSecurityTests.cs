@@ -69,8 +69,10 @@ public sealed class PluginSubmissionsAndSecurityTests
             Id = 500L,
             UserId = 42L,
             StorageProvider = StorageProvider.Local,
+            StorageEntryType = StorageEntryType.File,
             Location = pendingLoc,
-            Directory = "storage/plugins/pending",
+            Identifier = "plugins",
+            Context = PluginStoragePartitions.Pending,
             FileName = "Community.v1.0.0.dll",
             SizeBytes = binaryBytes.Length,
             ContentType = "application/octet-stream"
@@ -80,7 +82,6 @@ public sealed class PluginSubmissionsAndSecurityTests
         storageMock.Setup(s => s.ExistsAsync(pendingLoc, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         storageMock.Setup(s => s.ComputeSha256Async(pendingLoc, It.IsAny<CancellationToken>())).ReturnsAsync(expectedHash);
         storageMock.Setup(s => s.ResolveLocation("plugins", PluginStoragePartitions.Incoming, "Community.v1.0.0.dll")).Returns(incomingLoc);
-        storageMock.Setup(s => s.ExtractDirectory(incomingLoc, PluginStoragePartitions.Incoming)).Returns("storage/plugins/incoming");
 
         StorageEntryMetadataEntity? promotedFile = null;
         Mock<IRepository> repoMock = new();
@@ -126,7 +127,7 @@ public sealed class PluginSubmissionsAndSecurityTests
             Assert.NotNull(promotedFile);
             Assert.Null(promotedFile.UserId);
             Assert.Equal(incomingLoc, promotedFile.Location);
-            Assert.Equal("storage/plugins/incoming", promotedFile.Directory);
+            Assert.Equal(PluginStoragePartitions.Incoming, promotedFile.Context);
             pluginServiceMock.Verify(s => s.LoadPluginsOnRuntimeAsync("Community", new PluginVersion(1, 0, 0), It.IsAny<CancellationToken>()), Times.Once);
         }
     }
@@ -211,8 +212,10 @@ public sealed class PluginSubmissionsAndSecurityTests
         {
             Id = 502L,
             UserId = 42L,
+            StorageEntryType = StorageEntryType.File,
             Location = pendingLoc,
-            Directory = "storage/plugins/pending",
+            Identifier = "plugins",
+            Context = PluginStoragePartitions.Pending,
             FileName = "Bad.v1.0.0.dll",
             SizeBytes = 10L
         };
@@ -220,7 +223,6 @@ public sealed class PluginSubmissionsAndSecurityTests
         Mock<IFileStorageService> storageMock = new();
         storageMock.Setup(s => s.ExistsAsync(pendingLoc, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         storageMock.Setup(s => s.ResolveLocation("plugins", PluginStoragePartitions.Rejected, "Bad.v1.0.0.dll")).Returns(rejectedLoc);
-        storageMock.Setup(s => s.ExtractDirectory(rejectedLoc, PluginStoragePartitions.Rejected)).Returns("storage/plugins/rejected");
 
         StorageEntryMetadataEntity? archivedFile = null;
         Mock<IRepository> repoMock = new();
@@ -252,7 +254,7 @@ public sealed class PluginSubmissionsAndSecurityTests
             Assert.NotNull(archivedFile);
             Assert.Equal(1L, archivedFile.UserId);
             Assert.Equal(rejectedLoc, archivedFile.Location);
-            Assert.Equal("storage/plugins/rejected", archivedFile.Directory);
+            Assert.Equal(PluginStoragePartitions.Rejected, archivedFile.Context);
             storageMock.Verify(s => s.MoveAsync(pendingLoc, rejectedLoc, true, It.IsAny<CancellationToken>()), Times.Once);
         }
     }

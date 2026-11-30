@@ -57,9 +57,48 @@ public sealed class ExecuteExperimentalDataPipelineValidatorTests
 
         Assert.False(result.Success);
         Assert.Contains("MechanicalModelName is required.", result.Messages);
-        Assert.Contains("StrainFileLocation must be provided.", result.Messages);
-        Assert.Contains("StressFileLocation must be provided.", result.Messages);
+        Assert.Contains("StrainFileLocation or StrainStorageEntryId must be provided.", result.Messages);
+        Assert.Contains("StressFileLocation or StressStorageEntryId must be provided.", result.Messages);
         Assert.Contains("TargetRSquared must be within the interval (0, 1].", result.Messages);
         Assert.Contains("ConfidenceLevel must be strictly between 0 and 1 (e.g. 0.95 for 95% confidence).", result.Messages);
+    }
+
+    [Fact]
+    public async Task Validate_ValidStorageEntryIds_ReturnsSuccessOk()
+    {
+        ExecuteExperimentalDataPipelineRequest request = new()
+        {
+            MechanicalModelName = "Fung",
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainStorageEntryId = 10L,
+                StressStorageEntryId = 11L
+            }
+        };
+
+        Result result = await _validator.ValidateAsync(request);
+
+        Assert.True(result.Success);
+        Assert.Empty(result.Messages);
+    }
+
+    [Fact]
+    public async Task Validate_NonPositiveStorageEntryIds_ReturnsBadRequest()
+    {
+        ExecuteExperimentalDataPipelineRequest request = new()
+        {
+            MechanicalModelName = "Fung",
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainStorageEntryId = 0L,
+                StressStorageEntryId = -5L
+            }
+        };
+
+        Result result = await _validator.ValidateAsync(request);
+
+        Assert.False(result.Success);
+        Assert.Contains("StrainStorageEntryId must be greater than zero when specified.", result.Messages);
+        Assert.Contains("StressStorageEntryId must be greater than zero when specified.", result.Messages);
     }
 }

@@ -135,7 +135,7 @@ public sealed class PostgresIntegrationTests
             // 3. Anonymous user: creates public records (user_id IS NULL), reads public,
             //    handles NULLS NOT DISTINCT TryInsert conflict, and CANNOT update/delete.
             // =========================================================================
-            StorageEntryMetadata publicFileMeta = new(StorageProvider.Local, $"samples/{suffix}/public_acl.csv", $"samples/{suffix}", "public_acl.csv", 2048, DateTimeOffset.UtcNow);
+            StorageEntryMetadata publicFileMeta = new(StorageProvider.Local, StorageEntryType.File, $"samples/{suffix}/public_acl.csv", "samples", suffix, 2048, DateTimeOffset.UtcNow, "public_acl.csv");
             long publicFileId;
             using (currentUserProvider.BeginScope(null))
             {
@@ -168,7 +168,7 @@ public sealed class PostgresIntegrationTests
             long userASimId;
             using (currentUserProvider.BeginScope(userAId))
             {
-                StorageEntryMetadata userAFileMeta = new(StorageProvider.Local, $"uA/{suffix}/private.csv", $"uA/{suffix}", "private.csv", 1024, DateTimeOffset.UtcNow);
+                StorageEntryMetadata userAFileMeta = new(StorageProvider.Local, StorageEntryType.File, $"uA/{suffix}/private.csv", "uA", suffix, 1024, DateTimeOffset.UtcNow, "private.csv");
                 userAFileId = await repository.InsertAsync(StorageEntryMetadataEntity.Create(userAFileMeta, $"UA-{suffix}", "text/csv"));
 
                 StorageEntryMetadataEntity? fetchedOwn = await repository.GetAsync<StorageEntryMetadataEntity>(userAFileId);
@@ -304,8 +304,10 @@ public sealed class PostgresIntegrationTests
                 {
                     ExternalIdentifier = $"CommunityModel_{suffix}@v1.0.0",
                     StorageProvider = StorageProvider.Local,
+                    StorageEntryType = StorageEntryType.File,
                     Location = $"plugins/pending/CommunityModel_{suffix}.v1.0.0.dll",
-                    Directory = "plugins/pending",
+                    Identifier = "plugins",
+                    Context = "pending",
                     FileName = $"CommunityModel_{suffix}.v1.0.0.dll",
                     SizeBytes = 1024,
                     ContentType = "application/octet-stream"
@@ -314,8 +316,10 @@ public sealed class PostgresIntegrationTests
                 {
                     ExternalIdentifier = $"CommunityModel_{suffix}@v1.0.1",
                     StorageProvider = StorageProvider.Local,
+                    StorageEntryType = StorageEntryType.File,
                     Location = $"plugins/pending/CommunityModel_{suffix}.v1.0.1.dll",
-                    Directory = "plugins/pending",
+                    Identifier = "plugins",
+                    Context = "pending",
                     FileName = $"CommunityModel_{suffix}.v1.0.1.dll",
                     SizeBytes = 1024,
                     ContentType = "application/octet-stream"
@@ -369,8 +373,8 @@ public sealed class PostgresIntegrationTests
                 Assert.True(await repository.TryUpdateAsync(pendingFileRow with
                 {
                     UserId = null,
-                    Location = $"plugins/incoming/CommunityModel_{suffix}.v1.0.0.dll",
-                    Directory = "plugins/incoming"
+                    Context = "incoming",
+                    Location = $"plugins/incoming/CommunityModel_{suffix}.v1.0.0.dll"
                 }));
 
                 PluginSubmissionEntity pendingRow = (await repository.GetAsync<PluginSubmissionEntity>(approvedSubmissionId))!;

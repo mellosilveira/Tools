@@ -239,7 +239,8 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
 
         // Assert
         Assert.Equal(StorageProvider.BlobStorage, meta.StorageProvider);
-        Assert.Equal("dir", meta.Directory);
+        Assert.Equal(StorageEntryType.File, meta.StorageEntryType);
+        Assert.Equal("dir/data.csv", meta.Location);
         Assert.Equal("data.csv", meta.FileName);
         Assert.Equal(256L, meta.SizeBytes);
 
@@ -303,7 +304,7 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
 
         // Act
         List<StorageEntryMetadata> results = [];
-        await foreach (StorageEntryMetadata item in _service.ListFilesAsync("id", "ctx"))
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File))
             results.Add(item);
 
         // Assert
@@ -372,10 +373,10 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
             .Setup(c => c.GetBlobsByHierarchyAsync(BlobTraits.None, BlobStates.None, "/", It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(AsyncPageable<BlobHierarchyItem>.FromPages([]));
 
-        await foreach (StorageEntryMetadata _ in _service.ListFilesAsync("empty", "ctx")) { }
+        await foreach (StorageEntryMetadata _ in _service.ListEntriesAsync("empty", "ctx", StorageEntryType.File)) { }
         await foreach (StorageEntryMetadata _ in _service.ListEntriesAsync("empty", "ctx")) { }
 
-        // Page with null LastModified and null ContentLength in both ListFilesAsync and ListEntriesAsync
+        // Page with null LastModified and null ContentLength in both file and hierarchy modes
         Page<BlobItem> nullMetaPage = Page<BlobItem>.FromValues(
             [BlobsModelFactory.BlobItem("prefix/id/ctx/nulls.csv", properties: BlobsModelFactory.BlobItemProperties(false, lastModified: null, contentLength: null))],
             continuationToken: null,
@@ -393,7 +394,7 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
             .Returns(AsyncPageable<BlobHierarchyItem>.FromPages([nullHierarchyPage]));
 
         List<StorageEntryMetadata> files = [];
-        await foreach (StorageEntryMetadata item in _service.ListFilesAsync("id", "ctx"))
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File))
             files.Add(item);
         Assert.Single(files);
         Assert.Equal(_timeProvider.GetUtcNow(), files[0].CreatedAt);
@@ -405,7 +406,7 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
         Assert.Single(entries);
         Assert.Equal(_timeProvider.GetUtcNow(), entries[0].CreatedAt);
 
-        // Exceptions in ListFilesAsync and ListEntriesAsync
+        // Exceptions in ListEntriesAsync (file and hierarchy modes)
         _containerMock
             .Setup(c => c.GetBlobsAsync(BlobTraits.None, BlobStates.None, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Throws(new RequestFailedException(500, "Blob list fail"));
@@ -415,7 +416,7 @@ public sealed class BlobStorageFileStorageServiceTests : IDisposable
 
         await Assert.ThrowsAsync<RequestFailedException>(async () =>
         {
-            await foreach (StorageEntryMetadata _ in _service.ListFilesAsync("id", "ctx")) { }
+            await foreach (StorageEntryMetadata _ in _service.ListEntriesAsync("id", "ctx", StorageEntryType.File)) { }
         });
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {

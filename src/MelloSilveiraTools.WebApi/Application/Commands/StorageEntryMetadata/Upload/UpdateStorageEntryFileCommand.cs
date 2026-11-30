@@ -20,12 +20,14 @@ namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Up
 /// <param name="repository">Relational repository for metadata persistence.</param>
 /// <param name="serviceLocator">Service locator used to resolve the target <see cref="IFileStorageService"/>.</param>
 /// <param name="currentUserProvider">Optional user context provider used to enforce file ownership before overwriting.</param>
+/// <param name="mapper">Optional mapper converting storage metadata into <see cref="StorageEntryResultData"/>.</param>
 public sealed class UpdateStorageEntryFileCommand(
     ILogger<UpdateStorageEntryFileCommand> logger,
     IValidator<UpdateStorageEntryFileRequest> validator,
+    ICurrentUserProvider currentUserProvider,
     IRepository repository,
     ServiceLocator serviceLocator,
-    ICurrentUserProvider? currentUserProvider = null)
+    StorageEntryResultMapper mapper)
     : CommandBaseWithData<UpdateStorageEntryFileRequest, StorageEntryResultData>(validator)
 {
     /// <inheritdoc/>
@@ -56,7 +58,9 @@ public sealed class UpdateStorageEntryFileCommand(
         string contentType = request.File.Headers is null || string.IsNullOrWhiteSpace(request.File.ContentType) ? "application/octet-stream" : request.File.ContentType;
         StorageEntryMetadataEntity replacementEntity = StorageEntryMetadataEntity.Create(updatedMetadata, existing.ExternalIdentifier, contentType) with
         {
-            UserId = existing.UserId
+            UserId = existing.UserId,
+            Identifier = string.IsNullOrWhiteSpace(updatedMetadata.Identifier) ? existing.Identifier : updatedMetadata.Identifier,
+            Context = string.IsNullOrWhiteSpace(updatedMetadata.Context) ? existing.Context : updatedMetadata.Context
         };
 
         try
@@ -70,7 +74,7 @@ public sealed class UpdateStorageEntryFileCommand(
                 return Result.CreateUnknownError("Failed to insert replacement metadata for storage entry.");
             }
 
-            return new StorageEntryResultData(insertResult.Data, updatedMetadata);
+            return mapper.Map(insertResult.Data, updatedMetadata, replacementEntity.ExternalIdentifier, replacementEntity.Identifier, replacementEntity.Context);
         }
         catch (Exception ex)
         {

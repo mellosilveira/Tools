@@ -1,3 +1,5 @@
+using MelloSilveiraTools.Core.ExtensionMethods;
+using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Pipelines;
 using MelloSilveiraTools.Core.Pipelines.Commands;
 using MelloSilveiraTools.Core.Pipelines.Notifiers;
@@ -22,21 +24,26 @@ public sealed class ExecuteParametricSweepPipeline(
     : ExecutePipeline<ExecuteParametricSweepPipelineRequest, ParametricSweepPipelineInput, string>(logger, progressNotifier, pipeline, validator)
 {
     /// <inheritdoc/>
-    protected override ParametricSweepPipelineInput MapToInput(ExecuteParametricSweepPipelineRequest request) => new()
+    protected override Task<Result<ParametricSweepPipelineInput>> ResolveInputAsync(ExecuteParametricSweepPipelineRequest request, CancellationToken cancellationToken = default)
     {
-        Identifier = string.IsNullOrWhiteSpace(request.Identifier) ? Guid.NewGuid().ToString("N") : request.Identifier,
-        MechanicalModelName = request.MechanicalModelName,
-        Baseline = request.Baseline,
-        ConstantVariables = request.ConstantVariables,
-        ArrayVariables = request.ArrayVariables,
-        BaseStrain = request.BaseStrain,
-        StrainRange = request.StrainRange,
-        RampTimeConsideration = request.RampTimeConsideration,
-        RampTime = request.RampTime,
-        InitialTime = request.InitialTime,
-        TimeStep = request.TimeStep,
-        FinalTime = request.FinalTime,
-        RootFindingAlgorithm = request.RootFindingAlgorithm,
-        BaseRootFindingInput = request.BaseRootFindingInput,
-    };
+        ParametricSweepPipelineInput input = new()
+        {
+            Identifier = string.IsNullOrWhiteSpace(request.Identifier) ? Guid.NewGuid().ToString("N") : request.Identifier,
+            MechanicalModelName = request.MechanicalModelName,
+            Baseline = request.Baseline,
+            ConstantVariables = request.ConstantVariables,
+            ArrayVariables = request.ArrayVariables,
+            BaseStrain = request.BaseStrain,
+            StrainRange = request.StrainRange,
+            RampTimeConsideration = request.RampTimeConsideration,
+            RampTime = request.RampTime,
+            InitialTime = request.InitialTime,
+            TimeStep = request.TimeStep,
+            FinalTime = request.FinalTime,
+            RootFindingAlgorithm = request.RootFindingAlgorithm,
+            BaseRootFindingInput = request.BaseRootFindingInput,
+        };
+
+        return Result.CreateSuccessOk(input).ToTask();
+    }
 }

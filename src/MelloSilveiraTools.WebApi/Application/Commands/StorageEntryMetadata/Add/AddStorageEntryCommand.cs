@@ -16,11 +16,13 @@ namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Cr
 /// <param name="validator">Validator for create requests.</param>
 /// <param name="repository">Relational repository for metadata persistence.</param>
 /// <param name="serviceLocator">Service locator used to resolve keyed or default <see cref="IFileStorageService"/>.</param>
+/// <param name="mapper">Optional mapper converting storage metadata into <see cref="StorageEntryResultData"/>.</param>
 public sealed class AddStorageEntryCommand(
     ILogger<AddStorageEntryCommand> logger,
     IValidator<AddStorageEntryRequest> validator,
     IRepository repository,
-    ServiceLocator serviceLocator)
+    ServiceLocator serviceLocator,
+    StorageEntryResultMapper mapper)
     : CommandBaseWithData<AddStorageEntryRequest, StorageEntryResultData>(validator)
 {
     /// <inheritdoc/>
@@ -45,8 +47,13 @@ public sealed class AddStorageEntryCommand(
 
             Core.Files.Models.StorageEntryMetadata metadata = await fileStorageService.GetMetadataAsync(location, cancellationToken).ConfigureAwait(false);
 
+            string externalIdentifier = string.IsNullOrWhiteSpace(request.ExternalIdentifier) ? Guid.NewGuid().ToString("N") : request.ExternalIdentifier;
             string contentType = request.File.Headers is null || string.IsNullOrWhiteSpace(request.File.ContentType) ? "application/octet-stream" : request.File.ContentType;
-            StorageEntryMetadataEntity entity = StorageEntryMetadataEntity.Create(metadata, request.ExternalIdentifier, contentType);
+            StorageEntryMetadataEntity entity = StorageEntryMetadataEntity.Create(metadata, externalIdentifier, contentType) with
+            {
+                Identifier = string.IsNullOrWhiteSpace(metadata.Identifier) ? request.Identifier : metadata.Identifier,
+                Context = string.IsNullOrWhiteSpace(metadata.Context) ? request.Context : metadata.Context
+            };
 
             Result<long> insertResult = await repository.TryInsertAsync(entity, cancellationToken).ConfigureAwait(false);
             if (!insertResult.Success)
@@ -55,7 +62,7 @@ public sealed class AddStorageEntryCommand(
                 return Result.CreateError(insertResult.StatusCode, $"Failed to persist metadata: {insertResult.JoinedMessages}");
             }
 
-            return new StorageEntryResultData(insertResult.Data, metadata);
+            return mapper.Map(insertResult.Data, metadata, entity.ExternalIdentifier, request.Identifier, request.Context);
         }
         catch (Exception ex)
         {

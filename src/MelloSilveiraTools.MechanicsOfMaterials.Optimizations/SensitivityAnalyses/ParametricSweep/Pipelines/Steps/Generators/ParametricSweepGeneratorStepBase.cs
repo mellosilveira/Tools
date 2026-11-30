@@ -21,6 +21,12 @@ public abstract class ParametricSweepGeneratorStepBase<TConstitutiveParameters> 
     public string Name => GetType().Name;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> ConstantVariableNames => [.. GetVariableVariations().Select(static variation => variation.VariableName)];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ArrayVariableNames => [.. GetArrayVariableVariations().Select(static variation => variation.VariableName)];
+
+    /// <inheritdoc />
     public IEnumerable<(string VariableName, RangeParameters VariableRange, IEnumerable<ParametricSweepInput> Inputs)> Execute(ParametricSweepPipelineInput input, CancellationToken cancellationToken = default)
     {
         TConstitutiveParameters baseline = (TConstitutiveParameters)input.Baseline;

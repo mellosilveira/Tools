@@ -84,7 +84,7 @@ public sealed class ParametricSweepPipelineAcceptanceTests
         Assert.Equal(testIdentifier, result.Data);
 
         List<StorageEntryMetadata> generatedFiles = [];
-        await foreach (StorageEntryMetadata file in _fileStorageService.ListFilesAsync(testIdentifier, "SensitivityAnalysis", CancellationToken.None))
+        await foreach (StorageEntryMetadata file in _fileStorageService.ListEntriesAsync(testIdentifier, "SensitivityAnalysis", StorageEntryType.File, CancellationToken.None))
         {
             generatedFiles.Add(file);
         }
@@ -166,7 +166,7 @@ public sealed class ParametricSweepPipelineAcceptanceTests
         Assert.True(result.Success, result.JoinedMessages);
 
         List<StorageEntryMetadata> generatedFiles = [];
-        await foreach (StorageEntryMetadata file in _fileStorageService.ListFilesAsync(testIdentifier, "SensitivityAnalysis", CancellationToken.None))
+        await foreach (StorageEntryMetadata file in _fileStorageService.ListEntriesAsync(testIdentifier, "SensitivityAnalysis", StorageEntryType.File, CancellationToken.None))
         {
             generatedFiles.Add(file);
         }
@@ -223,7 +223,7 @@ public sealed class ParametricSweepPipelineAcceptanceTests
         Assert.True(result.Success, result.JoinedMessages);
 
         List<StorageEntryMetadata> generatedFiles = [];
-        await foreach (StorageEntryMetadata file in _fileStorageService.ListFilesAsync(testIdentifier, "SensitivityAnalysis", CancellationToken.None))
+        await foreach (StorageEntryMetadata file in _fileStorageService.ListEntriesAsync(testIdentifier, "SensitivityAnalysis", StorageEntryType.File, CancellationToken.None))
         {
             generatedFiles.Add(file);
         }

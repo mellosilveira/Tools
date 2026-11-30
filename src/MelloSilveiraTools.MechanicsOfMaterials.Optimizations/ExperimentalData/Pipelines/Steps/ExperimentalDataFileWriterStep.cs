@@ -40,7 +40,7 @@ public sealed class ExperimentalDataFileWriterStep : IAsyncPipelineStep<Segmente
     /// <returns>A tuple containing the resolved storage location and the initialized writer step.</returns>
     public static async Task<(string Location, ExperimentalDataFileWriterStep Step)> CreateAsync(IFileStorageService fileStorageService, string pipelineIdentifier, CancellationToken cancellationToken = default)
     {
-        (Stream stream, string location) = await fileStorageService.CreateWriteTimebasedAsync(Context, pipelineIdentifier, FileExtensions.CommaSeparatedValues, cancellationToken).ConfigureAwait(false);
+        (Stream stream, string location) = await fileStorageService.CreateWriteTimebasedAsync(pipelineIdentifier, Context, FileExtensions.CommaSeparatedValues, cancellationToken).ConfigureAwait(false);
         CsvFileWriter writer = new(stream, CsvHeader);
         return (location, new ExperimentalDataFileWriterStep(location, writer));
     }

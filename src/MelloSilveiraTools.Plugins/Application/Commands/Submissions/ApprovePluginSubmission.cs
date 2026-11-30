@@ -85,8 +85,8 @@ public class ApprovePluginSubmission(
         StorageEntryMetadataEntity promotedFile = fileMetadata with
         {
             UserId = null,
-            Location = incomingLocation,
-            Directory = fileStorageService.ExtractDirectory(incomingLocation, PluginStoragePartitions.Incoming)
+            Context = PluginStoragePartitions.Incoming,
+            Location = incomingLocation
         };
 
         bool fileUpdated = await repository.TryUpdateAsync(promotedFile, cancellationToken).ConfigureAwait(false);

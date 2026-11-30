@@ -71,7 +71,6 @@ public class SubmitPlugin(
                 Sha256Hash = sha256Hash,
                 Status = PluginSubmissionStatus.Pending
             },
-            now,
             cancellationToken).ConfigureAwait(false);
 
         logger.LogInformation(

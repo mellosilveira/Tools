@@ -43,19 +43,18 @@ public sealed class LocalFileStorageServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies Provider property and ResolveLocation partitioning with and without context.
+    /// Verifies Provider property and ResolveLocation canonical partitioning and empty-context rejection.
     /// </summary>
     [Fact]
-    public void ResolveLocation_WithValidAndEmptyContext_ResolvesInsideBaseDirectory()
+    public void ResolveLocation_WithValidPartition_ResolvesInsideBaseDirectory()
     {
         // Act
         string withContext = _service.ResolveLocation("run-1", "exports", "data.csv");
-        string withoutContext = _service.ResolveLocation("run-1", string.Empty, "data.csv");
 
         // Assert
         Assert.Equal(StorageProvider.Local, _service.Provider);
         Assert.Equal(Path.GetFullPath(Path.Combine(_baseDirectory, "run-1", "exports", "data.csv")), withContext);
-        Assert.Equal(Path.GetFullPath(Path.Combine(_baseDirectory, "run-1", "data.csv")), withoutContext);
+        Assert.Throws<ArgumentException>(() => _service.ResolveLocation("run-1", string.Empty, "data.csv"));
     }
 
     /// <summary>
@@ -73,27 +72,32 @@ public sealed class LocalFileStorageServiceTests : IDisposable
             await writeStream.WriteAsync(payload);
 
         // Assert - Exists & Read & Metadata
-        Assert.True(await _service.ExistsAsync("exp-1", "raw", "sample.txt"));
         Assert.True(await _service.ExistsAsync(location));
 
-        await using (Stream readStream = await _service.OpenReadAsync("exp-1", "raw", "sample.txt"))
+        await using (Stream readStream = await _service.OpenReadAsync(location))
         using (StreamReader reader = new(readStream))
             Assert.Equal("hello-biomechanics", await reader.ReadToEndAsync());
 
-        StorageEntryMetadata fileMeta = await _service.GetMetadataAsync("exp-1", "raw", "sample.txt");
+        StorageEntryMetadata fileMeta = await _service.GetMetadataAsync(location);
         Assert.Equal(StorageProvider.Local, fileMeta.StorageProvider);
+        Assert.Equal(StorageEntryType.File, fileMeta.StorageEntryType);
         Assert.Equal(location, fileMeta.Location);
+        Assert.Equal("exp-1", fileMeta.Identifier);
+        Assert.Equal("raw", fileMeta.Context);
         Assert.Equal("sample.txt", fileMeta.FileName);
         Assert.Equal(payload.Length, fileMeta.SizeBytes);
 
         // Act & Assert - Directory Metadata
         string dirPath = Path.GetDirectoryName(location)!;
         StorageEntryMetadata dirMeta = await _service.GetMetadataAsync(dirPath);
+        Assert.Equal(StorageEntryType.Directory, dirMeta.StorageEntryType);
+        Assert.Equal("exp-1", dirMeta.Identifier);
+        Assert.Equal("raw", dirMeta.Context);
         Assert.Null(dirMeta.FileName);
         Assert.Equal(payload.Length, dirMeta.SizeBytes);
 
         // Act & Assert - Delete
-        Assert.True(await _service.DeleteAsync("exp-1", "raw", "sample.txt"));
+        Assert.True(await _service.DeleteAsync(location));
         Assert.False(await _service.ExistsAsync(location));
         Assert.False(await _service.DeleteAsync(location));
     }
@@ -144,15 +148,19 @@ public sealed class LocalFileStorageServiceTests : IDisposable
 
         // Act
         List<StorageEntryMetadata> filesOnly = [];
-        await foreach (StorageEntryMetadata item in _service.ListFilesAsync("exp-3", "data"))
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("exp-3", "data", StorageEntryType.File))
             filesOnly.Add(item);
+
+        List<StorageEntryMetadata> dirsOnly = [];
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("exp-3", "data", StorageEntryType.Directory))
+            dirsOnly.Add(item);
 
         List<StorageEntryMetadata> entries = [];
         await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("exp-3", "data"))
             entries.Add(item);
 
         List<StorageEntryMetadata> missingFiles = [];
-        await foreach (StorageEntryMetadata item in _service.ListFilesAsync("nonexistent", "data"))
+        await foreach (StorageEntryMetadata item in _service.ListEntriesAsync("nonexistent", "data", StorageEntryType.File))
             missingFiles.Add(item);
 
         List<StorageEntryMetadata> missingEntries = [];
@@ -161,8 +169,14 @@ public sealed class LocalFileStorageServiceTests : IDisposable
 
         // Assert
         Assert.Single(filesOnly);
+        Assert.Equal(StorageEntryType.File, filesOnly[0].StorageEntryType);
         Assert.Equal("a.txt", filesOnly[0].FileName);
         Assert.Equal(5L, filesOnly[0].SizeBytes);
+
+        Assert.Single(dirsOnly);
+        Assert.Equal(StorageEntryType.Directory, dirsOnly[0].StorageEntryType);
+        Assert.Null(dirsOnly[0].FileName);
+        Assert.Equal(4L, dirsOnly[0].SizeBytes);
 
         Assert.Equal(2, entries.Count);
         StorageEntryMetadata fileEntry = Assert.Single(entries, e => e.FileName is not null);
@@ -190,26 +204,15 @@ public sealed class LocalFileStorageServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies empty-context path resolution and relative write paths in CreateWriteStream.
+    /// Verifies empty or whitespace identifier/context/fileName partition arguments are strictly rejected.
     /// </summary>
     [Fact]
-    public async Task EmptyContext_AndRelativeDirectoryName_BehaveCorrectly()
+    public async Task StrictPartitionValidation_RejectsEmptyIdentifierContextOrFileName()
     {
-        // Empty context hits GetDirectory false branch
-        (Stream writeStream, string location) = await _service.CreateWriteAsync("exp-empty", string.Empty, "root.txt");
-        await using (writeStream)
-            await writeStream.WriteAsync("abc"u8.ToArray());
-
-        Assert.True(await _service.ExistsAsync("exp-empty", string.Empty, "root.txt"));
-        Assert.Equal(Path.Combine(_baseDirectory, "exp-empty", "root.txt"), location);
-
-        // Symlink/ReparsePoint skip branch in GetDirectorySizeSecure (when OS permits symlink or directory cleanup)
-        string missingDriveMeta = Path.Combine(_baseDirectory, "exp-empty");
-        StorageEntryMetadata dirMeta = await _service.GetMetadataAsync(missingDriveMeta);
-        Assert.Equal(3L, dirMeta.SizeBytes);
-
-        // OpenReadAsync missing file error path
-        await Assert.ThrowsAsync<FileNotFoundException>(() => _service.OpenReadAsync("exp-empty", string.Empty, "missing.txt").AsTask());
+        Assert.Throws<ArgumentException>(() => _service.ResolveLocation("exp-empty", string.Empty, "root.txt"));
+        Assert.Throws<ArgumentException>(() => _service.ResolveLocation(string.Empty, "raw", "root.txt"));
+        Assert.Throws<ArgumentException>(() => _service.ResolveLocation("exp-empty", "raw", string.Empty));
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateWriteAsync("exp-empty", string.Empty, "root.txt").AsTask());
     }
 
     /// <summary>
@@ -222,9 +225,6 @@ public sealed class LocalFileStorageServiceTests : IDisposable
         string withContext = _service.ResolveLocation("run-1", "exports", "data.csv");
         Assert.Equal(("run-1", "exports", "data.csv"), _service.ParseLocation(withContext));
 
-        string withoutContext = _service.ResolveLocation("run-1", string.Empty, "data.csv");
-        Assert.Throws<FormatException>(() => _service.ParseLocation(withoutContext));
-
         string nestedContext = _service.ResolveLocation("exp-9", "raw/sub", "strain.csv");
         Assert.Throws<FormatException>(() => _service.ParseLocation(nestedContext));
 
@@ -233,32 +233,27 @@ public sealed class LocalFileStorageServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies <c>ExtractDirectory</c>, <c>MoveAsync</c>, <c>ComputeSha256Async</c>, and <c>WriteAndHashAsync</c>
+    /// Verifies <c>MoveAsync</c>, <c>ComputeSha256Async</c>, and <c>WriteAndHashAsync</c>
     /// inherited from <c>FileStorageServiceBase</c>.
     /// </summary>
     [Fact]
-    public async Task ExtractDirectory_MoveAsync_ComputeSha256Async_And_WriteAndHashAsync_WorkEndToEnd()
+    public async Task MoveAsync_ComputeSha256Async_And_WriteAndHashAsync_WorkEndToEnd()
     {
         byte[] payload = "plugin-binary-payload"u8.ToArray();
         string expectedHash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(payload));
 
-        // WriteAndHashAsync writes file, computes SHA-256, and returns normalized directory
+        // WriteAndHashAsync writes file, computes SHA-256, and returns byte count
         using MemoryStream source = new(payload);
-        (string pendingLocation, string pendingDirectory, string actualHash, long sizeBytes) = await _service.WriteAndHashAsync("plugins", "pending", "Sample.v1.0.0.dll", source);
+        (string pendingLocation, string actualHash, long sizeBytes) = await _service.WriteAndHashAsync("plugins", "pending", "Sample.v1.0.0.dll", source);
 
         Assert.Equal(expectedHash, actualHash);
         Assert.Equal(payload.Length, sizeBytes);
         Assert.True(await _service.ExistsAsync(pendingLocation));
-        Assert.Equal(_service.ExtractDirectory(pendingLocation, "pending"), pendingDirectory);
-        Assert.Equal("fallback-dir", _service.ExtractDirectory("barefile.dll", "fallback-dir"));
-        Assert.Equal(string.Empty, _service.ExtractDirectory("barefile.dll"));
-
-        // ComputeSha256Async matches both overloads
         Assert.Equal(expectedHash, await _service.ComputeSha256Async(pendingLocation));
-        Assert.Equal(expectedHash, await _service.ComputeSha256Async("plugins", "pending", "Sample.v1.0.0.dll"));
 
-        // MoveAsync (partition overload) relocates file and deletes source
-        string incomingLocation = await _service.MoveAsync(pendingLocation, "plugins", "incoming", "Sample.v1.0.0.dll");
+        // MoveAsync relocates file and deletes source
+        string incomingLocation = _service.ResolveLocation("plugins", "incoming", "Sample.v1.0.0.dll");
+        await _service.MoveAsync(pendingLocation, incomingLocation);
         Assert.False(await _service.ExistsAsync(pendingLocation));
         Assert.True(await _service.ExistsAsync(incomingLocation));
         Assert.Equal(expectedHash, await _service.ComputeSha256Async(incomingLocation));
@@ -269,7 +264,7 @@ public sealed class LocalFileStorageServiceTests : IDisposable
 
         // MoveAsync with overwrite=false throws when destination already exists
         using MemoryStream secondSource = new("other"u8.ToArray());
-        (string otherLocation, _, _, _) = await _service.WriteAndHashAsync("plugins", "pending", "Other.v1.0.0.dll", secondSource);
+        (string otherLocation, _, _) = await _service.WriteAndHashAsync("plugins", "pending", "Other.v1.0.0.dll", secondSource);
         await Assert.ThrowsAsync<IOException>(() => _service.MoveAsync(otherLocation, incomingLocation, overwrite: false).AsTask());
         Assert.True(await _service.ExistsAsync(otherLocation));
 

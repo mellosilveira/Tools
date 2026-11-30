@@ -7,7 +7,7 @@ namespace MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 /// Increments through the domain systematically, identifying where the target error threshold is minimized.
 /// </summary>
 /// <param name="logger">Optional logger for telemetry and failure reporting.</param>
-public class StepByStepMethod(ILogger<StepByStepMethod>? logger = null) : RootFinding(logger)
+public class StepByStepMethod(ILogger<StepByStepMethod> logger) : RootFinding(logger)
 {
     /// <inheritdoc/>
     public override (double Root, double Error) FindRoot(RootFindingInput input, Func<double, double> function)

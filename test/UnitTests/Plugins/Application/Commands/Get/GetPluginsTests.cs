@@ -87,8 +87,8 @@ public sealed class GetPluginsTests
     public async Task InspectPlugins_PreservesStorageEntryMetadataAcrossPartitions()
     {
         DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
-        StorageEntryMetadata loadedFile = new(StorageProvider.Local, "/storage/plugins/loaded/P1.v1.0.0.dll", "/storage/plugins/loaded", "P1.v1.0.0.dll", 4096, now);
-        StorageEntryMetadata pendingFile = new(StorageProvider.Local, "/storage/plugins/pending/P2.v1.0.0.dll", "/storage/plugins/pending", "P2.v1.0.0.dll", 2048, now);
+        StorageEntryMetadata loadedFile = new(StorageProvider.Local, StorageEntryType.File, "/storage/plugins/loaded/P1.v1.0.0.dll", "plugins", "loaded", 4096, now, "P1.v1.0.0.dll");
+        StorageEntryMetadata pendingFile = new(StorageProvider.Local, StorageEntryType.File, "/storage/plugins/pending/P2.v1.0.0.dll", "plugins", "pending", 2048, now, "P2.v1.0.0.dll");
 
         PluginInfo loadedItem = new()
         {

@@ -308,8 +308,14 @@ public sealed class MinimalApiEndpointsHttpTests
             Assert.NotEqual(firstId, secondId);
 
             // 2. GET list & verify anonymous DELETE is blocked with 401 Unauthorized when requireAuthForMutations=true
+            // Also verify anonymous responses omit Metadata.Location while authenticated responses include it.
             HttpResponseMessage listResp = await client.GetAsync("/api/v1/storage-entry-metadata?Identifier=id-1&Context=ctx-1");
             Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
+            using (JsonDocument anonDoc = JsonDocument.Parse(await listResp.Content.ReadAsStringAsync()))
+            {
+                JsonElement firstMetadata = anonDoc.RootElement.GetProperty("data")[0].GetProperty("metadata");
+                Assert.False(firstMetadata.TryGetProperty("location", out _));
+            }
 
             HttpResponseMessage unauthDelete = await client.DeleteAsync($"/api/v1/storage-entry-metadata/{firstId}");
             Assert.Equal(HttpStatusCode.Unauthorized, unauthDelete.StatusCode);
@@ -318,6 +324,15 @@ public sealed class MinimalApiEndpointsHttpTests
             AuthenticationJweTokenService tokenService = new(TimeProvider.System, jwtSettings);
             string adminToken = tokenService.Generate(1L).Value;
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+            HttpResponseMessage authListResp = await client.GetAsync("/api/v1/storage-entry-metadata?Identifier=id-1&Context=ctx-1");
+            Assert.Equal(HttpStatusCode.OK, authListResp.StatusCode);
+            using (JsonDocument authDoc = JsonDocument.Parse(await authListResp.Content.ReadAsStringAsync()))
+            {
+                JsonElement firstMetadata = authDoc.RootElement.GetProperty("data")[0].GetProperty("metadata");
+                Assert.True(firstMetadata.TryGetProperty("location", out JsonElement locElement));
+                Assert.False(string.IsNullOrWhiteSpace(locElement.GetString()));
+            }
 
             using MultipartFormDataContent putContent = new();
             ByteArrayContent updatedBytes = new(Encoding.UTF8.GetBytes("a,b\n9,9\n"));
@@ -374,7 +389,14 @@ public sealed class MinimalApiEndpointsHttpTests
 
         try
         {
+            long nextEntityId = 49L;
             Mock<IRepository> repoMock = new();
+            repoMock
+                .Setup(r => r.GetAsync<UserEntity>(1L, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserEntity { Id = 1L, Username = "admin", PasswordHash = "h", IsActive = true, IsSuperuser = true });
+            repoMock
+                .Setup(r => r.TryInsertAsync(It.IsAny<StorageEntryMetadataEntity>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => Result.CreateSuccessCreated(Interlocked.Increment(ref nextEntityId)));
             repoMock
                 .Setup(r => r.InsertAsync(It.IsAny<StorageEntryMetadataEntity>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(50L);
@@ -386,6 +408,7 @@ public sealed class MinimalApiEndpointsHttpTests
                 .Returns((MechanicalModelCurveFitOutputFilter _, Pagination? _, CancellationToken ct) =>
                     StreamEntitiesAsync(Array.Empty<MechanicalModelCurveFitOutputEntity>(), ct));
 
+            JwtSettings jwtSettings = CreateJwtSettings();
             ResiliencePipelineSettings resilience = CreateResilienceSettings();
             PipelineStepOptions stepOptions = new(1, 32, true);
 
@@ -422,15 +445,20 @@ public sealed class MinimalApiEndpointsHttpTests
                     },
                     new ParametricSweepSettings { IngestionBufferCapacity = 16 })
                 .AddWebApiServices(resilience)
+                .AddJweAuthentication(jwtSettings)
                 .ConfigureToolsHttpJsonOptions()
                 .AddSingleton(repoMock.Object);
 
             await using WebApplication app = builder.Build();
+            app.UseWebApiSecurityPipeline(useRateLimiter: false);
             app.MapMechanicsOfMaterialsEndpoints();
             app.MapExperimentalDataEndpoints();
             app.MapParametricSweepEndpoints();
             app.MapPipelineProgressEndpoints();
             await app.StartAsync();
+
+            AuthenticationJweTokenService tokenService = new(TimeProvider.System, jwtSettings);
+            string token = tokenService.Generate(1L).Value;
 
             using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
 
@@ -479,7 +507,36 @@ public sealed class MinimalApiEndpointsHttpTests
             HttpResponseMessage specResp = await client.PostAsJsonAsync("/api/v1/mechanics/specimen-analysis/execute", specimenRequest, _jsonOptions);
             Assert.Equal(HttpStatusCode.OK, specResp.StatusCode);
 
-            // ExperimentalData endpoints (upload, process validation, batch validation)
+            // ExperimentalData endpoints (upload redacts Location for anonymous and includes it when authenticated, process validation, batch validation)
+            using MultipartFormDataContent uploadGoodAnon = new();
+            uploadGoodAnon.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.csv");
+            uploadGoodAnon.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");
+            HttpResponseMessage uploadGoodAnonResp = await client.PostAsync("/api/v1/experimental-data/upload", uploadGoodAnon);
+            Assert.Equal(HttpStatusCode.OK, uploadGoodAnonResp.StatusCode);
+            using (JsonDocument uploadAnonDoc = JsonDocument.Parse(await uploadGoodAnonResp.Content.ReadAsStringAsync()))
+            {
+                JsonElement uploadData = uploadAnonDoc.RootElement.GetProperty("data");
+                Assert.False(uploadData.GetProperty("strainFileMetadata").TryGetProperty("location", out _));
+                Assert.False(uploadData.GetProperty("stressFileMetadata").TryGetProperty("location", out _));
+            }
+
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using MultipartFormDataContent uploadGoodAuth = new();
+            uploadGoodAuth.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.csv");
+            uploadGoodAuth.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");
+            HttpResponseMessage uploadGoodAuthResp = await client.PostAsync("/api/v1/experimental-data/upload", uploadGoodAuth);
+            Assert.Equal(HttpStatusCode.OK, uploadGoodAuthResp.StatusCode);
+            using (JsonDocument uploadAuthDoc = JsonDocument.Parse(await uploadGoodAuthResp.Content.ReadAsStringAsync()))
+            {
+                JsonElement uploadData = uploadAuthDoc.RootElement.GetProperty("data");
+                Assert.True(uploadData.GetProperty("strainFileMetadata").TryGetProperty("location", out JsonElement strainLocEl));
+                Assert.False(string.IsNullOrWhiteSpace(strainLocEl.GetString()));
+                Assert.True(uploadData.GetProperty("stressFileMetadata").TryGetProperty("location", out JsonElement stressLocEl));
+                Assert.False(string.IsNullOrWhiteSpace(stressLocEl.GetString()));
+            }
+
+            client.DefaultRequestHeaders.Authorization = null;
+
             using MultipartFormDataContent uploadForm = new();
             uploadForm.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.txt");
             uploadForm.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");

@@ -1,9 +1,12 @@
+using MelloSilveiraTools.Core.Files.Models;
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Pipelines;
 using MelloSilveiraTools.Core.Pipelines.Models;
 using MelloSilveiraTools.Core.Pipelines.Notifiers;
 using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Core.Providers.Dynamics;
+using MelloSilveiraTools.Core.Security;
+using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
@@ -61,7 +64,8 @@ public sealed class OptimizationsControllersAndCommandsTests
             NullLogger<ExecuteExperimentalDataPipeline>.Instance,
             NullPipelineProgressNotifier.Instance,
             pipeMock.Object,
-            new ExecuteExperimentalDataPipelineValidator());
+            new ExecuteExperimentalDataPipelineValidator(),
+            new ExperimentalDataGroupLocationResolver(Mock.Of<IRepository>(), new CurrentUserProvider()));
 
         ExecuteExperimentalDataPipelineRequest singleReq = new()
         {
@@ -102,7 +106,8 @@ public sealed class OptimizationsControllersAndCommandsTests
             NullLogger<ExecuteBatchExperimentalDataPipeline>.Instance,
             NullPipelineProgressNotifier.Instance,
             pipeMock.Object,
-            new ExecuteBatchExperimentalDataPipelineValidator());
+            new ExecuteBatchExperimentalDataPipelineValidator(),
+            new ExperimentalDataGroupLocationResolver(Mock.Of<IRepository>(), new CurrentUserProvider()));
 
         ExecuteBatchExperimentalDataPipelineRequest batchReq = new()
         {
@@ -148,7 +153,8 @@ public sealed class OptimizationsControllersAndCommandsTests
             NullLogger<ExecuteExperimentalDataPipeline>.Instance,
             NullPipelineProgressNotifier.Instance,
             pipeMock.Object,
-            new ExecuteExperimentalDataPipelineValidator());
+            new ExecuteExperimentalDataPipelineValidator(),
+            new ExperimentalDataGroupLocationResolver(Mock.Of<IRepository>(), new CurrentUserProvider()));
 
         IActionResult singleRes = await controller.Process(singleCmd, new ExecuteExperimentalDataPipelineRequest
         {
@@ -166,7 +172,8 @@ public sealed class OptimizationsControllersAndCommandsTests
             NullLogger<ExecuteBatchExperimentalDataPipeline>.Instance,
             NullPipelineProgressNotifier.Instance,
             pipeMock.Object,
-            new ExecuteBatchExperimentalDataPipelineValidator());
+            new ExecuteBatchExperimentalDataPipelineValidator(),
+            new ExperimentalDataGroupLocationResolver(Mock.Of<IRepository>(), new CurrentUserProvider()));
 
         // Invalid request -> 400
         IActionResult badBatch = await controller.ProcessBatch(batchCmd, new ExecuteBatchExperimentalDataPipelineRequest
@@ -508,5 +515,151 @@ public sealed class OptimizationsControllersAndCommandsTests
             MaxDegreeOfParallelism = 1
         });
         Assert.False(badBatchExpGroups.Success);
+    }
+
+    /// <summary>
+    /// Verifies ID-based group location resolution and single/batch pipeline execution using storage entry IDs.
+    /// </summary>
+    [Fact]
+    public async Task ExperimentalDataGroupLocationResolver_And_Pipelines_ResolveStorageEntryIds()
+    {
+        Mock<IRepository> repoMock = new();
+        CurrentUserProvider currentUser = new();
+
+        repoMock.Setup(r => r.GetAsync<StorageEntryMetadataEntity>(10L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StorageEntryMetadataEntity
+            {
+                Id = 10L,
+                UserId = null,
+                StorageProvider = StorageProvider.Local,
+                StorageEntryType = StorageEntryType.File,
+                Location = "/storage/exp/strain.csv",
+                Identifier = "exp",
+                Context = "SamplesData",
+                FileName = "strain.csv"
+            });
+        repoMock.Setup(r => r.GetAsync<StorageEntryMetadataEntity>(11L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StorageEntryMetadataEntity
+            {
+                Id = 11L,
+                UserId = null,
+                StorageProvider = StorageProvider.Local,
+                StorageEntryType = StorageEntryType.File,
+                Location = "/storage/exp/stress.csv",
+                Identifier = "exp",
+                Context = "SamplesData",
+                FileName = "stress.csv"
+            });
+        repoMock.Setup(r => r.GetAsync<StorageEntryMetadataEntity>(12L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StorageEntryMetadataEntity
+            {
+                Id = 12L,
+                UserId = 99L,
+                StorageProvider = StorageProvider.Local,
+                StorageEntryType = StorageEntryType.File,
+                Location = "/storage/u99/private.csv",
+                Identifier = "u99",
+                Context = "Uploads",
+                FileName = "private.csv"
+            });
+        repoMock.Setup(r => r.GetAsync<StorageEntryMetadataEntity>(13L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StorageEntryMetadataEntity
+            {
+                Id = 13L,
+                UserId = null,
+                StorageProvider = StorageProvider.Local,
+                StorageEntryType = StorageEntryType.Directory,
+                Location = "/storage/exp/dir",
+                Identifier = "exp",
+                Context = "SamplesData"
+            });
+
+        ExperimentalDataGroupLocationResolver resolver = new(repoMock.Object, currentUser);
+
+        Result<(string StrainFileLocation, string StressFileLocation)> okRes = await resolver.ResolveAsync(
+            new ExperimentalDataGroupRequest { StrainStorageEntryId = 10L, StressStorageEntryId = 11L });
+        Assert.True(okRes.Success);
+        Assert.Equal("/storage/exp/strain.csv", okRes.Data.StrainFileLocation);
+        Assert.Equal("/storage/exp/stress.csv", okRes.Data.StressFileLocation);
+
+        Result<(string StrainFileLocation, string StressFileLocation)> missingRes = await resolver.ResolveAsync(
+            new ExperimentalDataGroupRequest { StrainStorageEntryId = 999L, StressStorageEntryId = 11L });
+        Assert.Equal(StatusCode.NotFound, missingRes.StatusCode);
+
+        Result<(string StrainFileLocation, string StressFileLocation)> forbiddenRes = await resolver.ResolveAsync(
+            new ExperimentalDataGroupRequest { StrainStorageEntryId = 12L, StressStorageEntryId = 11L });
+        Assert.Equal(StatusCode.Forbidden, forbiddenRes.StatusCode);
+
+        Result<(string StrainFileLocation, string StressFileLocation)> directoryRes = await resolver.ResolveAsync(
+            new ExperimentalDataGroupRequest { StrainStorageEntryId = 13L, StressStorageEntryId = 11L });
+        Assert.Equal(StatusCode.BadRequest, directoryRes.StatusCode);
+
+        ExperimentalDataProcessingInput? capturedInput = null;
+        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IPipeline<ExperimentalDataProcessingInput, string>> pipeMock = new();
+        pipeMock
+            .Setup(p => p.ProcessAsync(It.IsAny<ExperimentalDataProcessingInput>(), It.IsAny<CancellationToken>()))
+            .Callback<ExperimentalDataProcessingInput, CancellationToken>((inp, _) =>
+            {
+                capturedInput = inp;
+                done.TrySetResult();
+            })
+            .ReturnsAsync(Result.CreateSuccessOk("ok"));
+
+        ExecuteExperimentalDataPipeline singleCmd = new(
+            NullLogger<ExecuteExperimentalDataPipeline>.Instance,
+            NullPipelineProgressNotifier.Instance,
+            pipeMock.Object,
+            new ExecuteExperimentalDataPipelineValidator(),
+            resolver);
+
+        Result<string> singleStart = await singleCmd.ExecuteAsync(new ExecuteExperimentalDataPipelineRequest
+        {
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainStorageEntryId = 10L,
+                StressStorageEntryId = 11L
+            }
+        });
+        Assert.True(singleStart.Success);
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.NotNull(capturedInput);
+        Assert.Equal("/storage/exp/strain.csv", capturedInput.StrainFileLocation);
+        Assert.Equal("/storage/exp/stress.csv", capturedInput.StressFileLocation);
+
+        Mock<Microsoft.Extensions.Logging.ILogger<ExecuteBatchExperimentalDataPipeline>> batchLoggerMock = new();
+        ExecuteBatchExperimentalDataPipeline batchCmd = new(
+            batchLoggerMock.Object,
+            NullPipelineProgressNotifier.Instance,
+            pipeMock.Object,
+            new ExecuteBatchExperimentalDataPipelineValidator(),
+            resolver);
+
+        Result<IAsyncEnumerable<string>> batchMixed = await batchCmd.ExecuteAsync(new ExecuteBatchExperimentalDataPipelineRequest
+        {
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            Groups =
+            [
+                new ExperimentalDataGroupRequest { Identifier = "missing-group", StrainStorageEntryId = 999L, StressStorageEntryId = 11L },
+                new ExperimentalDataGroupRequest { Identifier = "valid-group", StrainStorageEntryId = 10L, StressStorageEntryId = 11L }
+            ]
+        });
+        Assert.True(batchMixed.Success);
+        Assert.Equal(StatusCode.Accepted, batchMixed.StatusCode);
+
+        List<string> mixedIds = [];
+        await foreach (string id in batchMixed.Data!)
+            mixedIds.Add(id);
+
+        Assert.Equal(["valid-group"], mixedIds);
+        batchLoggerMock.Verify(
+            l => l.Log(
+                Microsoft.Extensions.Logging.LogLevel.Error,
+                It.IsAny<Microsoft.Extensions.Logging.EventId>(),
+                It.Is<It.IsAnyType>((state, _) => (Convert.ToString(state) ?? string.Empty).Contains("missing-group", StringComparison.Ordinal)),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 }

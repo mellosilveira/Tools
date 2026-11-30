@@ -49,6 +49,54 @@ public abstract class ExecuteExperimentalDataPipelineValidatorBase<TRequest> : I
     }
 
     /// <summary>
+    /// Validates an individual <see cref="ExperimentalDataGroupRequest"/> ensuring that both strain and stress inputs
+    /// specify either a non-empty file location or a positive storage entry identifier.
+    /// </summary>
+    /// <param name="group">Group payload to validate.</param>
+    /// <param name="groupPrefix">Optional prefix for batch error messages (e.g. <c>"Group at index 0"</c>).</param>
+    /// <param name="errors">Accumulator list of validation error messages.</param>
+    protected static void ValidateGroupRequest(ExperimentalDataGroupRequest? group, string? groupPrefix, List<string> errors)
+    {
+        if (group is null)
+        {
+            errors.Add(string.IsNullOrWhiteSpace(groupPrefix)
+                ? "ExperimentalDataGroupRequest is required."
+                : $"{groupPrefix} cannot be null.");
+            return;
+        }
+
+        ValidateFileSource(group.StrainFileLocation, group.StrainStorageEntryId, "StrainFileLocation", "StrainStorageEntryId", groupPrefix, errors);
+        ValidateFileSource(group.StressFileLocation, group.StressStorageEntryId, "StressFileLocation", "StressStorageEntryId", groupPrefix, errors);
+    }
+
+    private static void ValidateFileSource(
+        string? location,
+        long? storageEntryId,
+        string locationPropertyName,
+        string idPropertyName,
+        string? groupPrefix,
+        List<string> errors)
+    {
+        bool hasLocation = !string.IsNullOrWhiteSpace(location);
+        bool hasId = storageEntryId.HasValue;
+
+        if (!hasLocation && !hasId)
+        {
+            errors.Add(string.IsNullOrWhiteSpace(groupPrefix)
+                ? $"{locationPropertyName} or {idPropertyName} must be provided."
+                : $"{groupPrefix} requires a non-empty {locationPropertyName} or {idPropertyName}.");
+            return;
+        }
+
+        if (hasId && storageEntryId!.Value <= 0L)
+        {
+            errors.Add(string.IsNullOrWhiteSpace(groupPrefix)
+                ? $"{idPropertyName} must be greater than zero when specified."
+                : $"{groupPrefix} requires a positive {idPropertyName} when specified.");
+        }
+    }
+
+    /// <summary>
     /// Executes complementary validations specific to the concrete request type.
     /// </summary>
     /// <param name="value">The request payload instance being validated.</param>

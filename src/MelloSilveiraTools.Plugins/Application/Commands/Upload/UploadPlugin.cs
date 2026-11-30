@@ -60,7 +60,6 @@ public class UploadPlugin(
                 ReviewedAt = now,
                 ReviewNotes = "Auto-approved on superuser upload."
             },
-            now,
             cancellationToken).ConfigureAwait(false);
 
         logger.LogInformation(

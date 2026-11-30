@@ -224,7 +224,7 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
             .ReturnsAsync((buffer, "sweep/Ge.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("sweep/Ge.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "sweep/Ge.csv", "sweep", "Ge.csv", 64, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "sweep/Ge.csv", "sweep-1", "SensitivityAnalysis", 64, DateTimeOffset.UtcNow, "Ge.csv"));
 
         await using ParametricSweepCsvWriterStep csvStep = new(storageMock.Object, "sweep-1");
         Assert.Equal(nameof(ParametricSweepCsvWriterStep), csvStep.Name);
@@ -275,7 +275,7 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
 
         Assert.Equal(nameof(ParametricSweepPersistenceStep), step.Name);
 
-        StorageEntryMetadata fileMeta = new(StorageProvider.Local, "f.csv", "dir", "f.csv", 12, DateTimeOffset.UtcNow);
+        StorageEntryMetadata fileMeta = new(StorageProvider.Local, StorageEntryType.File, "f.csv", "sweep-p1", "SensitivityAnalysis", 12, DateTimeOffset.UtcNow, "f.csv");
         Assert.Equal(100L, await step.ExecuteAsync([("ElasticStressConstant", range, fileMeta)]));
         Assert.Equal(200L, await step.ExecuteAsync([("ElasticStressConstant", range, fileMeta)]));
         Assert.Equal(0L, await step.ExecuteAsync([("ElasticStressConstant", range, fileMeta)]));

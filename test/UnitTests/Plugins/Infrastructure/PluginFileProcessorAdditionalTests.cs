@@ -38,21 +38,21 @@ public sealed class PluginFileProcessorAdditionalTests
 
         List<StorageEntryMetadata> incomingEntries =
         [
-            new(StorageProvider.Local, "p/readme.txt", "p", "readme.txt", 10L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "p/Corrupt.v1.0.0.dll", "p", "Corrupt.v1.0.0.dll", 4L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "p/Other.v1.0.0.dll", "p", "Other.v1.0.0.dll", validBytes.Length, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "p/Target.v1.0.0.dll", "p", "Target.v1.0.0.dll", validBytes.Length, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "p/Target.v2.0.0.dll", "p", "Target.v2.0.0.dll", validBytes.Length, DateTimeOffset.UtcNow)
+            new(StorageProvider.Local, StorageEntryType.File, "p/readme.txt", "plugins", "incoming", 10L, DateTimeOffset.UtcNow, "readme.txt"),
+            new(StorageProvider.Local, StorageEntryType.File, "p/Corrupt.v1.0.0.dll", "plugins", "incoming", 4L, DateTimeOffset.UtcNow, "Corrupt.v1.0.0.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "p/Other.v1.0.0.dll", "plugins", "incoming", validBytes.Length, DateTimeOffset.UtcNow, "Other.v1.0.0.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "p/Target.v1.0.0.dll", "plugins", "incoming", validBytes.Length, DateTimeOffset.UtcNow, "Target.v1.0.0.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "p/Target.v2.0.0.dll", "plugins", "incoming", validBytes.Length, DateTimeOffset.UtcNow, "Target.v2.0.0.dll")
         ];
 
         if (nativeBytes is not null)
         {
-            incomingEntries.Insert(2, new(StorageProvider.Local, "p/Native.v1.0.0.dll", "p", "Native.v1.0.0.dll", nativeBytes.Length, DateTimeOffset.UtcNow));
+            incomingEntries.Insert(2, new(StorageProvider.Local, StorageEntryType.File, "p/Native.v1.0.0.dll", "plugins", "incoming", nativeBytes.Length, DateTimeOffset.UtcNow, "Native.v1.0.0.dll"));
         }
 
         Mock<IFileStorageService> storageMock = new();
         storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable(incomingEntries));
         storageMock
             .Setup(s => s.OpenReadAsync("p/Corrupt.v1.0.0.dll", It.IsAny<CancellationToken>()))
@@ -100,16 +100,16 @@ public sealed class PluginFileProcessorAdditionalTests
     {
         StorageEntryMetadata[] entries =
         [
-            new(StorageProvider.Local, "l/notes.txt", "l", "notes.txt", 5L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "l/badname.dll", "l", "badname.dll", 5L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "l/Other.v1.0.0.dll", "l", "Other.v1.0.0.dll", 5L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "l/Target.v1.0.0.dll", "l", "Target.v1.0.0.dll", 5L, DateTimeOffset.UtcNow),
-            new(StorageProvider.Local, "l/Target.v2.0.0.dll", "l", "Target.v2.0.0.dll", 5L, DateTimeOffset.UtcNow)
+            new(StorageProvider.Local, StorageEntryType.File, "l/notes.txt", "plugins", "loaded", 5L, DateTimeOffset.UtcNow, "notes.txt"),
+            new(StorageProvider.Local, StorageEntryType.File, "l/badname.dll", "plugins", "loaded", 5L, DateTimeOffset.UtcNow, "badname.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "l/Other.v1.0.0.dll", "plugins", "loaded", 5L, DateTimeOffset.UtcNow, "Other.v1.0.0.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "l/Target.v1.0.0.dll", "plugins", "loaded", 5L, DateTimeOffset.UtcNow, "Target.v1.0.0.dll"),
+            new(StorageProvider.Local, StorageEntryType.File, "l/Target.v2.0.0.dll", "plugins", "loaded", 5L, DateTimeOffset.UtcNow, "Target.v2.0.0.dll")
         ];
 
         Mock<IFileStorageService> storageMock = new();
         storageMock
-            .Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Loaded, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Loaded, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable(entries));
 
         PluginFileProcessor processor = new(NullLogger<PluginFileProcessor>.Instance, storageMock.Object, new PluginCache(new InMemoryTwoLevelCache()), CreateSettings());
@@ -253,10 +253,10 @@ public sealed class PluginFileProcessorAdditionalTests
         // ScanAsync quarantines an incoming binary rejected by IsArchitectureCompatible
         string badEntryLocation = "p/WrongArch.v1.0.0.dll";
         byte[] rejectedBytes = hostArch == Architecture.X86 ? arm64Bytes : requires32BitBytes;
-        StorageEntryMetadata badEntry = new(StorageProvider.Local, badEntryLocation, "p", "WrongArch.v1.0.0.dll", rejectedBytes.Length, DateTimeOffset.UtcNow);
+        StorageEntryMetadata badEntry = new(StorageProvider.Local, StorageEntryType.File, badEntryLocation, "plugins", "incoming", rejectedBytes.Length, DateTimeOffset.UtcNow, "WrongArch.v1.0.0.dll");
 
         Mock<IFileStorageService> storageMock = new();
-        storageMock.Setup(s => s.ListFilesAsync("plugins", PluginStoragePartitions.Incoming, It.IsAny<CancellationToken>()))
+        storageMock.Setup(s => s.ListEntriesAsync("plugins", PluginStoragePartitions.Incoming, StorageEntryType.File, It.IsAny<CancellationToken>()))
             .Returns(() => CreateAsyncEnumerable([badEntry]));
         storageMock.Setup(s => s.OpenReadAsync(badEntryLocation, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new MemoryStream(rejectedBytes));

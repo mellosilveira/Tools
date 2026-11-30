@@ -400,7 +400,7 @@
             <param name="cancellationToken">Token used to cancel the asynchronous query.</param>
             <returns>A list of matching <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> records.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.Plugins.Application.Commands.Upload.PluginSubmissionPersistence.WriteAndPersistAsync(Microsoft.AspNetCore.Http.IFormFile,System.String,System.String,MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion,System.String,System.Nullable{System.Int64},System.Func{System.Int64,System.String,MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity},System.DateTimeOffset,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.Plugins.Application.Commands.Upload.PluginSubmissionPersistence.WriteAndPersistAsync(Microsoft.AspNetCore.Http.IFormFile,System.String,System.String,MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion,System.String,System.Nullable{System.Int64},System.Func{System.Int64,System.String,MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity},System.Threading.CancellationToken)">
             <summary>
             Streams <paramref name="file"/> to the target storage <paramref name="partition"/>, computes its SHA-256 hash,
             persists the linked <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> and <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> records,
@@ -413,7 +413,6 @@
             <param name="partition">Target storage partition (e.g., <c>pending</c> or <c>incoming</c>).</param>
             <param name="storageOwnerUserId">Owner user ID for the persisted storage metadata, or <see langword="null"/> for public binaries.</param>
             <param name="submissionFactory">Factory producing the <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> from the persisted file ID and SHA-256 hash.</param>
-            <param name="creationTimestamp">UTC timestamp stamped on the returned submission entity.</param>
             <param name="cancellationToken">Token used to cancel storage or database I/O.</param>
             <returns>The persisted <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> with generated ID and the total written byte count.</returns>
         </member>

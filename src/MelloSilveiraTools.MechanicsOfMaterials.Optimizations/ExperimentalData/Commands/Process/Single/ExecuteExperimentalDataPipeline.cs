@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Pipelines;
 using MelloSilveiraTools.Core.Pipelines.Commands;
 using MelloSilveiraTools.Core.Pipelines.Notifiers;
@@ -14,15 +15,31 @@ public class ExecuteExperimentalDataPipeline(
     ILogger<ExecuteExperimentalDataPipeline> logger,
     IPipelineProgressNotifier progressNotifier,
     IPipeline<ExperimentalDataProcessingInput, string> pipeline,
-    IValidator<ExecuteExperimentalDataPipelineRequest> validator)
+    IValidator<ExecuteExperimentalDataPipelineRequest> validator,
+    ExperimentalDataGroupLocationResolver groupLocationResolver)
     : ExecutePipeline<ExecuteExperimentalDataPipelineRequest, ExperimentalDataProcessingInput, string>(logger, progressNotifier, pipeline, validator)
 {
     /// <inheritdoc/>
-    protected override ExperimentalDataProcessingInput MapToInput(ExecuteExperimentalDataPipelineRequest request) => new()
+    protected override async Task<Result<ExperimentalDataProcessingInput>> ResolveInputAsync(
+        ExecuteExperimentalDataPipelineRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ExperimentalDataGroupRequest group = request.ExperimentalDataGroupRequest;
+        if (!string.IsNullOrWhiteSpace(group.StrainFileLocation) && !string.IsNullOrWhiteSpace(group.StressFileLocation))
+            return Result.CreateSuccessOk(MapToInput(request, group.StrainFileLocation, group.StressFileLocation));
+
+        Result<(string StrainFileLocation, string StressFileLocation)> resolved = await groupLocationResolver.ResolveAsync(group, cancellationToken).ConfigureAwait(false);
+        if (!resolved.Success)
+            return Result.CreateError(resolved.StatusCode, resolved.JoinedMessages);
+
+        return Result.CreateSuccessOk(MapToInput(request, resolved.Data.StrainFileLocation, resolved.Data.StressFileLocation));
+    }
+
+    private static ExperimentalDataProcessingInput MapToInput(ExecuteExperimentalDataPipelineRequest request, string strainFileLocation, string stressFileLocation) => new()
     {
         Identifier = string.IsNullOrWhiteSpace(request.ExperimentalDataGroupRequest.Identifier) ? Guid.NewGuid().ToString("N") : request.ExperimentalDataGroupRequest.Identifier,
-        StrainFileLocation = request.ExperimentalDataGroupRequest.StrainFileLocation,
-        StressFileLocation = request.ExperimentalDataGroupRequest.StressFileLocation,
+        StrainFileLocation = strainFileLocation,
+        StressFileLocation = stressFileLocation,
         StartExperimentalTimeThreshold = request.ExperimentalDataGroupRequest.StartExperimentalTimeThreshold,
         MechanicalModelName = request.MechanicalModelName,
         TargetSegments = request.TargetSegments,

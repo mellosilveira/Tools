@@ -193,11 +193,11 @@ public sealed class ExperimentalDataStepsTests
         await using MemoryStream buffer = new();
         Mock<IFileStorageService> storageMock = new();
         storageMock
-            .Setup(s => s.CreateWriteTimebasedAsync("ExperimentalData", "pipe-1", FileExtensions.CommaSeparatedValues, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((buffer, "storage/ExperimentalData/pipe-1.csv"));
+            .Setup(s => s.CreateWriteTimebasedAsync("pipe-1", "ExperimentalData", FileExtensions.CommaSeparatedValues, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((buffer, "storage/pipe-1/ExperimentalData/file.csv"));
 
         (string location, ExperimentalDataFileWriterStep step) = await ExperimentalDataFileWriterStep.CreateAsync(storageMock.Object, "pipe-1");
-        Assert.Equal("storage/ExperimentalData/pipe-1.csv", location);
+        Assert.Equal("storage/pipe-1/ExperimentalData/file.csv", location);
         Assert.Equal(location, step.Location);
         Assert.Equal(nameof(ExperimentalDataFileWriterStep), step.Name);
 
@@ -257,7 +257,7 @@ public sealed class ExperimentalDataStepsTests
         Mock<IFileStorageService> storageMock = new();
         storageMock
             .Setup(s => s.GetMetadataAsync("exp.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "exp.csv", "dir", "exp.csv", 123, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "exp.csv", "pipe-1", "Elastic", 123, DateTimeOffset.UtcNow, "exp.csv"));
 
         repoMock.SetupSequence(r => r.TryInsertAsync(It.IsAny<StorageEntryMetadataEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.CreateSuccessOk(10L))
@@ -291,7 +291,7 @@ public sealed class ExperimentalDataStepsTests
             id1,
             2.5,
             delta,
-            new StorageEntryMetadata(StorageProvider.Local, "sim.csv", "dir", "sim.csv", 456, DateTimeOffset.UtcNow));
+            new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "sim.csv", "pipe-1", "Elastic", 456, DateTimeOffset.UtcNow, "sim.csv"));
 
         string hash1 = await simPersistence.ExecuteAsync(simInput);
         string hash2 = await simPersistence.ExecuteAsync(simInput);
@@ -316,7 +316,7 @@ public sealed class ExperimentalDataStepsTests
             .ReturnsAsync((csvBuffer, "sim-out.csv"));
         storageMock
             .Setup(s => s.GetMetadataAsync("sim-out.csv", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, "sim-out.csv", "dir", "sim-out.csv", 100, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new StorageEntryMetadata(StorageProvider.Local, StorageEntryType.File, "sim-out.csv", "pipe-1", "Elastic", 100, DateTimeOffset.UtcNow, "sim-out.csv"));
 
         Mock<IMechanicalModelTypeResolver> resolverMock = new();
         resolverMock.SetupGet(r => r.MechanicalModelName).Returns(nameof(MechanicalModel.Elastic));
