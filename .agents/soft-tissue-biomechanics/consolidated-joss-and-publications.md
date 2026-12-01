@@ -2,7 +2,7 @@
 
 > **Master Publication Document** — Consolidates the dual publication strategy for `MelloSilveiraTools` + PPEMM/UFCIRJ Master's Thesis: (1) software paper submission to *Journal of Open Source Software* (**JOSS**) / *SoftwareX*, and (2) complete 4-stage systematic journal selection for the comparative soft-tissue knee-ligament biomechanics paper.
 >
-> *Last consolidated: 2026-11-27*
+> *Last consolidated: 2026-12-01 (synced with `MelloSilveiraTools` v3.0.1)*
 
 ---
 
@@ -40,9 +40,9 @@ The engineering and scientific depth achieved supports **two complementary, syne
   * **Integrated Infrastructure & Meta-Package:** `Core`, `Database`, `WebApi`, `Plugins`, `MelloSilveiraTools`.
   * **Executable Hosts, CLI & UI (exempt from broad coverage):** `Database.Migrator`, `WebApi.Host`, `WebUi` (Blazor WebAssembly + Apache ECharts), `Launcher`.
 * **Tests and CI/CD:**
-  * Fast in-memory unit tests (`test/UnitTests/UnitTests.csproj`) with coverage filtered via `coverlet.runsettings` (focused on the 8 NuGet packages; excluding third-party `ALGLIB` and `*.g.cs`);
-  * End-to-end acceptance/integration tests on real knee ligament datasets (ACL, PCL, MCL, LCL) and Testcontainers PostgreSQL (`test/AcceptanceTests/AcceptanceTests.csproj`, using `[PostgresIntegrationFact]` and `[Trait("Category", "Slow")]`);
-  * Active workflows in `.github/workflows/` (`publish_nuget_package.yml`, `publish_release_candidate_nuget_package.yml`, `draft-pdf.yml` — covering build, validation, Cobertura/TRX test execution, and draft PDF compilation on PRs and `main`, making an extra `ci.yml` unnecessary).
+  * Fast in-memory unit tests (`test/UnitTests/UnitTests.csproj`, **931/931 passing** on 2026-12-01) with coverage filtered via `coverlet.runsettings` (focused on the 8 NuGet packages; excluding third-party `ALGLIB` and `*.g.cs`);
+  * End-to-end acceptance/integration tests on real knee ligament datasets (ACL, PCL, MCL, LCL) and Testcontainers PostgreSQL (`test/AcceptanceTests/AcceptanceTests.csproj`, using `[PostgresIntegrationFact]` and `[Trait("Category", "Slow")]`, **57/57 non-slow passing** on 2026-12-01);
+  * Active workflows in `.github/workflows/` (`release_candidate.yml`, `release_main.yml`, `publish_nuget_package.yml`, `publish_launcher_executables.yml`, `draft-pdf.yml` — covering build, validation, Cobertura/TRX test execution, NuGet/Launcher release publishing, and draft PDF compilation on PRs and pushes, making an extra `ci.yml` unnecessary).
 
 ### 2.3. Demonstration / Quickstart Strategy (Architectural Decision)
 > [!IMPORTANT]
@@ -53,19 +53,20 @@ The engineering and scientific depth achieved supports **two complementary, syne
 #### Pre-Submission
 1. [x] **Executable Quickstart Web API (`src/MelloSilveiraTools.WebApi.Host`):** Configured with `AddToolsServices`, `AddWebApiHealthChecks`, mandatory JWE auth (`/api/v1/auth/*`), rate limiting, CORS, `/swagger`, and bundled sample datasets in `SamplesData/` (`LCA_02_07_21_L38_D11`), exposing:
    * `GET /api/health` and `GET /api/v1/samples`
-   * `POST /api/v1/experimental-data/upload`, `/process` (`202 Accepted`), and `/process/batch` (`MaxDegreeOfParallelism`)
-   * `POST /api/v1/parametric-sweeps/process` and `/process/experimental-data`
+   * `POST /api/v1/experimental-data/upload`, `/process` (`202 Accepted`), and `/process/batch` (`MaxDegreeOfParallelism`, supporting both physical paths and `StrainStorageEntryId`/`StressStorageEntryId`)
+   * `GET /api/v1/parametric-sweeps/models`, `POST /api/v1/parametric-sweeps/process`, and `/process/experimental-data`
    * `GET /api/v1/pipelines/{pipelineId}/progress` (NDJSON `application/x-ndjson` streaming)
-   * `GET /api/v1/storage-entry-metadata` and `/{id}/download`, plus CRUDs and `MechanicsOfMaterials`/`Plugins`.
-2. [x] **Web Frontend (`src/MelloSilveiraTools.WebUi`) & `src/MelloSilveiraTools.Launcher`:** Blazor WebAssembly + Apache ECharts workbench with 1-click sample selection (`LCA_02_07_21_L38_D11`) or CSV upload, deformation phase segmentation (`Ramp`, `Relaxation`, `Descent`, `Recovery`), Experimental vs. Fung QLV / Simplified Fung / Schapery fit overlays, OAAT sensitivity, Mechanics, Storage, and Plugins tabs.
+   * `GET /api/v1/mechanics/models`, `POST /api/v1/mechanics/specimen-analysis/execute`, and `POST /api/v1/mechanics/fatigue/calculate`
+   * `GET /api/v1/storage-entry-metadata` and `/{id}/download`, plus CRUDs and `Plugins`.
+2. [x] **Web Frontend (`src/MelloSilveiraTools.WebUi`) & `src/MelloSilveiraTools.Launcher`:** Blazor WebAssembly + locally bundled Apache ECharts workbench (`HomeOverviewTab`, `AuthGateView`, `ExperimentalWorkbenchTab`, `ParametricSweepSection`, `ExperimentalSavedRunsSection`, `DynamicJsonFields`, `MechanicsWorkbenchTab`, `StorageWorkbenchTab`, `PluginsWorkbenchTab`) with 1-click sample selection (`LCA_02_07_21_L38_D11`) or CSV upload, deformation phase segmentation (`Ramp`, `Relaxation`, `Descent`, `Recovery`), Experimental vs. Fung QLV / Simplified Fung / Schapery fit overlays, OAAT sensitivity, Mechanics, Storage, and Plugins tabs.
 3. [x] **Illustrative Figures in `paper/`:** Three architecture and pipeline diagrams generated via Draw.io (`paper/figures/fig1_package_architecture.{drawio,svg,png}`, `fig2_experimental_pipeline_dag.{drawio,svg,png}`, `fig3_oaat_sweep_pipeline.{drawio,svg,png}`) and referenced cleanly in `paper/paper.md`.
-4. [x] **Final Test Execution & PDF Verification:** Run full test suites (`UnitTests` + `AcceptanceTests` in `Release`) and trigger `.github/workflows/draft-pdf.yml` to inspect the final `paper.pdf`.
+4. [ ] **Final `Release` Test Execution & `paper.pdf` Verification for `v3.0.1`:** `Debug` build (`0` warnings/errors), `UnitTests` (`931/931`), and `AcceptanceTests --filter "Category!=Slow"` (`57/57`) passed on `2026-12-01`; before formal submission, run full `Release` suites (including `Slow` / Docker PostgreSQL tests) and trigger `.github/workflows/draft-pdf.yml` to inspect the compiled `paper.pdf` (no `paper/paper.pdf` artifact checked in locally).
 5. [ ] **Formal Submission:** Submit at [https://joss.theoj.org/papers/new](https://joss.theoj.org/papers/new).
 
-> *(Note: CI build and test automation are already satisfied by `.github/workflows/publish_release_candidate_nuget_package.yml` and `.github/workflows/publish_nuget_package.yml`, without needing an additional `ci.yml`.)*
+> *(Note: CI build and test automation are already satisfied by `.github/workflows/release_candidate.yml`, `.github/workflows/release_main.yml`, `.github/workflows/publish_nuget_package.yml`, and `.github/workflows/publish_launcher_executables.yml`, without needing an additional `ci.yml`.)*
 
 #### Post-Acceptance (After JOSS Peer Review)
-* [ ] Create the final GitHub release tag (e.g., `v3.0.0`).
+* [ ] Create or promote the corresponding GitHub release tag (current `Directory.Build.props` / `CHANGELOG.md` version is `3.0.1`).
 * [ ] Archive the repository via [Zenodo](https://zenodo.org/) (or figshare) to mint a permanent **DOI**.
 * [ ] Report release version and DOI in the official JOSS review thread.
 

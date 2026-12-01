@@ -26,6 +26,7 @@
 | 2026-11-17 | `future-works-explainable-ai-traceability` | Future Work & Directive | Mandatory Explainable AI (XAI) step-by-step theoretical and experimental traceability in any AI-synthesized final analysis. |
 | 2026-11-20 | `launcher-docker-self-contained-and-aot-evaluation` | Decision & Architecture | Self-contained Docker + ReadyToRun AOT (`PublishReadyToRun=true`); full `PublishAot` recorded in `future-works.md`. |
 | 2026-11-26 | `pure-npgsql-webui-governance-and-qa-hardening` | Execution & Architecture | Pure Npgsql (`NpgsqlSlimDataSourceBuilder`/`NpgsqlBatch`, zero `Dapper`), non-partitioned RLS (`storage_entry_metadata`), `WebApi.Host` + `WebUi` + `Launcher`, Model 2 plugin governance, distributed health checks (`AddWebApiHealthChecks`), `EnablePackageValidation=true`, and `coverlet.runsettings` scope. |
+| 2026-12-01 | `agents-sync-v3-0-1-and-roadmap-reconciliation` | Execution & Governance | Reconciled `.agents/` with `v3.0.1` (`CHANGELOG.md`, `src/`, `test/`, `.github/workflows/`), reopened `TASK 2.1`/`2.2`/`2.7` to relaxation-only status, synced `WebUi`/`eval-*` audits, and verified build (`0` warnings/errors), `UnitTests` (`931/931`), and non-slow `AcceptanceTests` (`57/57`). |
 
 ---
 
@@ -164,3 +165,16 @@
   3. Delivered the turnkey runtime stack (`src/MelloSilveiraTools.WebApi.Host`, `src/MelloSilveiraTools.WebUi` Blazor WASM + Apache ECharts, `src/MelloSilveiraTools.Launcher`), distributed health checks (`AddWebApiHealthChecks`, `FileStorageHealthCheck`, `PostgresHealthCheck`, `HealthCheckEntryResultData`), NuGet package validation (`Directory.Build.targets`), and `coverlet.runsettings` broad coverage scope (8 core NuGet packages vs. 4 exempted app/UI/CLI projects).
 * **From where:** Repository implementation commits (`b6c6e56`–`5d60f11`), `CHANGELOG.md`, `Directory.Build.targets`, `coverlet.runsettings`, and user architectural directives.
 * **Why:** Eliminates Dapper reflection/IL-emit overhead, simplifies PostgreSQL RLS without partition DDL churn, delivers interactive zero-C#-setup execution for JOSS reviewers and thesis analysis, and stabilizes NuGet ABI/coverage governance.
+
+---
+
+### 2026-12-01 — `.agents/` Synchronization with `v3.0.1`, Workflow Audit & Roadmap Reconciliation
+* **Task_ID:** `agents-sync-v3-0-1-and-roadmap-reconciliation`
+* **Category:** Execution & Governance
+* **What:**
+  1. **Roadmap Status Alignment (`ledger/thesis-roadmap.md`, `consolidated-thesis-guide.md`):** Reopened `TASK 2.1`, `TASK 2.2`, and `TASK 2.7` from `[x]` to `[ ]` (`IN PROGRESS`) to reflect that fitters cover `SegmentType.Relaxation` only and OAAT sweeps cover Fung, Simplified Fung, and Schapery without strain rate ($\dot{\varepsilon}$); confirmed `Maxwell`, `Weiss`, `HGO`, `Poroviscoelasticity`, `FEBio`, `Rodarte`, `RMSE`, persisted `RSquared`, `AIC/BIC`, and `ExecutionMetadata` remain absent in `src/` and `test/`.
+  2. **JOSS & CI Workflow Reconciliation (`consolidated-joss-and-publications.md`):** Updated package version baseline to `v3.0.1`, corrected workflow filenames to `.github/workflows/{release_candidate,release_main,publish_nuget_package,publish_launcher_executables,draft-pdf}.yml`, added `GET /api/v1/parametric-sweeps/models` and `MechanicsOfMaterialsEndpoints` routes, and reopened Pre-Submission item 4 pending `Release` + `Slow` test verification and `draft-pdf.yml` `paper.pdf` check for `v3.0.1`.
+  3. **Audit & Frontend Plan Sync (`outputs/eval-backend-vs-research.md`, `outputs/eval-frontend-vs-research.md`, `outputs/README.md`, `prompts/feature-planning/interactive-frontend-dynamic-charting-layer.md`):** Replaced stale references (`CurveFittingController`, `StoredFilesController`, `stored_files`, `ToolsApiClient.cs`, pre-`WebUi` snapshot) with actual `v3.0.1` symbols (`StorageEntryMetadataEndpoints`, `storage_entry_metadata`, `ApiClientService.cs`, local ECharts bundle, `AuthGateView`, `HomeOverviewTab`, `ParametricSweepSection`, `ExperimentalSavedRunsSection`, `DynamicJsonFields`).
+  4. **Empirical Verification:** Confirmed `dotnet build MelloSilveiraTools.sln` (`0` warnings, `0` errors), `UnitTests` (`931/931` passed), and `AcceptanceTests --filter "Category!=Slow"` (`57/57` passed) on `2026-12-01`.
+* **From where:** Direct repository inspection (`CHANGELOG.md`, `Directory.Build.props`, `.github/workflows/`, `src/`, `test/`, `paper/`) and local `dotnet build`/`test` execution (`documentation-and-tracking-secretary` + `senior-backend-software-engineer-net`).
+* **Why:** Eliminates factual drift between `.agents/` documentation and the `v3.0.1` codebase so co-advisory planning, JOSS readiness checks, and Phase 2–3 execution start from verified ground truth.

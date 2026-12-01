@@ -6,7 +6,7 @@
   "retry_count": 0,
   "data_payload": {
     "levels": "1=fully meets; 2=partially meets; 3=undefined; 4=partially does not meet; 5=does not meet at all",
-    "scope": "Tools/src + Tools/test (MelloSilveiraTools.*), read-only. SoftTissue/ and FEBio/ sibling repos NOT audited in depth.",
+    "scope": "Tools/src + Tools/test (MelloSilveiraTools.* v3.0.1), synced 2026-12-01. SoftTissue/ and FEBio/ sibling directories exist on disk but remain outside audited scope.",
     "items": [
       {"item":"Fung QLV 1D fitting (TASK 2.1)","level":2,"task":"2.1"},
       {"item":"Schapery 1D fitting (TASK 2.2)","level":2,"task":"2.2"},
@@ -28,13 +28,13 @@
       {"item":"3D tensorial extensibility of entities","level":4,"task":"guideline 7"}
     ]
   },
-  "output_summary": "18 items: level 1 = 2, level 2 = 5, level 3 = 1, level 4 = 4, level 5 = 6. Fung, Schapery and sensitivity are implemented; Maxwell fitting is partial; Weiss/Poro/HGO/FEBio/3D are absent.",
-  "justification_for_decisions": "Levels derive from grep and reading of real code (Weiss, HGO, Poro, FEBio, Rodarte: 0 hits in src/test; Maxwell only as a calculator; fitter steps only for Fung, SimplifiedFung, Schapery; CurveFitOutput has RSquared, FinalError (SSR), Iterations; no RMSE, no wall-time or resource capture; ledger claims were not trusted blindly).",
+  "output_summary": "18 items (synced v3.0.1, 2026-12-01): level 1 = 2, level 2 = 5, level 3 = 1, level 4 = 4, level 5 = 6. Fung, Schapery and sensitivity are implemented (relaxation-only); Maxwell fitting is partial; Weiss/Poro/HGO/FEBio/3D/RMSE/ExecutionMetadata are absent.",
+  "justification_for_decisions": "Levels derive from grep, reading real code in Tools/src & Tools/test, and running dotnet build (0 warnings/errors), UnitTests (931/931 passed), and AcceptanceTests Category!=Slow (57/57 passed) on 2026-12-01.",
   "artifacts": [".agents/soft-tissue-biomechanics/outputs/eval-backend-vs-research.md"],
   "warnings": [
-    "Roadmap marks 2.1, 2.2 and 2.7 as COMPLETED, but the fitters only cover relaxation segments (SegmentType.Relaxation).",
-    "SoftTissue (183 .cs files) and FEBio (C++ source) are sibling repos outside the audited scope: levels for 2.8/2.9 are 3 (undefined).",
-    "Unit tests were not executed in this evaluation (read-only inspection)."
+    "Roadmap TASKs 2.1, 2.2, and 2.7 were reopened to IN PROGRESS because fitters cover SegmentType.Relaxation only and sweeps lack Maxwell/Weiss/HGO and strain-rate axes.",
+    "SoftTissue (../SoftTissue) and FEBio (../FEBio) are sibling directories outside the audited scope: levels for 2.8/2.9 remain 3 (undefined).",
+    "AcceptanceTests with Trait Category=Slow (and Docker/Testcontainers Postgres tests requiring live Docker if applicable) were excluded in the 57/57 non-slow run."
   ],
   "token_usage": 0,
   "theoretical_precision": "medium"
@@ -55,11 +55,11 @@ Levels: **1** fully meets · **2** partially meets · **3** undefined · **4** p
 | 6 | HGO (2.6) | **5** | 0 hits (only unrelated ALGLIB text) | Same as item 4. | Implement the 1D uniaxial HGO with a dispersion parameter κ. |
 | 7 | Sensitivity analysis engine (2.7) | **2** | `ParametricSweepPipeline`, `ParametricSweepSimulationStep`, `SimulationMetrics` (initial stress, final stress, asymptote time, asymptote stress), generators for Fung, SimplifiedFung and Schapery, `ParametricSweepController` | Only 3 models. Strain rate not included (Future Works). Metrics are limited to stress and asymptote. | Add Maxwell, Weiss and HGO generators. Add strain rate as a sweep axis. |
 | 8 | Optimizers and fitting infrastructure | **1** | `ICurveFitter` with Alglib/MathNet (`MathNetCurveFitter`), `CurveFitterBase`, `ParameterConfidenceInterval`, deterministic seed, `Logarithmic`/`Exponential`/`Polynomial` fitters | None relevant. | Keep. |
-| 9 | Pipelines, API, streaming, persistence | **1** | `ExecuteExperimentalDataPipeline`, `ExecuteBatchExperimentalDataPipeline`, `ExperimentalDataController`, `CurveFittingController`, `StoredFilesController`, NDJSON `PipelineProgressStreamWriter`, entities `mechanical_model_curve_fit_outputs`, `mechanical_model_simulations`, `parametric_sweeps`, `stored_files`, `Database.Migrator` (SQL 0001–0003), `docker-compose.yml`, `.github`, 107 test files | None. Persisted parameters are serialized (JSON), which is flexible. | Keep. Re-run the tests before 3.1. |
-| 10 | Rodarte ingestion and optimizer run (3.1) | **2** | `ExperimentalDataSegmenterStep` (generic CSV), `ProcessExperimentalData…`, batch command | No Rodarte-specific format or mapping. No specimen, ligament or anatomical metadata (`ExtenalIdentifier` only). Fits are limited to the 3 models. | Add specimen metadata: ligament type, donor, geometry and area for the stress conversion. Create a Rodarte import profile. |
+| 9 | Pipelines, API, streaming, persistence | **1** | `ExecuteExperimentalDataPipeline`, `ExecuteBatchExperimentalDataPipeline`, `ExperimentalDataController`/`Endpoints`, `ParametricSweepController`/`Endpoints` (incl. `GET /models`), `PipelineProgressController`/`Endpoints` (NDJSON), `MechanicsOfMaterialsController`/`Endpoints`, `StorageEntryMetadataController`/`Endpoints`, `SamplesController`/`Endpoints`, entities `mechanical_model_curve_fit_outputs`, `mechanical_model_simulations`, `parametric_sweeps`, `storage_entry_metadata`, `Database.Migrator` (`Common/0001-0003`, `Optimizations/0001-0003`, `Plugins/0001-0002`), `docker-compose.yml`, `.github/workflows/*`, `UnitTests` (931/931) & `AcceptanceTests` `Category!=Slow` (57/57) | None. Persisted parameters are serialized (JSON), which is flexible. | Keep; run `Release` + `Slow` acceptance tests prior to JOSS submission. |
+| 10 | Rodarte ingestion and optimizer run (3.1) | **2** | `ExperimentalDataSegmenterStep` (generic CSV), `ExperimentalDataGroupLocationResolver` (paths + `StrainStorageEntryId`/`StressStorageEntryId`), `ExecuteExperimentalDataPipeline`, batch command, `SamplesData/LCA_02_07_21_L38_D11_*.csv` | No Rodarte-specific format or mapping. No specimen, ligament or anatomical metadata (`ExternalIdentifier` only). Fits are limited to the 3 models. | Add specimen metadata: ligament type, donor, geometry and area for the stress conversion. Create a Rodarte import profile. |
 | 11 | 1D step-by-step simulation (3.2) | **2** | `MechanicalModelSimulationStep`, `MechanicalModelSimulationEntity`, `SimulationDeltaOutput`, `IMechanicalModelCalculatorFacade` | Works only for the existing models. Persisted, but no pairing of the curve with the experimental run or fit. | Link simulation → fit → experimental run through a shared identifier. |
 | 12 | 1D → 3D conversion (3.3) | **5** | No code. `Force`, `Vector3D` and `Profile` are geometric, not tensorial. | Non-existent. | Keep it as research (literature). Backend: only add a `ConstitutiveParameters3D` or a `TensorialMapping` abstraction after 3.3. |
-| 13 | FEBio integration (3.4–3.6) | **5** | 0 hits for FEBio in Tools/src and Tools/test. The `FEBio/` sibling repo holds the source only. | No `.feb` writer, solver runner, result parser or ingestion. | Add a `FEBio` module: `.feb` XML generation (template per model), docker runner, and a logfile/`.xplt` or CSV parser feeding `stored_files` and a `febio_runs` table. Keep the 4-week time-box on UDM (3.4). |
+| 13 | FEBio integration (3.4–3.6) | **5** | 0 hits for FEBio in Tools/src and Tools/test. The `../FEBio` sibling directory exists on disk. | No `.feb` writer, solver runner, result parser or ingestion. | Add a `FEBio` module: `.feb` XML generation (template per model), solver runner, and a logfile/`.xplt` or CSV parser feeding `storage_entry_metadata` (`StorageEntryMetadataEntity`) and a `febio_runs` table. Keep the 4-week time-box on UDM (3.4). |
 | 14 | RMSE and R² (4.1) | **4** | `CurveFitterBase.CalculateRSquared`, `CurveFitOutput.RSquared`, `FinalError` (SSR). The entity persists `Error` and `Iterations` only. | R² is **not persisted** in `MechanicalModelCurveFitOutputEntity`. RMSE is absent (SSR only). No metric for sim-vs-experimental or 3D-vs-experimental. | Add `RMSE = sqrt(SSR/n)`, persist R² and RMSE (new migration). Create a generic `ComparisonMetrics(series A, series B)` service for the triad. |
 | 15 | Execution metadata (4.1) | **4** | `Iterations` is persisted. Duration is only logged (`ObservabilityExtensions`). No Stopwatch, CPU or memory in the output. | Time, memory, CPU/machine, precision and convergence are not stored. | Add `ExecutionMetadata` (elapsed via `TimeProvider`, `Process`/GC metrics, machine name, optimizer, tolerance, seed, version). Persist it as JSONB. |
 | 16 | SoftTissue cleanup and orchestration (2.8/2.9) | **3** | The `SoftTissue/api` sibling repo exists (183 `.cs`). Not audited. Tools only mentions SoftTissue in `DiscoveredPlugin`. | Cannot be confirmed from the Tools tree. | Run a separate audit of `SoftTissue/api/src` and `SoftTissue/api/test` (duplication versus MelloSilveiraTools). |
@@ -78,6 +78,6 @@ Levels: **1** fully meets · **2** partially meets · **3** undefined · **4** p
   2. **Maxwell fitter** is missing even though the calculator and Prony fitter exist (2.3, cheapest fix).
   3. **RMSE, persisted R² and execution metadata** (4.1) are absent.
   4. **FEBio integration and the triad comparison** are absent (3.4–3.6, 2.9).
-- **Roadmap inconsistency:** 2.1, 2.2 and 2.7 are marked done, but are level 2 in the code. Suggest reopening them or recording the limits in the ledger.
+- **Roadmap alignment (2026-12-01):** `TASK 2.1`, `2.2`, and `2.7` were reopened in `ledger/thesis-roadmap.md` to reflect their actual relaxation-only / 3-model scope (`v3.0.1`).
 
 **Suggested priority:** (a) Maxwell fitter, (b) metrics and metadata (RMSE, R², `ExecutionMetadata`, migration), (c) Weiss and HGO 1D, (d) Rodarte profile with specimen metadata, (e) FEBio runner and `ComparisonRun`, (f) Poroviscoelasticity (candidate for Future Works). Every code delivery must update `CHANGELOG.md`. Changes to `AGENTS.md` (for example, tensors or a FEBio module) need human approval.

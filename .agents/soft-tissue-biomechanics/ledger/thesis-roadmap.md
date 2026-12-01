@@ -54,18 +54,18 @@
 ---
 
 ## PHASE 2: Computational Engineering (C# Architecture)
-*Status: To Do (MelloSilveiraTools + SoftTissue)*
+*Status: In progress (`MelloSilveiraTools` v3.0.1 infra & WebUi ready; 1D model/ramp coverage and `SoftTissue` audit pending)*
 
-- **[x] TASK 2.1:** Develop the *Curve Fitting* objective functions for the **Fung QLV 1D** model within the **MelloSilveiraTools** package. *(COMPLETED — relaxation-only fitter implemented; ramp/combined expansion tracked in [`consolidated-thesis-guide.md`](../consolidated-thesis-guide.md)).*
-- **[x] TASK 2.2:** Develop the *Curve Fitting* objective functions for the **Schapery Non-Linear 1D** model within **MelloSilveiraTools**. *(COMPLETED — relaxation-only 3-stage fitter implemented).*
-- **[ ] TASK 2.3:** Develop the *Curve Fitting* objective functions for the **Generalized Maxwell / Prony Series 1D** within **MelloSilveiraTools**. *(Note: `MaxwellModelCalculator` and `PronySeriesCurveFitter` already exist; only fitter step/factory wiring remains).*
+- **[ ] TASK 2.1:** Develop the *Curve Fitting* objective functions for the **Fung QLV 1D** model within the **MelloSilveiraTools** package. *(IN PROGRESS — `FungRelaxationOnlyCurveFitterStep` implemented for `SegmentType.Relaxation`; ramp-only and combined ramp+relaxation fitting remain pending).*
+- **[ ] TASK 2.2:** Develop the *Curve Fitting* objective functions for the **Schapery Non-Linear 1D** model within **MelloSilveiraTools**. *(IN PROGRESS — `SchaperyRelaxationOnlyCurveFitterStep` 3-stage fitter implemented for `SegmentType.Relaxation`; ramp-only and combined ramp+relaxation fitting remain pending).*
+- **[ ] TASK 2.3:** Develop the *Curve Fitting* objective functions for the **Generalized Maxwell / Prony Series 1D** within **MelloSilveiraTools**. *(Note: `MaxwellModelCalculator` and `PronySeriesCurveFitter` already exist; `MaxwellRelaxationOnlyCurveFitterStep`, `MechanicalModelStepFactory` case, and sweep generator remain pending).*
 - **[ ] TASK 2.4:** Develop the *Curve Fitting* objective functions for the **Weiss Transversely Isotropic 1D** model within **MelloSilveiraTools**.
 - **[ ] TASK 2.5:** Develop the *Curve Fitting* objective functions for the **Poroviscoelasticity 1D** model within **MelloSilveiraTools**. *(Candidate for Future Works if schedule tightens).*
 - **[ ] TASK 2.6:** Develop the *Curve Fitting* objective functions for the **Holzapfel-Gasser-Ogden (HGO) 1D** model within **MelloSilveiraTools**.
-- **[x] TASK 2.7:** Develop and validate the native **1D Sensitivity Analysis Engine** (stress x time, stress x variation, asymptotes) within **MelloSilveiraTools**. *(COMPLETED for Fung, Simplified Fung, and Schapery; extend as new models are added).*
-- **[ ] TASK 2.8:** Inspect and clean the legacy code of the **SoftTissue** project to centralize business rules.
-- **[ ] TASK 2.9:** Create the logic, pipelines, and routes in **SoftTissue** aggregating the data triad.
-- **[x] TASK 2.10:** Structure a **Minimalist Frontend** focused exclusively on dynamic data exploration and triggering C# pipelines, strictly avoiding complex UI/UX engineering that drains research time. *(COMPLETED for 1D & platform exploration via `src/MelloSilveiraTools.WebUi` Blazor WASM + Apache ECharts + `WebApi.Host` + `Launcher`; extend plot series slot when 3D FEBio Phase 3 lands.)*
+- **[ ] TASK 2.7:** Develop and validate the native **1D Sensitivity Analysis Engine** (stress x time, stress x variation, asymptotes) within **MelloSilveiraTools**. *(IN PROGRESS — `ParametricSweepPipeline` and `GET /api/v1/parametric-sweeps/models` implemented for Fung, Simplified Fung, and Schapery across the 4 mandatory scenarios; extend to Maxwell, Weiss, HGO, and strain rate $\dot{\varepsilon}$ axis).*
+- **[ ] TASK 2.8:** Inspect and clean the legacy code of the **SoftTissue** sibling project (`../SoftTissue`) to centralize business rules in `MelloSilveiraTools`.
+- **[ ] TASK 2.9:** Create the logic, pipelines, and routes in **SoftTissue** / **Tools** aggregating the data triad (`ComparisonRun`).
+- **[x] TASK 2.10:** Structure a **Minimalist Frontend** focused exclusively on dynamic data exploration and triggering C# pipelines, strictly avoiding complex UI/UX engineering that drains research time. *(COMPLETED for 1D & platform exploration via `src/MelloSilveiraTools.WebUi` Blazor WASM + locally bundled Apache ECharts + `WebApi.Host` + `Launcher`, updated through v3.0.1; extend plot series slot for 3D FEBio in Phase 3, plus >50k-point stress benchmark and optional Iso-Stress explorer).*
 
 ---
 

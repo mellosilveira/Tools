@@ -6,56 +6,57 @@
   "retry_count": 0,
   "data_payload": {
     "levels_legend": "1=fully meets; 2=partially meets; 3=undefined; 4=partially does not meet; 5=does not meet at all",
-    "frontend_exists": false,
+    "frontend_exists": true,
+    "synced_version": "3.0.1",
+    "synced_date": "2026-12-01",
     "items": [
-      {"item": "Frontend layer / TASK 2.10", "level": 5},
-      {"item": "Dynamic charts / curve exploration (WebGL/Canvas)", "level": 5},
-      {"item": "NDJSON progress consumption", "level": 5},
-      {"item": "Multipart CSV segment upload", "level": 5},
-      {"item": "Stored-files download", "level": 5},
-      {"item": "Data triad (experimental, 1D C#, FEBio 3D)", "level": 5},
-      {"item": "Sensitivity analysis (UI)", "level": 5},
-      {"item": "Accessibility for non-technical users", "level": 5},
-      {"item": ".NET synergy / stack choice + Docker", "level": 3},
-      {"item": "API readiness: NDJSON/sweep/experimental-data endpoints", "level": 2},
-      {"item": "API readiness: multipart upload (FitCurve)", "level": 4},
-      {"item": "API readiness: stored-files", "level": 2},
-      {"item": "API readiness: Swagger/CORS/host/contracts", "level": 4}
+      {"item": "Frontend layer / TASK 2.10", "level": 1},
+      {"item": "Dynamic charts / curve exploration (Canvas / Apache ECharts)", "level": 2},
+      {"item": "NDJSON progress consumption", "level": 1},
+      {"item": "Multipart CSV & storage-ID execution", "level": 1},
+      {"item": "Storage entry metadata CRUD & download", "level": 1},
+      {"item": "Data triad (experimental, 1D C#, FEBio 3D)", "level": 2},
+      {"item": "Sensitivity analysis (UI)", "level": 2},
+      {"item": "Accessibility & non-technical UX", "level": 2},
+      {"item": ".NET synergy / Blazor WASM + Docker + Launcher", "level": 1},
+      {"item": "API readiness: NDJSON/sweep/experimental-data endpoints", "level": 1},
+      {"item": "API readiness: multipart upload (/api/v1/experimental-data/upload)", "level": 1},
+      {"item": "API readiness: storage-entry-metadata", "level": 1},
+      {"item": "API readiness: Swagger/CORS/host/contracts", "level": 1}
     ]
   },
-  "output_summary": "Historical snapshot prior to WebUi/WebApi.Host implementation: no frontend existed yet (TASK 2.10 open) and backend lacked executable host/CORS.",
-  "justification_for_decisions": "Point-in-time read-only workspace inspection scanning for web assets and Optimizations controllers.",
+  "output_summary": "Synced to v3.0.1 (2026-12-01): Blazor WASM WebUi (Apache ECharts, NDJSON streaming, JWE auth, Experimental/Mechanics/Storage/Plugins tabs) + WebApi.Host + Launcher + Docker Compose are complete for 1D workflows; 3D FEBio triad overlay, >50k-point stress test, and optional Iso-Stress explorer remain pending.",
+  "justification_for_decisions": "Verified directly against src/MelloSilveiraTools.WebUi/, src/MelloSilveiraTools.WebApi.Host/, src/MelloSilveiraTools.WebApi/, src/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/, and CHANGELOG.md (v3.0.0–v3.0.1).",
   "artifacts": [".agents/soft-tissue-biomechanics/outputs/eval-frontend-vs-research.md"],
   "warnings": [
-    "Historical point-in-time audit prior to WebApi.Host, WebUi (Blazor WASM + ECharts), Launcher, and StorageEntryMetadata alignment.",
-    "Ledger vs. code divergence at time of audit: CurveFittingController, POST .../stream, and GET .../files absent in code."
+    "Replaces the pre-WebUi historical snapshot with verified v3.0.1 status.",
+    "Browser rendering stress benchmark (>50,000 raw temporal points) and 3D FEBio overlay remain pending until Phase 3 lands."
   ],
   "token_usage": 0,
   "theoretical_precision": "medium"
 }
 ```
 
-# Historical Evaluation: Frontend vs. Research Requirements *(Pre-WebUi Snapshot)*
+# Evaluation: Frontend vs. Research Requirements *(Synced to v3.0.1 — 2026-12-01)*
 
-**Diagnostic:** At the time of this historical snapshot, no frontend layer existed (`package.json`, Blazor/Razor, `wwwroot`, or UI folders were absent) and TASK 2.10 remained open (`[ ]`). *(Note: `MelloSilveiraTools.WebUi`, `WebApi.Host`, and `Launcher` were subsequently implemented.)*
+**Diagnostic:** `src/MelloSilveiraTools.WebUi` (Blazor WebAssembly + locally bundled Apache ECharts), `src/MelloSilveiraTools.WebApi.Host`, `src/MelloSilveiraTools.Launcher`, and `docker-compose.yml` are implemented and updated through `v3.0.1`. All 1D research and platform workflows are operational; remaining gaps belong strictly to Phase 3 (3D FEBio triad slot) and dense-series stress validation.
 
 | # | Item | Level | Evidence | Gap | Recommendation |
 |---|---|---|---|---|---|
-| 1 | Minimalist frontend (TASK 2.10) | 5 | `ledger/thesis-roadmap.md` L68; no UI project | Nothing implemented | Pick stack (item 9) and build a 3-screen MVP: upload, live progress, charts |
-| 2 | Dynamic charts / curve exploration | 5 | No chart component | Skill requires WebGL/Canvas and forbids pure SVG | ECharts or Plotly.js (Canvas/WebGL) with zoom and series overlays |
-| 3 | NDJSON progress consumption | 5 | Backend exposes NDJSON via `WriteNdjsonAsync` | No UI client (`fetch` + `ReadableStream` or `IAsyncEnumerable`) | Step progress bar driven by `PipelineProgressEvent` (`StepName`, `State`, `ProgressPercentage`) |
-| 4 | Multipart CSV segment upload | 5 (UI) | Historical ledger entry for `SegmentFilesGroup` / `[FromForm]` | No form; no edge boundary validation (moduli <= 0) | Form upload dropzones with client-side physical validation |
-| 5 | Stored file download | 5 (UI) | Download endpoint by `fileId` | No UI; missing listing endpoint by `externalIdentifier` | File table per run with download links |
-| 6 | Data triad (experimental, 1D C#, FEBio 3D) | 5 | Roadmap TASK 3.6 (FEBio ingestion) open | No visualization or 3D source; comparative DTO undefined | Unified `{source, time, strain, stress}` curve contract keeping FEBio slot extensible |
-| 7 | Sensitivity analysis | 5 (UI) / 2 (backend) | `ParametricSweepController`; TASK 2.7 complete | No UI; 4 mandatory scenarios need CSV visualizations | Charts for stress x variable, asymptote x variable, delta-stress x variable |
-| 8 | Accessibility for non-technical users | 5 | — | No UX, i18n, friendly error translation, or a11y | Guided workflow, readable `Result` errors, WCAG AA |
-| 9 | .NET synergy, stack, and Docker | 3 | Skill specifies Blazor/MAUI/Uno + Docker; `docker-compose.yml` only had Postgres | Stack undecided; no API/UI Dockerfile | Propose **Blazor WebAssembly** + ECharts via JSInterop inside Docker |
-| 10 | API: NDJSON and pipelines | 2 | `ExperimentalDataController` and `ParametricSweepController` | Stream flow not fully documented | Document `POST process` -> `identifier` -> `GET stream` flow |
-| 11 | API: multipart upload (`FitCurve`) | 4 | Ledger cited `CurveFittingController` | Controller absent in code | Reconcile upload contracts and request size limits |
-| 12 | API: stored files | 2 | Only download by `fileId` existed | Missing listing route by `externalIdentifier` | Add listing endpoint |
-| 13 | API: Swagger, CORS, host, contracts | 4 | `AddSwaggerWithBearerSecurity` in `WebApi`; no CORS/host executable | No runnable host app, CORS, or typed client | Create runnable API host with CORS, Swagger, Dockerfile, and typed client |
+| 1 | Minimalist frontend (TASK 2.10) | **1** | `src/MelloSilveiraTools.WebUi/Pages/Home.razor`, `HomeOverviewTab.razor`, `AuthGateView.razor`, `ExperimentalWorkbenchTab.razor`, `MechanicsWorkbenchTab.razor`, `StorageWorkbenchTab.razor`, `PluginsWorkbenchTab.razor` | None for 1D/platform scope | Keep focused on research deliverables |
+| 2 | Dynamic charts / curve exploration | **2** | `BiomechanicsChart.razor`, `wwwroot/js/biomechanics-charts.js`, locally bundled `wwwroot/lib/echarts/echarts.min.js` (Canvas, `ResizeObserver`, `dataZoom`) | Browser FPS benchmark with > 50,000 raw points and optional *Iso-Stress* explorer not yet added | Run > 50k-point browser benchmark; add *Iso-Stress* view if needed |
+| 3 | NDJSON progress consumption | **1** | `PipelineProgressMonitor.razor` consuming `GET /api/v1/pipelines/{pipelineId}/progress` | None | Keep |
+| 4 | Multipart CSV & storage-ID execution | **1** | `ExperimentalWorkbenchTab.razor`, `ExperimentalDataEndpoints.cs` (`/upload`, `/process`, `/process/batch` supporting `StrainStorageEntryId`/`StressStorageEntryId`) | None | Keep |
+| 5 | Storage entry metadata & download | **1** | `StorageWorkbenchTab.razor`, `StorageEntryMetadataEndpoints.cs` (`GET /api/v1/storage-entry-metadata`, `/{id}/download`, anonymous `Location` redaction) | None | Keep |
+| 6 | Data triad (experimental, 1D C#, FEBio 3D) | **2** | Experimental + 1D C# overlays implemented in `ExperimentalWorkbenchTab.razor` & `CsvChartParser.cs` | 3D FEBio series slot blocked on Phase 3 (`TASK 3.4`–`3.6`) | Wire 3D FEBio curve overlay once `FebioAutomationRunner` / `ComparisonRun` lands |
+| 7 | Sensitivity analysis (UI) | **2** | `ParametricSweepSection.razor`, `DynamicJsonFields.razor`, `GET /api/v1/parametric-sweeps/models`, `/process`, `/process/experimental-data` | Covers Fung, SimplifiedFung, Schapery; missing Maxwell, Weiss, HGO, and strain-rate $\dot{\varepsilon}$ | Dynamically renders backend models via `/models`; auto-reflects once backend generators are added |
+| 8 | Accessibility & non-technical UX | **2** | `Home.razor` (ARIA `tablist`/`tabpanel`, responsive sidebar, `ErrorBoundary` in `App.razor`, 1-click sample `LCA_02_07_21_L38_D11`) | Formal WCAG AA audit not executed | Run lightweight a11y check prior to JOSS final tag |
+| 9 | .NET synergy, stack, and Docker | **1** | Blazor WASM `.NET 10` served by `WebApi.Host`, `Dockerfile`, `docker-compose.yml`, `Launcher` | None | Keep |
+| 10 | API: NDJSON and pipelines | **1** | `ExperimentalDataEndpoints.cs`, `ParametricSweepEndpoints.cs`, `PipelineProgressEndpoints.cs` | None | Keep |
+| 11 | API: multipart upload | **1** | `POST /api/v1/experimental-data/upload` (legacy `CurveFittingController` removed in `v3.0.0`) | None | Keep |
+| 12 | API: storage entry metadata | **1** | `StorageEntryMetadataEndpoints.cs` (`/api/v1/storage-entry-metadata`) | None | Keep |
+| 13 | API: Swagger, CORS, host, contracts | **1** | `WebApi.Host/Program.cs`, `/swagger`, JWE `/api/v1/auth/*`, `ApiClientService.cs`, `ApiContracts.cs` | None | Keep |
 
 ## Summary
-- **Frontend:** Level 5 (absent at snapshot time).
-- **Backend:** Pipelines, NDJSON streaming, parametric sweep, and download existed (level 2), while host executable, CORS, and file listing were still missing (resolved in later commits).
-- **Critical path:** Reconcile controllers, create the API host (`WebApi.Host`), and build the Blazor + ECharts frontend (`WebUi`).
+- **1D & Platform Stack (`v3.0.1`):** Level 1–2 across all UI, API, streaming, storage, mechanics, and plugin tabs.
+- **Remaining Frontend Work (Module 08 Phase 5):** Add 3D FEBio series slot to triad overlay after Phase 3, validate > 50,000-point browser rendering performance, and optionally add an *Iso-Stress* explorer.
