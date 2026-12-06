@@ -121,6 +121,7 @@ public sealed class WebApiHostStep(
                 UseShellExecute = false
             };
             startInfo.Environment["Database__ConnectionString"] = connectionString;
+            startInfo.Environment["Logger__Database__ConnectionString"] = connectionString;
             startInfo.Environment["ASPNETCORE_URLS"] = combinedUrls;
             startInfo.Environment["Urls"] = combinedUrls;
             startInfo.Environment["Kestrel__Certificates__Default__Password"] = certPassword ?? string.Empty;

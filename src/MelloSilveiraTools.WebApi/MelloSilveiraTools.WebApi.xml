@@ -213,7 +213,7 @@
         <member name="M:MelloSilveiraTools.WebApi.Application.Commands.Health.CheckHealthCommand.ExecuteCommandAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand">
+        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand">
             <summary>
             Stores a file in the resolved <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> and persists its <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> record.
             </summary>
@@ -223,7 +223,7 @@
             <param name="serviceLocator">Service locator used to resolve keyed or default <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
             <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultMapper)">
             <summary>
             Stores a file in the resolved <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> and persists its <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/> record.
             </summary>
@@ -233,40 +233,40 @@
             <param name="serviceLocator">Service locator used to resolve keyed or default <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
             <param name="mapper">Optional mapper converting storage metadata into <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.StorageEntryResultData"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand.ExecuteCommandAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest">
+        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest">
             <summary>
             Request payload for creating and persisting a stored file alongside its database metadata.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest.File">
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest.File">
             <summary>
             Uploaded file to store.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest.Context">
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest.Context">
             <summary>
             Storage context partition.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest.ExternalIdentifier">
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest.ExternalIdentifier">
             <summary>
             Optional external correlation identifier (defaults to a generated GUID when omitted).
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest.StorageProvider">
+        <member name="P:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest.StorageProvider">
             <summary>
             Optional storage provider key; when omitted, resolves the default non-keyed <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.
             </summary>
         </member>
-        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryValidator">
+        <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryValidator">
             <summary>
-            Validates <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest"/> payloads prior to storage creation.
+            Validates <see cref="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest"/> payloads prior to storage creation.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryValidator.ValidateAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryValidator.ValidateAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete.DeleteStorageEntryCommand">
@@ -840,7 +840,7 @@
             and their underlying physical/cloud storage entries.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Application.Controllers.StorageEntryMetadataController.CreateAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryRequest,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.WebApi.Application.Controllers.StorageEntryMetadataController.CreateAsync(MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryRequest,System.Threading.CancellationToken)">
             <summary>
             Stores a file in the requested (or default) <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/> and persists its metadata.
             </summary>

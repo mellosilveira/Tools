@@ -7,6 +7,7 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Core.Services.Email;
 using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
+using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
@@ -110,14 +111,19 @@ public sealed record Settings
     public required PluginSettings Plugins { get; init; }
 
     /// <summary>
-    /// Gets optional SMTP email service settings.
+    /// Gets SMTP email service settings.
     /// </summary>
-    public EmailSettings? Email { get; init; }
+    public required EmailSettings Email { get; init; }
 
     /// <summary>
-    /// Gets optional Serilog multi-sink logger settings.
+    /// Gets Serilog multi-sink logger settings.
     /// </summary>
-    public LoggerSettings? Logger { get; init; }
+    public required LoggerSettings Logger { get; init; }
+
+    /// <summary>
+    /// Gets the mathematics settings.
+    /// </summary>
+    public required MathematicsSettings Mathematics { get; init; }
 
     private static readonly HashSet<string> KnownPlaceholderSecrets = new(StringComparer.Ordinal)
     {

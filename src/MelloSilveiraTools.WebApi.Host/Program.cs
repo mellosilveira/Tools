@@ -38,6 +38,7 @@ builder.Services.AddToolsServices(
     experimentalDataSettings: settings.ExperimentalData,
     parametricSweepSettings: settings.ParametricSweep,
     pipelineProgressNotifierSettings: settings.PipelineProgressNotifier,
+    mathematicsSettings: settings.Mathematics,
     addMechanicalModels: settings.AddMechanicalModels);
 
 builder.Services.AddWebApiHealthChecks(settings.Database);
