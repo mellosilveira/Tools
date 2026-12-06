@@ -97,6 +97,7 @@ public static class DependencyInjection
                     .AddSingleton<IValidator<ExecuteParametricSweepPipelineRequest>, ExecuteParametricSweepValidator>()
                     .AddSingleton<IValidator<ExecuteParametricSweepFromExperimentalDataRequest>, ExecuteParametricSweepFromExperimentalDataValidator>()
                     .AddSingleton<IPipeline<ParametricSweepPipelineInput, string>, ParametricSweepPipeline>()
+                    .AddKeyedSingleton<IParametricSweepGeneratorStep, MaxwellParametricSweepGeneratorStep>(nameof(MechanicalModel.Maxwell))
                     .AddKeyedSingleton<IParametricSweepGeneratorStep, FungParametricSweepGeneratorStep>(nameof(MechanicalModel.Fung))
                     .AddKeyedSingleton<IParametricSweepGeneratorStep, SimplifiedFungParametricSweepGeneratorStep>(nameof(MechanicalModel.SimplifiedFung))
                     .AddKeyedSingleton<IParametricSweepGeneratorStep, SchaperyParametricSweepGeneratorStep>(nameof(MechanicalModel.Schapery));

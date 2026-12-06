@@ -2,6 +2,7 @@ using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Core.Providers.Dynamics;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung;
@@ -19,11 +20,12 @@ using Moq;
 namespace UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="MechanicalModelStepFactory"/> covering creation of Fung, SimplifiedFung, and Schapery
+/// Unit tests for <see cref="MechanicalModelStepFactory"/> covering creation of Maxwell, Fung, SimplifiedFung, and Schapery
 /// curve fitter steps as well as unsupported model/segment combinations.
 /// </summary>
 public sealed class MechanicalModelStepFactoryTests
 {
+    private readonly Mock<IMaxwellModelCalculator> _maxwellCalculatorMock = new();
     private readonly Mock<IFungModelCalculator> _fungCalculatorMock = new();
     private readonly Mock<ISimplifiedFungModelCalculator> _simplifiedFungCalculatorMock = new();
     private readonly Mock<ISchaperyModelCalculator> _schaperyCalculatorMock = new();
@@ -40,6 +42,7 @@ public sealed class MechanicalModelStepFactoryTests
         services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => new ExponentialCurveFitter(new MathNetCurveFitter()));
         services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => new PolynomialCurveFitter(new MathNetCurveFitter()));
         services.AddSingleton<FunctionFactory>();
+        services.AddSingleton(_maxwellCalculatorMock.Object);
         services.AddSingleton(_fungCalculatorMock.Object);
         services.AddSingleton(_simplifiedFungCalculatorMock.Object);
         services.AddSingleton(_schaperyCalculatorMock.Object);
@@ -77,12 +80,23 @@ public sealed class MechanicalModelStepFactoryTests
     }
 
     /// <summary>
-    /// Verifies creation of SimplifiedFung and Schapery relaxation-only curve fitter steps.
+    /// Verifies creation of Maxwell, SimplifiedFung, and Schapery relaxation-only curve fitter steps.
     /// </summary>
     [Fact]
-    public void CreateCurveFitterStep_SimplifiedFungAndSchapery_ReturnsExpectedSteps()
+    public void CreateCurveFitterStep_MaxwellSimplifiedFungAndSchapery_ReturnsExpectedSteps()
     {
         MechanicalModelStepFactory factory = CreateFactory();
+
+        IMechanicalModelCurveFitterStep maxwellStep = factory.CreateCurveFitterStep(
+            nameof(MechanicalModel.Maxwell),
+            [SegmentType.Relaxation],
+            CurveFitterType.Alglib,
+            0.96,
+            0.95);
+
+        MaxwellRelaxationOnlyCurveFitterStep maxwell = Assert.IsType<MaxwellRelaxationOnlyCurveFitterStep>(maxwellStep);
+        Assert.Equal(0.96, maxwell.TargetRSquared);
+        Assert.Equal(0.95, maxwell.ConfidenceLevel);
 
         IMechanicalModelCurveFitterStep simplifiedStep = factory.CreateCurveFitterStep(
             nameof(MechanicalModel.SimplifiedFung),

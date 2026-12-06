@@ -63,7 +63,7 @@ internal static class DataflowFanOut
             foreach (ITargetBlock<T> target in targets)
             {
                 if (t.IsFaulted)
-                    target.Fault(t.Exception!);
+                    target.Fault(t.Exception);
                 else if (t.IsCanceled)
                     target.Fault(new TaskCanceledException(t));
                 else

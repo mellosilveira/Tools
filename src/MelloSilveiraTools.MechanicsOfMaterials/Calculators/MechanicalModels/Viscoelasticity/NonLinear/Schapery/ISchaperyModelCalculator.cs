@@ -27,15 +27,6 @@ public interface ISchaperyModelCalculator : IViscoelasticModelCalculator<Schaper
     double CalculateTransientRelaxationFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
 
     /// <summary>
-    /// Calculates the transient creep compliance.
-    /// For more details, see the "Bibliographies" section in the "README.md" file.
-    /// </summary>
-    /// <param name="input">The mechanical model's input data.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <returns>Unit: /MPa (per Mega-Pascal).</returns>
-    double CalculateTransientCreepCompliance(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
-
-    /// <summary>
     /// Calculates the reduced time function used in stress calculation (relaxation).
     /// For analyses with low stress levels (such as soft tissue analysis), this variable is often considered equal to the real time.
     /// For more details, see the "Bibliographies" section in the "README.md" file.
@@ -44,29 +35,4 @@ public interface ISchaperyModelCalculator : IViscoelasticModelCalculator<Schaper
     /// <param name="time">Unit: s (second).</param>
     /// <returns>Unit: s (second).</returns>
     double CalculateReducedTimeFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
-
-    /// <summary>
-    /// Calculates the retardation time function used in strain calculation (creep).
-    /// For analyses with low stress levels (such as soft tissue analysis), this variable is often considered equal to the real time.
-    /// </summary>
-    /// <param name="input">The mechanical model's input data.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <returns>Unit: s (second).</returns>
-    double CalculateRetardationTimeFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
-
-    /// <summary>
-    /// Calculates the stress shift factor used when computing the reduced time function for relaxation analysis.
-    /// </summary>
-    /// <param name="input">The mechanical model's input data.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <returns>Unit: dimensionless.</returns>
-    double CalculateStressShiftFactor(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
-
-    /// <summary>
-    /// Calculates the temperature shift factor used when computing the retardation time function for creep analysis.
-    /// </summary>
-    /// <param name="input">The mechanical model's input data.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <returns>Unit: dimensionless.</returns>
-    double CalculateTemperatureShiftFactor(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time);
 }

@@ -1072,9 +1072,15 @@
             empty Schapery Unknown segment, single-strain Helmholtz branch, and Helmholtz all-failed exception.
             </summary>
         </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.MaxwellRelaxationOnlyCurveFitterStep_RecoversParametersAndSkipsNonRelaxationSegments">
+            <summary>
+            Verifies MaxwellRelaxationOnlyCurveFitterStep recovers synthetic exponential relaxation parameters,
+            skips non-relaxation segments, and handles non-decaying initial-parameter fallback cleanly.
+            </summary>
+        </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests">
             <summary>
-            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory"/> covering creation of Fung, SimplifiedFung, and Schapery
+            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory"/> covering creation of Maxwell, Fung, SimplifiedFung, and Schapery
             curve fitter steps as well as unsupported model/segment combinations.
             </summary>
         </member>
@@ -1083,9 +1089,9 @@
             Verifies creation of the Fung relaxation-only curve fitter step with Alglib and MathNet fitters.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_SimplifiedFungAndSchapery_ReturnsExpectedSteps">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_MaxwellSimplifiedFungAndSchapery_ReturnsExpectedSteps">
             <summary>
-            Verifies creation of SimplifiedFung and Schapery relaxation-only curve fitter steps.
+            Verifies creation of Maxwell, SimplifiedFung, and Schapery relaxation-only curve fitter steps.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_UnsupportedConfiguration_ThrowsArgumentException">
@@ -1102,6 +1108,11 @@
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests.SweepGenerators_ProduceAllScalarArrayAndStrainVariations">
             <summary>
             Verifies Fung, SimplifiedFung, and Schapery generators produce all scalar, array, and strain variations.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests.GetParametricSweepModelsCommand_ReturnsRegisteredModelsSortedAlphabetically">
+            <summary>
+            Verifies GetParametricSweepModelsCommand returns registered models with their scalar and array variable names.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests.SimulationAndCsvWriterSteps_ExecuteBothRootBranchesAndWriteCsv">
@@ -1166,7 +1177,8 @@
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Converters.MechanicalParameterConverterTests">
             <summary>
-            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter"/> covering small and large displacements as well as unimplemented paths.
+            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>
+            covering unloaded and preloaded small/large displacements, analytical derivatives, JSON round-trip, and domain guards.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Files.MechanicalModelOutputCsvFileWriterTests">
@@ -1181,7 +1193,7 @@
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutputDeltaTests">
             <summary>
-            Unit tests verifying delta and percentage delta calculations across the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput"/> hierarchy.
+            Unit tests verifying copy constructors across the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput"/> hierarchy.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Models.PhysicsAndDomainModelsTests">
@@ -1192,7 +1204,7 @@
         </member>
         <member name="T:UnitTests.MetaDependencyInjectionTests">
             <summary>
-            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,System.Boolean)"/> verifying meta-package registration
+            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,MelloSilveiraTools.Mathematics.MathematicsSettings,System.Boolean)"/> verifying meta-package registration
             across Core, Database, WebApi, Plugins, Mathematics, MechanicsOfMaterials, and Optimizations.
             </summary>
         </member>

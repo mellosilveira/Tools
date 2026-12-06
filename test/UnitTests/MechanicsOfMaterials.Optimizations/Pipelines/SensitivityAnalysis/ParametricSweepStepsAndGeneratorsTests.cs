@@ -17,11 +17,13 @@ using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeR
 using MelloSilveiraTools.MechanicsOfMaterials.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
+using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Entities;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models.Range;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.GetModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.ProcessFromExperimentalData;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Entities;
@@ -114,16 +116,11 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
         using SchaperyParametricSweepGeneratorStep schaperyGen = new();
         SchaperyConstitutiveParameters schaperyBaseline = new()
         {
-            G0 = 1.0,
-            G1 = 1.0,
-            G2 = 1.0,
-            J0 = 1.0,
             Ge = 5.0,
             He = new ConstantFunction(1.0),
             H1 = new ConstantFunction(1.0),
             H2 = new ConstantFunction(1.0),
-            TransientRelaxationFunction = new PowerLaw([0.2, 0.1], 0.01, 0.06),
-            TransientCreepCompliance = new PronySeries(0.5, [0.1, -0.05])
+            TransientRelaxationFunction = new PowerLaw([0.2, 0.1], 0.01, 0.06)
         };
 
         ParametricSweepPipelineInput schaperyInput = fungInput with
@@ -132,28 +129,78 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
             Baseline = schaperyBaseline,
             ConstantVariables = new Dictionary<string, RangeParameters>
             {
-                [nameof(SchaperyConstitutiveParameters.G0)] = range,
-                [nameof(SchaperyConstitutiveParameters.G1)] = range,
-                [nameof(SchaperyConstitutiveParameters.G2)] = range,
-                [nameof(SchaperyConstitutiveParameters.J0)] = range,
                 [nameof(SchaperyConstitutiveParameters.Ge)] = range,
                 [nameof(SchaperyConstitutiveParameters.He)] = range,
                 [nameof(SchaperyConstitutiveParameters.H1)] = range,
                 [nameof(SchaperyConstitutiveParameters.H2)] = range,
-                ["TransientRelaxationFunction.C"] = range,
-                ["TransientRelaxationFunction.n"] = range
+                ["TransientRelaxationFunction_C"] = range,
+                ["TransientRelaxationFunction_n"] = range
             },
-            ArrayVariables = new Dictionary<string, Dictionary<int, RangeParameters>>
-            {
-                [nameof(SchaperyConstitutiveParameters.TransientCreepCompliance)] = new() { [0] = range }
-            },
+            ArrayVariables = [],
             StrainRange = null
         };
 
         List<(string Name, List<ParametricSweepInput> Inputs)> schaperyGroups =
             [.. schaperyGen.Execute(schaperyInput).Select(g => (g.VariableName, g.Inputs.ToList()))];
-        Assert.Equal(11, schaperyGroups.Count);
+        Assert.Equal(6, schaperyGroups.Count);
         Assert.All(schaperyGroups, g => Assert.Equal(2, g.Inputs.Count));
+
+        using MaxwellParametricSweepGeneratorStep maxwellGen = new();
+        Assert.Equal(nameof(MaxwellParametricSweepGeneratorStep), maxwellGen.Name);
+        Assert.Equal([nameof(MaxwellConstitutiveParameters.Stiffness), nameof(MaxwellConstitutiveParameters.Viscosity)], maxwellGen.ConstantVariableNames);
+        Assert.Empty(maxwellGen.ArrayVariableNames);
+
+        MaxwellConstitutiveParameters maxwellBaseline = new()
+        {
+            Stiffness = 150.0,
+            Viscosity = 750.0
+        };
+
+        ParametricSweepPipelineInput maxwellInput = fungInput with
+        {
+            MechanicalModelName = nameof(MechanicalModel.Maxwell),
+            Baseline = maxwellBaseline,
+            ConstantVariables = new Dictionary<string, RangeParameters>
+            {
+                [nameof(MaxwellConstitutiveParameters.Stiffness)] = range,
+                [nameof(MaxwellConstitutiveParameters.Viscosity)] = range
+            },
+            ArrayVariables = [],
+            StrainRange = null
+        };
+
+        List<(string Name, List<ParametricSweepInput> Inputs)> maxwellGroups =
+            [.. maxwellGen.Execute(maxwellInput).Select(g => (g.VariableName, g.Inputs.ToList()))];
+        Assert.Equal(2, maxwellGroups.Count);
+        Assert.All(maxwellGroups, g => Assert.Equal(2, g.Inputs.Count));
+    }
+
+    /// <summary>
+    /// Verifies GetParametricSweepModelsCommand returns registered models with their scalar and array variable names.
+    /// </summary>
+    [Fact]
+    public async Task GetParametricSweepModelsCommand_ReturnsRegisteredModelsSortedAlphabetically()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton<IMechanicalModelTypeResolver, MaxwellModelTypeResolver>();
+        services.AddSingleton<IMechanicalModelTypeResolver, FungModelTypeResolver>();
+        services.AddSingleton<IMechanicalModelTypeResolver, ElasticModelTypeResolver>(); // No generator -> skipped
+        services.AddKeyedSingleton<IParametricSweepGeneratorStep, MaxwellParametricSweepGeneratorStep>(nameof(MechanicalModel.Maxwell));
+        services.AddKeyedSingleton<IParametricSweepGeneratorStep, FungParametricSweepGeneratorStep>(nameof(MechanicalModel.Fung));
+
+        await using ServiceProvider sp = services.BuildServiceProvider();
+        ServiceLocator locator = new(new InMemoryDynamicServiceProvider(sp), sp);
+
+        GetParametricSweepModelsCommand command = new(locator);
+        ListedResult<ParametricSweepModelMetadata> result = await command.ExecuteAsync();
+
+        Assert.True(result.Success);
+        List<ParametricSweepModelMetadata> metadata = [.. result.Data!];
+        Assert.Equal(2, metadata.Count);
+        Assert.Equal(nameof(MechanicalModel.Fung), metadata[0].MechanicalModelName);
+        Assert.Equal(nameof(MechanicalModel.Maxwell), metadata[1].MechanicalModelName);
+        Assert.Equal([nameof(MaxwellConstitutiveParameters.Stiffness), nameof(MaxwellConstitutiveParameters.Viscosity)], metadata[1].ConstantVariableNames);
+        Assert.Empty(metadata[1].ArrayVariableNames);
     }
 
     /// <summary>
@@ -165,8 +212,8 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
     {
         Mock<IMechanicalModelCalculatorFacade> calcMock = new();
         calcMock
-            .Setup(c => c.CalculateStress(It.IsAny<GenericMechanicalModelInput>(), It.IsAny<double>(), null))
-            .Returns((GenericMechanicalModelInput _, double t, double? _) => 10.0 * Math.Exp(-t));
+            .Setup(c => c.CalculateStress(It.IsAny<GenericMechanicalModelInput>(), It.IsAny<double>()))
+            .Returns((GenericMechanicalModelInput _, double t) => 10.0 * Math.Exp(-t));
 
         Mock<IDifferentiation> diffMock = new();
         diffMock

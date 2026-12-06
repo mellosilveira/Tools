@@ -1,7 +1,7 @@
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Validators;
 
-namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
+namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
 
 /// <summary>
 /// Validates <see cref="AddStorageEntryRequest"/> payloads prior to storage creation.

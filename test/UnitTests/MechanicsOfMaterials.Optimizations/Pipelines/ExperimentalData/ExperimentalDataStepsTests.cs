@@ -5,14 +5,19 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
+using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung;
+using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
+using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathExpressions;
@@ -531,5 +536,94 @@ public sealed class ExperimentalDataStepsTests
             {
             }
         });
+    }
+
+    /// <summary>
+    /// Verifies MaxwellRelaxationOnlyCurveFitterStep recovers synthetic exponential relaxation parameters,
+    /// skips non-relaxation segments, and handles non-decaying initial-parameter fallback cleanly.
+    /// </summary>
+    [Fact]
+    public async Task MaxwellRelaxationOnlyCurveFitterStep_RecoversParametersAndSkipsNonRelaxationSegments()
+    {
+        MaxwellModelCalculator calculator = new(new SimpsonRuleIntegration(), new MechanicalParameterConverter(), new BrentMethod(NullLogger<BrentMethod>.Instance));
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings { Seed = 42 });
+
+        await using MaxwellRelaxationOnlyCurveFitterStep step = new(calculator, fitter, targetRSquared: 0.9999, confidenceLevel: 0.95);
+        Assert.Equal(nameof(MaxwellRelaxationOnlyCurveFitterStep), step.Name);
+
+        // Non-relaxation segment emits nothing
+        CurveSegment rampSegment = new()
+        {
+            Type = SegmentType.Ramp,
+            TimePoints = [0.0, 1.0],
+            ExperimentalStrain = [0.0, 0.04],
+            ExperimentalStress = [0.0, 8.0]
+        };
+
+        List<MechanicalModelCurveFitOutput> rampOutputs = [];
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(rampSegment))
+            rampOutputs.Add(item);
+        Assert.Empty(rampOutputs);
+
+        // Synthetic Maxwell relaxation: Stiffness = 200 MPa, Viscosity = 1000 MPa·s (tau = 5 s), strain = 0.04
+        const double trueStiffness = 200.0;
+        const double trueViscosity = 1000.0;
+        const double heldStrain = 0.04;
+        double[] times = [10.0, 11.0, 12.0, 14.0, 16.0, 20.0, 25.0, 30.0];
+        double[] strains = [.. Enumerable.Repeat(heldStrain, times.Length)];
+        double[] stresses = [.. times.Select(t => trueStiffness * heldStrain * Math.Exp(-(t - 10.0) / (trueViscosity / trueStiffness)))];
+
+        CurveSegment relaxationSegment = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = times,
+            ExperimentalStrain = strains,
+            ExperimentalStress = stresses
+        };
+
+        List<MechanicalModelCurveFitOutput> outputs = [];
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(relaxationSegment))
+            outputs.Add(item);
+
+        MechanicalModelCurveFitOutput fit = Assert.Single(outputs);
+        MaxwellConstitutiveParameters recovered = Assert.IsType<MaxwellConstitutiveParameters>(fit.ConstitutiveParameters);
+        Assert.InRange(recovered.Stiffness, 198.0, 202.0);
+        Assert.InRange(recovered.Viscosity, 980.0, 1020.0);
+        Assert.True(fit.RSquared > 0.999);
+        Assert.Equal(2, fit.Parameters.Count);
+        Assert.Equal(nameof(MaxwellConstitutiveParameters.Stiffness), fit.Parameters[0].ParameterName);
+        Assert.Equal(nameof(MaxwellConstitutiveParameters.Viscosity), fit.Parameters[1].ParameterName);
+
+        // Also cover non-decaying stress fallback branch in EstimateInitialParameters (initialStress <= finalStress)
+        Mock<ICurveFitter> mockFitter = new();
+        mockFitter
+            .Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
+            .Returns((CurveFitInput inp) =>
+            {
+                _ = inp.Calculate(inp.InitialParameters, [inp.IndependentVariables[0][0]]);
+                return new CurveFitOutput(
+                    [
+                        new ParameterConfidenceInterval(0, inp.InitialParameters[0], 0.0, 1000.0, 0.1, 0.95),
+                        new ParameterConfidenceInterval(1, inp.InitialParameters[1], 0.0, 10000.0, 0.1, 0.95)
+                    ],
+                    0.0,
+                    1.0,
+                    1);
+            });
+
+        await using MaxwellRelaxationOnlyCurveFitterStep fallbackStep = new(calculator, mockFitter.Object, 0.90);
+        CurveSegment flatRelaxation = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = [5.0, 6.0],
+            ExperimentalStrain = [0.02, 0.02],
+            ExperimentalStress = [4.0, 4.0]
+        };
+
+        List<MechanicalModelCurveFitOutput> fallbackOutputs = [];
+        await foreach (MechanicalModelCurveFitOutput item in fallbackStep.ExecuteAsync(flatRelaxation))
+            fallbackOutputs.Add(item);
+
+        Assert.Single(fallbackOutputs);
     }
 }

@@ -43,7 +43,8 @@ public sealed record ExecuteSpecimenAnalysisRequest
     public LoadResponseRelationship LoadResponseRelationship { get; init; }
 
     /// <summary>
-    /// Specifies the viscoelastic phenomenon to evaluate (<see cref="ViscoelasticEffect.Relaxation"/> or <see cref="ViscoelasticEffect.Creep"/>).
+    /// Specifies the viscoelastic phenomenon to evaluate. Currently only <see cref="ViscoelasticEffect.Relaxation"/>
+    /// is supported; creep is not supported yet.
     /// </summary>
     public ViscoelasticEffect ViscoelasticEffect { get; init; }
 

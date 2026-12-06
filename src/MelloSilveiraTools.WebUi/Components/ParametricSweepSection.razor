@@ -410,8 +410,9 @@
 
         string fallbackJson = _modelName switch
         {
+            "Maxwell" => """{"stiffness":100.0,"viscosity":500.0}""",
             "SimplifiedFung" => """{"elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"independentParameter":0.5,"iteratorCoefficients":[0.5,-0.1]}}""",
-            "Schapery" => """{"ge":10.0,"g0":1.0,"g1":1.0,"g2":1.0,"j0":0.01}""",
+            "Schapery" => """{"ge":10.0}""",
             _ => """{"elasticStressConstant":10.0,"elasticPowerConstant":15.0,"reducedRelaxationFunction":{"relaxationStiffness":0.1,"fastRelaxationTime":0.01,"slowRelaxationTime":100.0}}"""
         };
         _baselineObject = DynamicJsonFieldHelper.ParseMutableObject(fallbackJson, _modelName);

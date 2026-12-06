@@ -138,10 +138,10 @@
             </div>
             <div class="form-group">
                 <label for="spec-effect">Viscoelastic Effect</label>
-                <select id="spec-effect" class="form-control" @bind="_viscoelasticEffect">
+                <select id="spec-effect" class="form-control" @bind="_viscoelasticEffect" aria-describedby="spec-effect-hint">
                     <option value="Relaxation">Relaxation</option>
-                    <option value="Creep">Creep</option>
                 </select>
+                <small id="spec-effect-hint" class="muted">Creep is not supported yet; only stress relaxation is active.</small>
             </div>
             <div class="form-group">
                 <label for="spec-ramp">Ramp Consideration</label>

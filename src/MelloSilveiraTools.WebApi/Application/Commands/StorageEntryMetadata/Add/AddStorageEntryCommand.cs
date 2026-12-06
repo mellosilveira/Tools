@@ -7,7 +7,7 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using Microsoft.Extensions.Logging;
 
-namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
+namespace MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
 
 /// <summary>
 /// Stores a file in the resolved <see cref="IFileStorageService"/> and persists its <see cref="StorageEntryMetadataEntity"/> record.

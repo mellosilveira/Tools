@@ -55,11 +55,11 @@ public sealed class ExponentialIntegralFunction : Function
         : base(FunctionType.ExponentialIntegral, [], initialVariableValue, finalVariableValue)
     {
         _effectiveTolerance = Math.Max(tolerance, MathematicConstants.MachineEpsilonFloor);
-        _maximumAcceptedVariableValue = -Math.Log(_effectiveTolerance);
+        _maximumAcceptedVariableValue = CalculateMaximumAcceptedVariableValue(_effectiveTolerance);
     }
 
     /// <inheritdoc/>
-    public override double Calculate(double variableValue) => EvaluateE1(variableValue);
+    public override double Calculate(double variableValue) => EvaluateE1(variableValue, _effectiveTolerance);
 
     /// <summary>
     /// Calculates the definite exponential integral over the interval [<paramref name="lowerLimit"/>, <paramref name="upperLimit"/>]:
@@ -67,6 +67,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// </summary>
     /// <param name="lowerLimit">The lower integration limit (a &gt;= 0).</param>
     /// <param name="upperLimit">The upper integration limit (b &gt;= 0).</param>
+    /// <param name="tolerance">Custom tolerance for the calculation.</param>
     /// <returns>The calculated definite integral value.</returns>
     /// <remarks>
     /// <para>
@@ -96,7 +97,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// </item>
     /// </list>
     /// </remarks>
-    public double Calculate(double lowerLimit, double upperLimit)
+    public double Calculate(double lowerLimit, double upperLimit, double? tolerance = null)
     {
         if (lowerLimit < 0.0 || upperLimit < 0.0)
             return double.NaN;
@@ -104,26 +105,29 @@ public sealed class ExponentialIntegralFunction : Function
         if (lowerLimit == upperLimit)
             return 0.0;
 
+        double effectiveTolerance = tolerance ?? _effectiveTolerance;
+
         // Both limits below tolerance: analytic limit ln(upperLimit / lowerLimit) avoids infinity - infinity = NaN
         // Note: near zero, \int_a^b (1/t) dt = ln(b/a), which is finite and non-zero even for tiny intervals.
-        if (upperLimit <= _effectiveTolerance)
+        if (upperLimit <= effectiveTolerance)
             return lowerLimit <= 0.0 ? double.PositiveInfinity : Math.Log(upperLimit / lowerLimit);
 
-        if (lowerLimit <= _effectiveTolerance)
+        if (lowerLimit <= effectiveTolerance)
             return double.PositiveInfinity;
 
-        if (Math.Abs(lowerLimit - upperLimit) <= _effectiveTolerance)
+        if (Math.Abs(lowerLimit - upperLimit) <= effectiveTolerance)
             return 0.0;
 
         // Both limits beyond cutoff: e^(-t)/t has negligible contribution (< Tolerance)
-        if (lowerLimit >= _maximumAcceptedVariableValue)
+        double maximumAcceptedVariableValue = tolerance is null ? _maximumAcceptedVariableValue : CalculateMaximumAcceptedVariableValue(tolerance.Value);
+        if (lowerLimit >= maximumAcceptedVariableValue)
             return 0.0;
 
         // Optimization: when both limits are in the power series regime (<= 1.0),
         // Euler-Mascheroni constant cancels out and logarithms combine: -ln(a) - (-ln(b)) = ln(b/a).
         return upperLimit <= 1.0
-            ? Math.Log(upperLimit / lowerLimit) - (EvaluateSeriesSum(lowerLimit) - EvaluateSeriesSum(upperLimit))
-            : EvaluateE1(lowerLimit) - EvaluateE1(upperLimit);
+            ? Math.Log(upperLimit / lowerLimit) - (EvaluateSeriesSum(lowerLimit, effectiveTolerance) - EvaluateSeriesSum(upperLimit, effectiveTolerance))
+            : EvaluateE1(lowerLimit, effectiveTolerance) - EvaluateE1(upperLimit, effectiveTolerance);
     }
 
     /// <inheritdoc/>
@@ -149,6 +153,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// Evaluates the exponential integral <c>E_1(x) = \int_x^\infty (e^(-t) / t) dt</c> for a positive real argument <paramref name="variableValue"/>.
     /// </summary>
     /// <param name="variableValue">The independent variable value <c>x</c>.</param>
+    /// <param name="tolerance">Custom tolerance for the calculation.</param>
     /// <returns>
     /// The evaluated value of <c>E_1(x)</c>:
     /// <list type="bullet">
@@ -159,17 +164,17 @@ public sealed class ExponentialIntegralFunction : Function
     /// <item><description>Continued fraction expansion if <c>x &gt; 1.0</c>.</description></item>
     /// </list>
     /// </returns>
-    private double EvaluateE1(double variableValue)
+    private double EvaluateE1(double variableValue, double tolerance)
     {
-        if (variableValue <= _effectiveTolerance)
+        if (variableValue <= tolerance)
             return variableValue < 0.0 ? double.NaN : double.PositiveInfinity;
 
         if (variableValue > _maximumAcceptedVariableValue)
             return 0.0;
 
         return variableValue <= 1.0
-            ? -Math.Log(variableValue) - MathematicConstants.EulerMascheroniConstant - EvaluateSeriesSum(variableValue)
-            : EvaluateContinuedFraction(variableValue);
+            ? -Math.Log(variableValue) - MathematicConstants.EulerMascheroniConstant - EvaluateSeriesSum(variableValue, tolerance)
+            : EvaluateContinuedFraction(variableValue, tolerance);
     }
 
     /// <summary>
@@ -177,6 +182,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// <c>S(x) = \sum_{k=1}^\infty \frac{(-x)^k}{k \cdot k!}</c>.
     /// </summary>
     /// <param name="variableValue">The argument <c>x &lt;= 1.0</c>.</param>
+    /// <param name="tolerance">Custom tolerance for the calculation.</param>
     /// <returns>The evaluated series sum <c>S(x)</c>.</returns>
     /// <remarks>
     /// Employs a numerically stable, iterative recurrence without direct factorial or power computation:
@@ -190,7 +196,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// The iteration terminates when <c>|\text{term}_k| &lt; \text{tolerance} \cdot |S_k|</c>.
     /// </para>
     /// </remarks>
-    private double EvaluateSeriesSum(double variableValue)
+    private double EvaluateSeriesSum(double variableValue, double tolerance)
     {
         double seriesSum = 0.0;
         double alternatingFactor = 1.0;
@@ -201,7 +207,7 @@ public sealed class ExponentialIntegralFunction : Function
             double currentTerm = alternatingFactor / termIndex;
             seriesSum += currentTerm;
 
-            if (Math.Abs(currentTerm) < _effectiveTolerance * Math.Abs(seriesSum))
+            if (Math.Abs(currentTerm) < tolerance * Math.Abs(seriesSum))
                 break;
         }
 
@@ -213,6 +219,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// <c>E_1(x) = e^(-x) \cdot \cfrac{1}{x + \cfrac{1}{1 + \cfrac{1}{x + \cfrac{2}{1 + \cfrac{2}{x + \dots}}}}}</c>.
     /// </summary>
     /// <param name="variableValue">The argument <c>x &gt; 1.0</c>.</param>
+    /// <param name="tolerance">Custom tolerance for the calculation.</param>
     /// <returns>The evaluated value <c>E_1(x)</c>.</returns>
     /// <remarks>
     /// Evaluated via the three-term Euler-Wallis forward recurrence:
@@ -237,7 +244,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// returning <c>r_k \cdot e^(-x)</c>.
     /// </para>
     /// </remarks>
-    private double EvaluateContinuedFraction(double variableValue)
+    private double EvaluateContinuedFraction(double variableValue, double tolerance)
     {
         double numeratorKMinus2 = 1.0;
         double denominatorKMinus2 = variableValue;
@@ -279,8 +286,10 @@ public sealed class ExponentialIntegralFunction : Function
                 denominatorKMinus1 /= RescalingThreshold;
             }
         }
-        while (relativeDifference >= _effectiveTolerance);
+        while (relativeDifference >= tolerance);
 
         return convergent * Math.Exp(-variableValue);
     }
+
+    private static double CalculateMaximumAcceptedVariableValue(double tolerance) => -Math.Log(tolerance);
 }

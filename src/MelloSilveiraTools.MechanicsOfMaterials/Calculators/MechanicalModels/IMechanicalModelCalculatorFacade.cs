@@ -24,34 +24,30 @@ public interface IMechanicalModelCalculatorFacade
     /// </summary>
     /// <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
     /// <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-    /// <param name="displacement">An optional kinematic override to bypass the intrinsic input history during iterative root-finding steps.</param>
     /// <returns>The resultant macroscopic force. Unit: Newtons (N).</returns>
-    double CalculateForce(GenericMechanicalModelInput input, double time, double? displacement = null);
+    double CalculateForce(GenericMechanicalModelInput input, double time);
 
     /// <summary>
     /// Resolves the global kinematic response (displacement) derived from a generic kinetic boundary condition.
     /// </summary>
     /// <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
     /// <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-    /// <param name="force">An optional kinetic override to bypass the intrinsic input history.</param>
     /// <returns>The resultant macroscopic displacement. Unit: meters (m).</returns>
-    double CalculateDisplacement(GenericMechanicalModelInput input, double time, double? force = null);
+    double CalculateDisplacement(GenericMechanicalModelInput input, double time);
 
     /// <summary>
     /// Evaluates the intensive kinetic response (stress tensor magnitude) within the continuum domain.
     /// </summary>
     /// <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
     /// <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-    /// <param name="strain">An optional intensive kinematic override to bypass the intrinsic input history.</param>
     /// <returns>The resultant continuum stress. Unit: Megapascals (MPa).</returns>
-    double CalculateStress(GenericMechanicalModelInput input, double time, double? strain = null);
+    double CalculateStress(GenericMechanicalModelInput input, double time);
 
     /// <summary>
     /// Evaluates the intensive kinematic response (strain tensor magnitude) within the continuum domain.
     /// </summary>
     /// <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
     /// <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-    /// <param name="stress">An optional intensive kinetic override to bypass the intrinsic input history.</param>
     /// <returns>The resultant continuum strain. Dimensionless.</returns>
-    double CalculateStrain(GenericMechanicalModelInput input, double time, double? stress = null);
+    double CalculateStrain(GenericMechanicalModelInput input, double time);
 }

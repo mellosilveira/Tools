@@ -52,23 +52,21 @@ public abstract class MechanicalModelCurveFitterStepBase(double targetRSquared, 
     public abstract IAsyncEnumerable<MechanicalModelCurveFitOutput> ExecuteAsync(CurveSegment input, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Constructs a strongly-typed <see cref="MechanicalModelInput{TConstitutiveParameters}"/> instance from a curve segment and constitutive parameters.
+    /// Constructs a strongly-typed <see cref="MechanicalModelInput{TConstitutiveParameters}"/> instance from a curve segment and constitutive parameters,
+    /// wrapping the segment's experimental strain trajectory in a <see cref="GenericFunction"/> instance for exact temporal evaluation.
     /// </summary>
     /// <typeparam name="TConstitutiveParameters">The concrete constitutive parameters type.</typeparam>
-    /// <param name="segment">The experimental segment providing strain and stress boundary data.</param>
-    /// <param name="constitutiveParameters">The constitutive parameters for the model.</param>
+    /// <param name="segment">The experimental segment providing time points, strain, and stress boundary data.</param>
     /// <param name="rampTimeConsideration">The loading ramp consideration strategy.</param>
     /// <param name="rampTime">Optional loading ramp duration.</param>
     /// <returns>A populated model input ready for numerical evaluation.</returns>
-    protected MechanicalModelInput<TConstitutiveParameters> CreateModelInput<TConstitutiveParameters>(CurveSegment segment, TConstitutiveParameters constitutiveParameters, RampTimeConsideration rampTimeConsideration = RampTimeConsideration.Disregard, double? rampTime = null)
-        where TConstitutiveParameters : ConstitutiveParameters
+    protected MechanicalModelInput<TConstitutiveParameters> CreateModelInput<TConstitutiveParameters>(CurveSegment segment, RampTimeConsideration rampTimeConsideration = RampTimeConsideration.Disregard, double? rampTime = null) where TConstitutiveParameters : ConstitutiveParameters
     {
         double initialStrain = segment.ExperimentalStrain[0];
         double finalStrain = segment.ExperimentalStrain[^1];
         double initialTime = segment.TimePoints[0];
         double finalTime = segment.TimePoints[^1];
         double timeSpan = finalTime - initialTime;
-        double rampRate = (finalStrain - initialStrain) / timeSpan;
 
         return new()
         {
@@ -78,16 +76,71 @@ public abstract class MechanicalModelCurveFitterStepBase(double targetRSquared, 
             ViscoelasticEffect = ViscoelasticEffect,
             RampTimeConsideration = rampTimeConsideration,
             RampTime = rampTime,
-            Strain = segment.Type switch
-            {
-                SegmentType.Ramp => new MechanicalParameter(initialStrain, new PolynomialFunction([0, rampRate])),
-                SegmentType.Relaxation => new MechanicalParameter(initialStrain),
-                _ => throw new ArgumentOutOfRangeException(nameof(segment.Type), segment.Type, null)
-            },
+            Strain = CreateInterpolatedParameter(segment.TimePoints, segment.ExperimentalStrain),
             Stress = new MechanicalParameter(segment.ExperimentalStress[0]),
             TimeStep = timeSpan / segment.TimePoints.Length,
-            ConstitutiveParameters = constitutiveParameters
+            ConstitutiveParameters = default!
         };
+    }
+
+    private static MechanicalParameter CreateInterpolatedParameter(double[] timePoints, double[] values)
+    {
+        double initialValue = values[0];
+        double initialTime = timePoints[0];
+        double finalTime = timePoints[^1];
+
+        GenericFunction deltaExpression = new(
+            initialTime,
+            finalTime,
+            time => EvaluatePiecewiseLinear(timePoints, values, time) - initialValue,
+            time => EvaluatePiecewiseLinearDerivative(timePoints, values, time));
+
+        return new MechanicalParameter(initialValue, deltaExpression);
+    }
+
+    private static double EvaluatePiecewiseLinear(double[] timePoints, double[] values, double time)
+    {
+        if (time <= timePoints[0])
+            return values[0];
+
+        if (time >= timePoints[^1])
+            return values[^1];
+
+        int index = Array.BinarySearch(timePoints, time);
+        if (index >= 0)
+            return values[index];
+
+        int upperIndex = ~index;
+        int lowerIndex = upperIndex - 1;
+        double dt = timePoints[upperIndex] - timePoints[lowerIndex];
+        if (dt <= 0.0)
+            return values[lowerIndex];
+
+        double fraction = (time - timePoints[lowerIndex]) / dt;
+        return values[lowerIndex] + fraction * (values[upperIndex] - values[lowerIndex]);
+    }
+
+    private static double EvaluatePiecewiseLinearDerivative(double[] timePoints, double[] values, double time)
+    {
+        if (time < timePoints[0] || time > timePoints[^1])
+            return 0.0;
+
+        int index = Array.BinarySearch(timePoints, time);
+        int lowerIndex;
+        int upperIndex;
+        if (index >= 0)
+        {
+            lowerIndex = index + 1 >= timePoints.Length ? index - 1 : index;
+            upperIndex = lowerIndex + 1;
+        }
+        else
+        {
+            upperIndex = ~index;
+            lowerIndex = upperIndex - 1;
+        }
+
+        double dt = timePoints[upperIndex] - timePoints[lowerIndex];
+        return dt > 0.0 ? (values[upperIndex] - values[lowerIndex]) / dt : 0.0;
     }
 
     /// <summary>

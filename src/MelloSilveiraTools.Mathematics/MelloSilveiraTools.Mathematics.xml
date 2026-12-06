@@ -84,17 +84,28 @@
             Provides extension methods to register services from the MelloSilveiraTools.Mathematics package.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.Mathematics.MathematicsDependencyInjection.AddMathematicsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+        <member name="M:MelloSilveiraTools.Mathematics.MathematicsDependencyInjection.AddMathematicsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Mathematics.MathematicsSettings)">
             <summary>
-            Register numerical methods (Newmark, Newmark-β) and the differential-equation method factory.
+            Register numerical methods (Newmark, Newmark-β), root-finding algorithms, differential equation solvers,
+            and optional <see cref="T:MelloSilveiraTools.Mathematics.MathematicsSettings"/> default service bindings.
             </summary>
             <param name="services">Service collection that receives the registrations.</param>
+            <param name="settings">Optional settings specifying the default <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/> and <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.IDifferentialEquationMethod"/> implementations.</param>
             <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
         </member>
         <member name="T:MelloSilveiraTools.Mathematics.Expressions.MathExpression">
             <summary>
             Represents an unique dimension mathematical expression.
             </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Expressions.MathExpression.#ctor(System.Collections.Generic.List{MelloSilveiraTools.Mathematics.Functions.Function},System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Mathematics.Expressions.MathExpression"/>.
+            </summary>
+            <param name="initialVariableValue"></param>
+            <param name="finalVariableValue"></param>
+            <param name="functions"></param>
+            <exception cref="T:System.ArgumentNullException">When <paramref name="functions"/> is null or empty.</exception>
         </member>
         <member name="M:MelloSilveiraTools.Mathematics.Expressions.MathExpression.#ctor(MelloSilveiraTools.Mathematics.Models.MathExpressionType,System.Collections.Generic.List{MelloSilveiraTools.Mathematics.Functions.Function},System.Nullable{System.Double},System.Nullable{System.Double})">
             <summary>
@@ -494,13 +505,14 @@
         <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.Calculate(System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.Calculate(System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.Calculate(System.Double,System.Double,System.Nullable{System.Double})">
             <summary>
             Calculates the definite exponential integral over the interval [<paramref name="lowerLimit"/>, <paramref name="upperLimit"/>]:
             <c>\int_{lowerLimit}^{upperLimit} (e^(-t) / t) dt = E_1(lowerLimit) - E_1(upperLimit)</c>.
             </summary>
             <param name="lowerLimit">The lower integration limit (a &gt;= 0).</param>
             <param name="upperLimit">The upper integration limit (b &gt;= 0).</param>
+            <param name="tolerance">Custom tolerance for the calculation.</param>
             <returns>The calculated definite integral value.</returns>
             <remarks>
             <para>
@@ -538,11 +550,12 @@
             <inheritdoc/>
             <exception cref="T:System.NotSupportedException">The antiderivative of the exponential integral is not supported.</exception>
         </member>
-        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateE1(System.Double)">
+        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateE1(System.Double,System.Double)">
             <summary>
             Evaluates the exponential integral <c>E_1(x) = \int_x^\infty (e^(-t) / t) dt</c> for a positive real argument <paramref name="variableValue"/>.
             </summary>
             <param name="variableValue">The independent variable value <c>x</c>.</param>
+            <param name="tolerance">Custom tolerance for the calculation.</param>
             <returns>
             The evaluated value of <c>E_1(x)</c>:
             <list type="bullet">
@@ -554,12 +567,13 @@
             </list>
             </returns>
         </member>
-        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateSeriesSum(System.Double)">
+        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateSeriesSum(System.Double,System.Double)">
             <summary>
             Computes the alternating power series summation:
             <c>S(x) = \sum_{k=1}^\infty \frac{(-x)^k}{k \cdot k!}</c>.
             </summary>
             <param name="variableValue">The argument <c>x &lt;= 1.0</c>.</param>
+            <param name="tolerance">Custom tolerance for the calculation.</param>
             <returns>The evaluated series sum <c>S(x)</c>.</returns>
             <remarks>
             Employs a numerically stable, iterative recurrence without direct factorial or power computation:
@@ -574,12 +588,13 @@
             </para>
             </remarks>
         </member>
-        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateContinuedFraction(System.Double)">
+        <member name="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.EvaluateContinuedFraction(System.Double,System.Double)">
             <summary>
             Evaluates the exponential integral <c>E_1(x)</c> for <c>x &gt; 1.0</c> via the Gautschi / Cephes continued fraction:
             <c>E_1(x) = e^(-x) \cdot \cfrac{1}{x + \cfrac{1}{1 + \cfrac{1}{x + \cfrac{2}{1 + \cfrac{2}{x + \dots}}}}}</c>.
             </summary>
             <param name="variableValue">The argument <c>x &gt; 1.0</c>.</param>
+            <param name="tolerance">Custom tolerance for the calculation.</param>
             <returns>The evaluated value <c>E_1(x)</c>.</returns>
             <remarks>
             Evaluated via the three-term Euler-Wallis forward recurrence:
@@ -812,6 +827,23 @@
         </member>
         <member name="M:MelloSilveiraTools.Mathematics.Functions.SineFunction.CreateIntegral">
             <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Mathematics.MathematicsSettings">
+            <summary>
+            Configuration settings specifying the default numerical solver implementations for
+            <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/> and
+            <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.IDifferentialEquationMethod"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.MathematicsSettings.DefaultRootFindingAlgorithm">
+            <summary>
+            Gets the default root-finding algorithm resolved when injecting <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.MathematicsSettings.DefaultDifferentialEquationMethodType">
+            <summary>
+            Gets the default differential equation solver resolved when injecting <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.IDifferentialEquationMethod"/>.
+            </summary>
         </member>
         <member name="T:MelloSilveiraTools.Mathematics.Models.BoundaryStatisticalSummary">
             <summary>

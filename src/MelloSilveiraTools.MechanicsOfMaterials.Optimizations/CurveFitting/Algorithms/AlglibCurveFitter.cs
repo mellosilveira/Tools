@@ -35,7 +35,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
             objectiveFunctionValue = CalculateObjectiveFunction(input, currentParameters);
             double[] computedGradientVector = CalculateNumericalGradient(input, currentParameters);
             Array.Copy(computedGradientVector, gradientVector, currentParameters.Length);
-        }, null!, null!);
+        }, null, null);
         alglib.minbleicresults(optimizerState, out workingParameters, out alglib.minbleicreport optimizerReport);
 
         if (optimizerReport.terminationtype > 0)
@@ -76,7 +76,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
             objectiveFunctionValues[0] = input.ValidateParameters != null && !input.ValidateParameters(currentParameters)
                 ? 1e12
                 : CalculateObjectiveFunction(input, currentParameters);
-        }, null!, null!);
+        }, null, null);
 
         alglib.mindfresults(optimizerState, out workingParameters, out alglib.mindfreport optimizerReport);
 

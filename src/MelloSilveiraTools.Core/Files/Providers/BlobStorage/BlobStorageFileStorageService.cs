@@ -58,14 +58,14 @@ namespace MelloSilveiraTools.Core.Files.Providers.BlobStorage;
 /// </para>
 /// </remarks>
 /// <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-/// <param name="defaultStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
+/// <param name="localStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
 /// <param name="timeProvider">The time provider instance used for temporal operations.</param>
 /// <param name="containerClient">Azure Blob container client instance shared across the application lifecycle.</param>
 /// <param name="settings">Azure Blob storage settings defining container, endpoints, and virtual prefixes.</param>
 /// <param name="resiliencePipeline">Resilience pipeline for Azure Blob Storage operations providing retry, backoff, and circuit-breaker strategies.</param>
 public class BlobStorageFileStorageService(
     ILogger<BlobStorageFileStorageService> logger,
-    IFileStorageService defaultStorage,
+    IFileStorageService localStorage,
     TimeProvider timeProvider,
     BlobContainerClient containerClient,
     BlobStorageSettings settings,
@@ -87,10 +87,10 @@ public class BlobStorageFileStorageService(
     /// <inheritdoc />
     public override async ValueTask<Stream> OpenWriteAsync(string location, CancellationToken cancellationToken = default)
     {
-        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(defaultStorage, "blob-uploads", location, cancellationToken).ConfigureAwait(false);
+        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(localStorage, "blob-uploads", location, cancellationToken).ConfigureAwait(false);
 
         logger.LogDebug("Starting temporary buffer for Azure Blob Storage upload. Container: {ContainerName}, Blob: {BlobName}, TempLocation: {TempLocation}", settings.ContainerName, location, tempLocation);
-        return new BlobDiskUploadStream(logger, defaultStorage, containerClient.GetBlobClient(location), settings.ContainerName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
+        return new BlobDiskUploadStream(logger, localStorage, containerClient.GetBlobClient(location), settings.ContainerName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -321,7 +321,7 @@ public class BlobStorageFileStorageService(
         if (Interlocked.Exchange(ref _disposedState, 1) != 0)
             return;
 
-        defaultStorage.Dispose();
+        localStorage.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -331,7 +331,7 @@ public class BlobStorageFileStorageService(
         if (Interlocked.Exchange(ref _disposedState, 1) != 0)
             return;
 
-        await defaultStorage.DisposeAsync().ConfigureAwait(false);
+        await localStorage.DisposeAsync().ConfigureAwait(false);
         GC.SuppressFinalize(this);
     }
 

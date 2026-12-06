@@ -66,9 +66,9 @@ public class SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterA
 
         // Stage 3.1: Parameter confidence intervals validation
         Assert.NotEmpty(finalOutput.Parameters);
-        Assert.True(finalOutput.Parameters.Count >= 5, $"Group '{groupName}': Expected at least 5 parameters (Ge, A, n, and Helmholtz functions parameters), got {finalOutput.Parameters.Count}.");
+        Assert.True(finalOutput.Parameters.Count >= 5, $"Group '{groupName}': Expected at least 5 parameters (Ge, C, n, and Helmholtz functions parameters), got {finalOutput.Parameters.Count}.");
         Assert.Contains(finalOutput.Parameters, p => p.ParameterName == nameof(SchaperyConstitutiveParameters.Ge));
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_A");
+        Assert.Contains(finalOutput.Parameters, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C");
         Assert.Contains(finalOutput.Parameters, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n");
         Assert.Contains(finalOutput.Parameters, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.He)}_"));
         Assert.Contains(finalOutput.Parameters, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.H2)}_"));

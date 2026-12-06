@@ -27,6 +27,7 @@
 | 2026-11-20 | `launcher-docker-self-contained-and-aot-evaluation` | Decision & Architecture | Self-contained Docker + ReadyToRun AOT (`PublishReadyToRun=true`); full `PublishAot` recorded in `future-works.md`. |
 | 2026-11-26 | `pure-npgsql-webui-governance-and-qa-hardening` | Execution & Architecture | Pure Npgsql (`NpgsqlSlimDataSourceBuilder`/`NpgsqlBatch`, zero `Dapper`), non-partitioned RLS (`storage_entry_metadata`), `WebApi.Host` + `WebUi` + `Launcher`, Model 2 plugin governance, distributed health checks (`AddWebApiHealthChecks`), `EnablePackageValidation=true`, and `coverlet.runsettings` scope. |
 | 2026-12-01 | `agents-sync-v3-0-1-and-roadmap-reconciliation` | Execution & Governance | Reconciled `.agents/` with `v3.0.1` (`CHANGELOG.md`, `src/`, `test/`, `.github/workflows/`), reopened `TASK 2.1`/`2.2`/`2.7` to relaxation-only status, synced `WebUi`/`eval-*` audits, and verified build (`0` warnings/errors), `UnitTests` (`931/931`), and non-slow `AcceptanceTests` (`57/57`). |
+| 2026-12-01 | `remove-creep-paths-keep-enum-guard` | Execution & Breaking | Kept `ViscoelasticEffect.Creep` reserved with explicit unsupported XML docs, enforced `NotSupportedException` in `MechanicalModelInput.ViscoelasticEffect { get; init; }`, and removed all residual creep methods, properties (`G0`/`G1`/`G2`/`J0`/`TransientCreepCompliance`/`CreepCompliance`), branches, and `WebUi` selector options. |
 
 ---
 
@@ -178,3 +179,62 @@
   4. **Empirical Verification:** Confirmed `dotnet build MelloSilveiraTools.sln` (`0` warnings, `0` errors), `UnitTests` (`931/931` passed), and `AcceptanceTests --filter "Category!=Slow"` (`57/57` passed) on `2026-12-01`.
 * **From where:** Direct repository inspection (`CHANGELOG.md`, `Directory.Build.props`, `.github/workflows/`, `src/`, `test/`, `paper/`) and local `dotnet build`/`test` execution (`documentation-and-tracking-secretary` + `senior-backend-software-engineer-net`).
 * **Why:** Eliminates factual drift between `.agents/` documentation and the `v3.0.1` codebase so co-advisory planning, JOSS readiness checks, and Phase 2–3 execution start from verified ground truth.
+
+---
+
+### 2026-12-01 — Removal of `Creep` Execution Paths & Property-Level `ViscoelasticEffect.Creep` Guard
+* **Task_ID:** `remove-creep-paths-keep-enum-guard`
+* **Category:** Execution & Breaking
+* **What:**
+  1. Kept `ViscoelasticEffect.Creep` in `ViscoelasticEffect` with explicit XML documentation stating creep is not currently supported.
+  2. Defaulted `MechanicalModelInput.ViscoelasticEffect` to `ViscoelasticEffect.Relaxation` and added `NotSupportedException` (`Creep`) / `ArgumentOutOfRangeException` (undefined enum) validation exclusively inside `init` on `MechanicalModelInput.ViscoelasticEffect`, eliminating redundant `ViscoelasticEffect.Relaxation` nested `if`s and enforcing exhaustive `RampTimeConsideration` switches across `LinearModelCalculator`, `QuasiLinearModelCalculator`, `SchaperyModelCalculator`, and `ModifiedSuperpositionMethodCalculator`.
+  3. Removed all remaining creep calculation methods, parameters, outputs, attributes, and UI options (`CalculateCreepCompliance`, `ISchaperyModelCalculator` creep methods, `IElasticModelCalculator.CalculateStiffnessThroughForce`, `IMechanicalParameterConverter.CalculateStressDerivativeFromForce`, `MechanicalModelOutput.{StressDerivative,ForceDerivative}`, `SchaperyConstitutiveParameters.{G0,G1,G2,J0,TransientCreepCompliance}`, `ViscoelasticModelOutput.CreepCompliance`, `SchaperyModelOutput.TransientCreepCompliance`, `SchaperyParametricSweepGeneratorStep` creep sweeps, `MechanicalModelCalculatorFacade` / `ExecuteSpecimenAnalysisCommand` creep branches, `MechanicsWorkbenchTab` `<option value="Creep">`, and `ParametricSweepSection` fallback keys).
+* **From where:** User architectural directive (2026-12-01) promoting the `Creep` removal item from `ledger/future-works.md` (`senior-backend-software-engineer-net` + `documentation-and-tracking-secretary`).
+* **Why:** Eliminates dead/unimplemented creep surfaces across calculators, serializers, sweeps, and UI before adding new 1D models (`Maxwell` fitter, `Weiss`, `HGO`) and persistence migrations, while keeping `ViscoelasticEffect.Creep` explicitly reserved and rejected at initialization.
+
+---
+
+### 2026-12-01 — Linear Maxwell 1D Relaxation Fitter & OAAT Sensitivity Generator (`Slice 2A`)
+* **Task_ID:** `task-2.3`, `task-2.7`
+* **Category:** Execution
+* **What:**
+  1. Implemented `MaxwellRelaxationOnlyCurveFitterStep` ($\sigma(t) = \mu \varepsilon_0 e^{-t / (\eta / \mu)}$, analytical log-decay initial estimation for `Stiffness` $\mu$ and `Viscosity` $\eta$, 95% confidence intervals) and wired `(nameof(MechanicalModel.Maxwell), [SegmentType.Relaxation])` in `MechanicalModelStepFactory`.
+  2. Implemented `MaxwellParametricSweepGeneratorStep` (`Stiffness`, `Viscosity`) and registered it in `AddOptimizationsServices`, exposing `Maxwell` automatically through `GET /api/v1/parametric-sweeps/models` and adding `WebUi` fallback metadata (`ExperimentalWorkbenchTab`, `ParametricSweepSection`).
+* **From where:** `senior-backend-software-engineer-net` + `experimental-data-analyst`.
+* **Why:** Establishes the single-element linear Maxwell viscoelastic baseline alongside the 3-term Generalized Maxwell / Prony QLV (`SimplifiedFung`) model so exponential single-time-constant limitations on porcine ligaments can be quantitatively contrasted against multi-spectrum Prony, continuous Fung QLV, and non-linear Schapery models.
+
+---
+
+### 2026-12-01 — Completion of Preloaded Kinematic Conversions (`MechanicalParameterConverter` & `SpecimenParameter`)
+* **Task_ID:** `mechanical-parameter-converter-preload-kinematics`
+* **Category:** Execution & Mathematical Consistency
+* **What:**
+  1. Implemented all missing preloaded kinematic methods in `MechanicalParameterConverter` (`u = L - L_0`, strain relative to $L_p$): `CalculatePreloadedStrainFromDisplacement` for finite logarithmic strain ($\varepsilon = \ln(1 + (u - u_p)/L_p)$), `CalculatePreloadedDisplacementDerivativeFromStrain` ($\dot{u} = L_p e^{\varepsilon}\dot{\varepsilon}$ / $L_p \dot{\varepsilon}$), and `CalculatePreloadedStrainDerivativeFromDisplacement` ($\dot{\varepsilon} = \dot{u}/(L_0 + u)$ / $\dot{u}/L_p$), plus strict physical domain guards.
+  2. Converted `SpecimenParameter.PreLoadFactor`, `InitialLength`, and `PreLoadDisplacement` to computed properties (fixing `0.0` defaults on object initializers / JSON deserialization) with $\lambda_p = e^{\varepsilon_p}$ when `ConsiderLargeDisplacement = true` and $1 + \varepsilon_p$ when `false`.
+  3. Encapsulated preload dispatch (`PreLoadStrain != 0`) inside `MechanicalParameterConverter` itself so `ElasticModelCalculator`, `LinearModelCalculator`, `QuasiLinearModelCalculator`, `SchaperyModelCalculator`, and `ModifiedSuperpositionMethodCalculator` remain free of preload branching, and fixed the secant-to-tangent stiffness discontinuity at $u = u_p$ in `ElasticModelCalculator.CalculateStiffness` (`u - PreLoadDisplacement`, `PreLoadLength`).
+  4. Retained constant reference area $A$ (nominal / 1st Piola-Kirchhoff stress) in `CalculateForceFromStress` / `CalculateStressFromForce` for now, registering instantaneous isochoric cross-sectional area ($A(t) = A / \lambda$) in `ledger/future-works.md`.
+* **From where:** User alignment decisions (`A1`–`A4`, 2026-12-01) and continuum kinematics verification (`senior-backend-software-engineer-net`).
+* **Why:** Guarantees exact analytical invertibility, time-derivative consistency, JSON serialization safety, and $C^\infty$ stiffness continuity across infinitesimal and Hencky finite-strain preload regimes without breaking public NuGet interface signatures.
+
+---
+
+### 2026-12-04 — Pure Temporal-History Calculator Signatures `(input, time)` & `GenericFunction` Curve-Fitter History
+* **Task_ID:** `calculator-temporal-history-signatures`
+* **Category:** Execution & Breaking
+* **What:**
+  1. Removed optional scalar override parameters (`displacement`, `strain`, `force`, `stress`) from `IMechanicalModelCalculator<T>`, `IViscoelasticModelCalculator<T>`, `IQuasiLinearModelCalculator<T, TReduced>`, `IMechanicalModelCalculatorFacade`, and all concrete calculator classes (`Elastic`, `Linear`, `Maxwell`, `QuasiLinear`, `Schapery`, `ModifiedSuperpositionMethod`, `MechanicalModelCalculatorFacade`), preserving internal `private` scalar cores for `ForceDisplacement` conversion paths.
+  2. Updated `MechanicalModelCurveFitterStepBase.CreateModelInput` and `Maxwell` / `Fung` / `SimplifiedFung` / `Schapery` curve-fitter steps to wrap the segment's experimental strain trajectory `(timePoints, ExperimentalStrain)` and piecewise-linear time derivative in `GenericFunction` on `MechanicalModelInput.Strain` once per segment.
+* **From where:** User architectural directive (2026-12-04).
+* **Why:** Viscoelastic constitutive models require the complete temporal history of the independent variable rather than point-in-time scalar overrides, while reusing `GenericFunction` feeds exact experimental strain trajectories and derivatives into hereditary integrals and eliminates per-iteration input allocations in curve fitters.
+
+---
+
+### 2026-12-04 — Continuum-Only `MechanicalModelInput` (`Strain`/`Stress`), `MathematicsSettings` & `MechanicalModelCalculatorBase`
+* **Task_ID:** `mechanical-model-calculator-base-and-mathematics-settings`
+* **Category:** Execution & Breaking Architecture
+* **What:**
+  1. Added `MathematicsSettings` (`DefaultRootFindingAlgorithm`, `DefaultDifferentialEquationMethodType`) and non-keyed singleton registrations for `IRootFinding` and `IDifferentialEquationMethod` in `AddMathematicsServices` / `AddToolsServices`.
+  2. Removed `Force` and `Displacement` from `MechanicalModelInput`, converting `ForceDisplacement` displacement histories into continuum `Strain` trajectories in `ExecuteSpecimenAnalysisCommand` (`GenericFunction` + `IMechanicalParameterConverter`) and deriving `Displacement`/`DisplacementDerivative` outputs in `MechanicalModelCalculatorFacade` / `MechanicalModelCalculatorFactory`.
+  3. Created `MechanicalModelCalculatorBase<TConstitutiveParameters>` implementing `CalculateForce` (`CalculateStress` + `IMechanicalParameterConverter`), `CalculateDisplacement` (`CalculateStrain` + `IMechanicalParameterConverter`), and `CalculateStrain` (`IRootFinding` over `AcceptedStrainRange` with `GenericFunction` ramp-and-hold parameterization for `ConsiderWithViscoelasticEffect` / `ConsiderWithoutViscoelasticEffect`, without internal data validation), refactoring all constitutive calculators to inherit it and implement only `CalculateStress`.
+* **From where:** User architectural directive (2026-12-04).
+* **Why:** Eliminates duplicated force/displacement/strain-inversion boilerplate across every constitutive model, enforces continuum `Strain`/`Stress` as the canonical solver boundary representation, and enables unified numerical inversion across linear, quasi-linear, and non-linear viscoelastic models.

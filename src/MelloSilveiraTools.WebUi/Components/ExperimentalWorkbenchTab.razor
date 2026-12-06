@@ -461,6 +461,11 @@
             [
                 new ParametricSweepModelMetadataDto
                 {
+                    MechanicalModelName = "Maxwell",
+                    ConstantVariableNames = ["Stiffness", "Viscosity"]
+                },
+                new ParametricSweepModelMetadataDto
+                {
                     MechanicalModelName = "Fung",
                     ConstantVariableNames = ["ElasticStressConstant", "ElasticPowerConstant", "RelaxationStiffness", "FastRelaxationTime", "SlowRelaxationTime"]
                 },
@@ -473,8 +478,7 @@
                 new ParametricSweepModelMetadataDto
                 {
                     MechanicalModelName = "Schapery",
-                    ConstantVariableNames = ["G0", "G1", "G2", "J0", "Ge", "He", "H1", "H2", "TransientRelaxationFunction.C", "TransientRelaxationFunction.n"],
-                    ArrayVariableNames = ["TransientCreepCompliance"]
+                    ConstantVariableNames = ["Ge", "He", "H1", "H2", "TransientRelaxationFunction_C", "TransientRelaxationFunction_n"]
                 }
             ];
         }

@@ -106,6 +106,7 @@ public static class GlobalServiceProvider
         services.AddSingleton(repositoryMock.Object);
 
         services.AddTransient(sp => sp.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.Alglib));
+        services.AddTransient(sp => (MaxwellRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Maxwell), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
         services.AddTransient(sp => (FungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Fung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
         services.AddTransient(sp => (SimplifiedFungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.SimplifiedFung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
         services.AddTransient(sp => (SchaperyRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Schapery), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));

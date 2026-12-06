@@ -1,6 +1,6 @@
-using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
@@ -14,116 +14,26 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.V
 /// <typeparam name="TConstitutiveParameters">The specific type of constitutive parameters governing the linear viscoelastic model.</typeparam>
 /// <param name="integration">See reference at <see cref="IIntegration"/>.</param>
 /// <param name="parameterConverter">See reference at <see cref="IMechanicalParameterConverter"/>.</param>
+/// <param name="rootFinding">See reference at <see cref="IRootFinding"/>.</param>
 public abstract class LinearModelCalculator<TConstitutiveParameters>(
     IIntegration integration,
-    IMechanicalParameterConverter parameterConverter)
-    : IViscoelasticModelCalculator<TConstitutiveParameters> where TConstitutiveParameters : ConstitutiveParameters
+    IMechanicalParameterConverter parameterConverter,
+    IRootFinding rootFinding)
+    : MechanicalModelCalculatorBase<TConstitutiveParameters>(parameterConverter, rootFinding),
+      IViscoelasticModelCalculator<TConstitutiveParameters> where TConstitutiveParameters : ConstitutiveParameters
 {
     /// <inheritdoc/>
-    public double CalculateForce(MechanicalModelInput<TConstitutiveParameters> input, double time, double? displacement = null)
+    public override double CalculateStress(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
-        double stress = 0;
-
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            displacement ??= input.Displacement!.InitialValue;
-            double strain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, displacement.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                stress = CalculateStressWhenDisregardRampTime(input, time, strain);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic to calculate force while disregarding the ramp time and considering creep is not implemented in '{GetType().Name}'.");
-        }
-        else if (input.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect && time > MathematicConstants.Tolerance)
-        {
-            stress = integration.Calculate(
-                (integrationTime) =>
-                {
-                    (double integralDisplacement, double integralDisplacementDerivative) = input.Displacement!.CalculateValueAndDerivative(integrationTime);
-                    double strainDerivative = parameterConverter.CalculateStrainDerivativeFromDisplacement(input.Specimen!, integralDisplacement, integralDisplacementDerivative);
-                    return CalculateRelaxationFunction(input, time - integrationTime) * strainDerivative;
-                },
-                new IntegralInput(time, input.TimeStep));
-        }
-
-        return parameterConverter.CalculateForceFromStress(input.Specimen!, stress);
-    }
+        RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time)),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => integration.Calculate(
+            (integrationTime) => CalculateRelaxationFunction(input, time - integrationTime) * input.Strain.CalculateDerivative(integrationTime),
+            new IntegralInput(time, input.TimeStep)),
+        _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
+    };
 
     /// <inheritdoc/>
-    public double CalculateDisplacement(MechanicalModelInput<TConstitutiveParameters> input, double time, double? force = null)
-    {
-        double strain = 0;
-
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            force ??= input.Force!.InitialValue;
-            double stress = parameterConverter.CalculateStressFromForce(input.Specimen!, force.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                strain = stress / CalculateRelaxationFunction(input, time);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                strain = stress * CalculateCreepCompliance(input, time);
-        }
-        else if (input.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect && time > MathematicConstants.Tolerance)
-        {
-            strain = integration.Calculate(
-                (integrationTime) =>
-                {
-                    (double integralForce, double integralForceDerivative) = input.Force!.CalculateValueAndDerivative(integrationTime);
-                    double stressDerivative = parameterConverter.CalculateStressDerivativeFromForce(input.Specimen!, integralForce, integralForceDerivative);
-                    return CalculateCreepCompliance(input, time - integrationTime) * stressDerivative;
-                },
-                new IntegralInput(time, input.TimeStep));
-        }
-
-        return parameterConverter.CalculateDisplacementFromStrain(input.Specimen!, strain);
-    }
-
-    /// <inheritdoc/>
-    public double CalculateStress(MechanicalModelInput<TConstitutiveParameters> input, double time, double? strain = null)
-    {
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            strain ??= input.Strain!.InitialValue;
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                return CalculateStressWhenDisregardRampTime(input, time, strain.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic to calculate stress while disregarding the ramp time and considering creep is not implemented in '{GetType().Name}'.");
-        }
-
-        return integration.Calculate(
-            (integrationTime) => CalculateRelaxationFunction(input, time - integrationTime) * input.Strain!.CalculateDerivative(integrationTime),
-            new IntegralInput(time, input.TimeStep));
-    }
-
-    /// <inheritdoc/>
-    public double CalculateStrain(MechanicalModelInput<TConstitutiveParameters> input, double time, double? stress = null)
-    {
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            stress ??= input.Stress!.InitialValue;
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                return stress.Value / CalculateRelaxationFunction(input, time);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                return stress.Value * CalculateCreepCompliance(input, time);
-        }
-
-        return integration.Calculate(
-            (integrationTime) => CalculateCreepCompliance(input, time - integrationTime) * input.Stress!.CalculateDerivative(integrationTime),
-            new IntegralInput(time, input.TimeStep));
-    }
-
-    /// <inheritdoc/>
-    public abstract double CalculateRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time, double? strain = null);
-
-    /// <inheritdoc/>
-    public abstract double CalculateCreepCompliance(MechanicalModelInput<TConstitutiveParameters> input, double time, double? stress = null);
+    public abstract double CalculateRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
     private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time, double strain) => CalculateRelaxationFunction(input, time) * strain;
 }

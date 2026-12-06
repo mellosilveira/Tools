@@ -33,7 +33,7 @@ Consolidated outcome of the **Evidence Funnel** (358 audited records → **301 u
 | Priority | Constitutive Model | Literature Usage (Knee) | 1D Status (`MelloSilveiraTools`) | 3D Support (FEBio) | Thesis Role / Cut Criterion |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1 (Core)** | **Fung QLV (Continuous Spectrum $E_1$)** | High (Historical gold standard) | **Partial** (`FungModelCalculator` complete; `FungRelaxationOnlyCurveFitterStep` relaxation-only; Sweep) | Native / via viscoelasticity | Historical analytical reference in *ex vivo* uniaxial tests. |
-| **2 (Core)** | **Simplified Fung / Generalized Maxwell (Prony Series)** | Very High (FEA industry standard) | **Partial** (`SimplifiedFungRelaxationOnlyCurveFitterStep` & Sweep complete; `MaxwellModelCalculator` + `PronySeriesCurveFitter` exist, dedicated step/factory/sweep pending) | **Native** (internal variables) | FEA benchmark standard; core comparison of the primary scientific article. |
+| **2 (Core)** | **Simplified Fung / Generalized Maxwell (Prony Series)** | Very High (FEA industry standard) | **Partial** (`SimplifiedFungRelaxationOnlyCurveFitterStep`, `MaxwellRelaxationOnlyCurveFitterStep`, and OAAT Sweeps complete for `Relaxation`; standalone ramp/combined fitters pending) | **Native** (internal variables) | FEA benchmark standard; core comparison of the primary scientific article. |
 | **3 (Core)** | **Weiss Transversely Isotropic** | Very High (FEBio standard for ACL) | **Absent** (implement 1D uniaxial fiber-exponential law) | **Native** (`trans iso Mooney-Rivlin` / Weiss) | Pure hyperelastic baseline ($\sigma_{\text{initial}} = \sigma_{\text{final}}$, zero relaxation) for Discussion contrast. |
 | **4 (Extended)** | **Schapery Non-Linear Viscoelastic** | Low / Emerging in 3D (Thesis novelty) | **Partial** (`SchaperyModelCalculator` complete; `SchaperyRelaxationOnlyCurveFitterStep` relaxation-only; Sweep) | **Non-native** (requires C++ UDM) | Primary scientific differentiator. Strict 4-week / 4-cycle C++ UDM time-box with documented fallback to 1D-only comparison. |
 | **5 (Extended)** | **Holzapfel-Gasser-Ogden (HGO)** | Very High (Fiber dispersion $\kappa$) | **Absent** (implement 1D uniaxial with dispersion $\kappa$) | **Native** | Modern structural model accounting for angular collagen fiber dispersion. |
@@ -66,8 +66,10 @@ Consolidated outcome of the **Evidence Funnel** (358 audited records → **301 u
    * *Stage 2 (Subsequent Non-Linear Segments):* With $(G_e^*, g_1^*, n^*)$ fixed, identifies pointwise Helmholtz multipliers $h_e(\varepsilon_j), h_2(\varepsilon_j) \in [0, 10]$ per strain level.
    * *Stage 3 (Continuous Multiplier Fitting):* Competes candidate functions (`Logarithmic`, `Exponential`, `Polynomial`) by minimum SSR to construct closed-form $h_e(\varepsilon)$ and $h_2(\varepsilon)$ (falling back to `ConstantFunction` for single-segment data).
    * *Combined Metric:* $\text{Precision} = \frac{1}{3}\left(\frac{\sum w_j R_j^2}{\sum w_j} + R_{h_e}^2 + R_{h_2}^2\right)$.
-3. **1D OAAT Sensitivity Analysis Engine (`ParametricSweepPipeline`):**
-   * Evaluates all **4 mandatory scenarios** via concurrent TPL Dataflow for Fung QLV, Simplified Fung, and Schapery:
+3. **Linear Maxwell 1D (`MaxwellRelaxationOnlyCurveFitterStep`):**
+   * Identifies $(\mu, \eta)$ in $\sigma(t) = \mu \varepsilon_0 e^{-t / (\eta / \mu)}$ during held relaxation (`RampTimeConsideration.Disregard`) seeded from analytical log-decay estimates ($\mu_0 = \sigma_0 / \varepsilon_0$, $\tau_0 = \Delta t / \ln(\sigma_0 / \sigma_f)$, $\eta_0 = \mu_0 \tau_0$), serving as the single-relaxation-time linear viscoelastic baseline against 3-term Prony (`SimplifiedFung`) and continuous spectrum (`Fung`).
+4. **1D OAAT Sensitivity Analysis Engine (`ParametricSweepPipeline`):**
+   * Evaluates all **4 mandatory scenarios** via concurrent TPL Dataflow for Maxwell, Fung QLV, Simplified Fung, and Schapery:
      1. Initial stress $\sigma(t_0; \theta_i)$;
      2. Final stress $\sigma(t_f; \theta_i)$;
      3. Asymptote time $t_{\text{asymptote}}$ (asymptotic derivative / root-finding criterion);

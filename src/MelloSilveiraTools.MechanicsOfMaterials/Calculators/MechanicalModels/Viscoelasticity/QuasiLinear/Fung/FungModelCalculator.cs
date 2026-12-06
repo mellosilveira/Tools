@@ -2,6 +2,7 @@ using MelloSilveiraTools.Mathematics.Functions;
 using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear;
@@ -12,26 +13,27 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.V
 /// <param name="integration">See reference at <see cref="IIntegration"/>.</param>
 /// <param name="differentiation">See reference at <see cref="IDifferentiation"/>.</param>
 /// <param name="parameterConverter">See reference at <see cref="IMechanicalParameterConverter"/>.</param>
+/// <param name="rootFinding">See reference at <see cref="IRootFinding"/>.</param>
 public sealed class FungModelCalculator(
     IIntegration integration,
     IDifferentiation differentiation,
-    IMechanicalParameterConverter parameterConverter)
-    : QuasiLinearModelCalculator<FungConstitutiveParameters, ReducedRelaxationFunction>(integration, differentiation, parameterConverter), IFungModelCalculator
+    IMechanicalParameterConverter parameterConverter,
+    IRootFinding rootFinding)
+    : QuasiLinearModelCalculator<FungConstitutiveParameters, ReducedRelaxationFunction>(integration, differentiation, parameterConverter, rootFinding), IFungModelCalculator
 {
-    private readonly ExponentialIntegralFunction _exponentialIntegral = new(MathematicConstants.Tolerance);
+    private readonly ExponentialIntegralFunction _exponentialIntegral = new();
 
     /// <inheritdoc/>
     /// <remarks>Formula: G(t) = (1 + C · I(t)) / (1 + C · ln(τ₂/τ₁)) (Projeto Final, Eq. 43). G(0) = 1.</remarks>
     public override double CalculateReducedRelaxationFunction(MechanicalModelInput<FungConstitutiveParameters> input, double time)
     {
-        if (time <= MathematicConstants.Tolerance)
+        double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
+        if (effectiveTime <= MathematicConstants.Tolerance)
             return 1;
 
-        ReducedRelaxationFunction reducedRelaxationFunction = input.ConstitutiveParameters.ReducedRelaxationFunction!;
-
         // The original equation was simplified, since it has two integrals whose domains could be unified into a single integral (I).
-        // For more details, see the "Bibliographies" section in the "README.md" file.
-        return (1 + reducedRelaxationFunction.RelaxationStiffness * _exponentialIntegral.Calculate(time / reducedRelaxationFunction.SlowRelaxationTime, time / reducedRelaxationFunction.FastRelaxationTime))
+        ReducedRelaxationFunction reducedRelaxationFunction = input.ConstitutiveParameters.ReducedRelaxationFunction!;
+        return (1 + reducedRelaxationFunction.RelaxationStiffness * _exponentialIntegral.Calculate(effectiveTime / reducedRelaxationFunction.SlowRelaxationTime, effectiveTime / reducedRelaxationFunction.FastRelaxationTime, input.Tolerance))
             / CalculateReducedRelaxationFunctionDenominator(reducedRelaxationFunction);
     }
 
@@ -42,14 +44,15 @@ public sealed class FungModelCalculator(
         ReducedRelaxationFunction reducedRelaxationFunction = input.ConstitutiveParameters.ReducedRelaxationFunction!;
         double denominator = CalculateReducedRelaxationFunctionDenominator(reducedRelaxationFunction);
 
-        if (time <= MathematicConstants.Tolerance)
+        double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
+        if (effectiveTime <= MathematicConstants.Tolerance)
             return reducedRelaxationFunction.RelaxationStiffness
                 * (-1 / reducedRelaxationFunction.FastRelaxationTime + 1 / reducedRelaxationFunction.SlowRelaxationTime)
                 / denominator;
 
         return reducedRelaxationFunction.RelaxationStiffness
-            * (Math.Exp(-time / reducedRelaxationFunction.FastRelaxationTime) - Math.Exp(-time / reducedRelaxationFunction.SlowRelaxationTime))
-            / (time * denominator);
+            * (Math.Exp(-effectiveTime / reducedRelaxationFunction.FastRelaxationTime) - Math.Exp(-effectiveTime / reducedRelaxationFunction.SlowRelaxationTime))
+            / (effectiveTime * denominator);
     }
 
     private static double CalculateReducedRelaxationFunctionDenominator(ReducedRelaxationFunction reducedRelaxationFunction)

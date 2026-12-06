@@ -4,6 +4,14 @@ This document centralizes improvement opportunities, architectural extensions, a
 
 ## Future Works Backlog
 
+- **Volumetric Loss During Tensile Loading ($J < 1$) and Fluid-Reabsorption Equilibrium Hypothesis During Stress Relaxation**
+  - **Context:** Experimental/Theoretical Continuum Biomechanics & Biphasic/Poroviscoelastic Constitutive Modeling (Porcine Knee Ligaments under Uniaxial Tension).
+  - **Hypothesis to Validate:** Consider that during uniaxial tensile stretching, interstitial fluid exudation causes an apparent volumetric loss ($J = \det(\mathbf{F}) < 1$). During the subsequent constant-strain hold (stress relaxation), the tissue recovers toward volumetric equilibrium ($J(t) \to 1$, recovering initial volume $V_0$ while remaining axially deformed), so that the characteristic relaxation time to equilibrium corresponds to the energy/work required by the ligament (e.g., via osmotic/chemical potential and Darcy fluid influx) to reabsorb fluid and restore $J = 1$.
+  - **Validation Plan:**
+    1. Search peer-reviewed experimental measurements of lateral stretch ($\lambda_2, \lambda_3$), effective Poisson's ratio ($\nu_{\text{eff}} > 0.5$ vs. $\nu_{\text{eff}} < 0.5$), and volume change ($\Delta V / V_0$) in knee ligaments/tendons during tensile ramp and stress-relaxation hold;
+    2. Verify thermodynamic and biphasic consistency (sign of interstitial fluid pressure $p$, Darcy flux direction $\mathbf{v}_f = -k \nabla p$ during stretching vs. hold, and free-energy balance $\Delta \Psi$ vs. dissipated/absorbed work);
+    3. Test whether biphasic FEBio simulations (`J(t)` evolution) corroborate or falsify $J < 1 \to J = 1$ recovery under uniaxial ramp-and-hold boundary conditions.
+
 - **1D Scalar Constants to 3D Tensor Conversion**
   - **Context:** Inverse Finite Element Analysis (FEA) Optimization.
   - **Description:** Adapt the constitutive models (currently operating with 1D scalar variables) into 3D tensorial space to enable realistic finite-element continuum simulations.
@@ -58,7 +66,12 @@ This document centralizes improvement opportunities, architectural extensions, a
     4. **Load benchmarks:** Execute concurrent stress tests against real PgBouncer in `pool_mode = transaction`, verifying zero RLS context (`app.current_user_id`) leakage and clean transient failure recovery.
   - **Current Decision Rationale:** At the current project scale (few API instances and low connection concurrency), `NpgsqlDataSource`'s built-in pool connected directly to PostgreSQL via single-round-trip `NpgsqlBatch` yields lower latency, simpler operations, and fewer failure points.
 
-- **Removal of `Creep` Modeling Code Paths (`MechanicsOfMaterials`, `Optimizations`, `WebUi`)**
+- **Isochoric Instantaneous Cross-Sectional Area ($A(t) = A / \lambda$) in `IMechanicalParameterConverter` Force ↔ Stress Conversions**
+  - **Context:** Finite-Strain Uniaxial Kinematics (`MelloSilveiraTools.MechanicsOfMaterials` — `IMechanicalParameterConverter` / `SpecimenParameter`).
+  - **Description:** Introduce strain/stretch-aware Force ↔ Cauchy (true) Stress conversions (and optional Poisson ratio $\nu$ with incompressible soft-tissue default $\nu = 0.5 \implies J = 1 \implies A(t) = A_{\text{ref}} / \lambda$) when `ConsiderLargeDisplacement = true`, complementing the current constant-area nominal (1st Piola-Kirchhoff) `CalculateForceFromStress` / `CalculateStressFromForce` signatures.
+  - **Rationale:** Preserves public NuGet interface stability during current 1D pipeline iterations while scheduling work-conjugate Cauchy stress-Hencky strain conversion for dedicated finite-strain analysis.
+
+- ~~**Removal of `Creep` Modeling Code Paths (`MechanicsOfMaterials`, `Optimizations`, `WebUi`)**~~ *(Completed on 2026-12-01 — see `CHANGELOG.md` `[Unreleased]` and `ledger/decisions.md` `remove-creep-paths-keep-enum-guard`)*
   - **Context:** Viscoelastic Constitutive Modeling (`ViscoelasticEffect.Creep`, creep compliance methods, and UI selectors).
-  - **Description:** Remove all residual `Creep` branches, stub/unimplemented methods throwing `NotImplementedException` (e.g., `CalculateCreepCompliance`, `Creep` branches in `LinearModelCalculator`, `QuasiLinearModelCalculator`, `SchaperyModelCalculator`, `ModifiedSuperpositionMethodCalculator`, `MechanicalModelCalculatorFacade`), and `Creep` UI options in future major versions once backward compatibility allows.
-  - **Rationale:** There is no research or product forecast to use creep modeling (all thesis and optimization pipelines target ramp-and-hold stress relaxation exclusively); keeping dead or partially unimplemented `Creep` paths adds unnecessary maintenance burden, surface area, and risk of incomplete/silent error paths.
+  - **Description:** Removed all residual `Creep` branches, creep-only methods/properties (`CalculateCreepCompliance`, `CalculateStiffnessThroughForce`, `CalculateStressDerivativeFromForce`, `MechanicalModelOutput.{StressDerivative,ForceDerivative}`), Schapery creep parameters/outputs (`G0`, `G1`, `G2`, `J0`, `TransientCreepCompliance`), `ViscoelasticModelOutput.CreepCompliance`, and `Creep` UI selectors, while retaining `ViscoelasticEffect.Creep` as a documented reserved enum member guarded by `NotSupportedException` exclusively on `MechanicalModelInput.ViscoelasticEffect` (`get; init`).
+  - **Rationale:** Aligns the entire codebase with the stress-relaxation-only thesis and optimization scope while keeping `ViscoelasticEffect.Creep` explicitly reserved and rejected at property initialization.

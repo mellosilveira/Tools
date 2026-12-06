@@ -1,4 +1,6 @@
 using MelloSilveiraTools.MechanicsOfMaterials.Caching;
+using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
+using MelloSilveiraTools.MechanicsOfMaterials.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
 
@@ -50,16 +52,6 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
     private readonly Func<double, (double Value, double Derivative)>? _calculateValueAndDerivativeMethod;
 
     /// <summary>
-    /// The exact argument name corresponding to the input boundary parameter value expected by the underlying model methods.
-    /// </summary>
-    private readonly string? _inputParameterValueName;
-
-    /// <summary>
-    /// The exact argument name corresponding to the input boundary parameter's temporal derivative expected by the underlying model methods.
-    /// </summary>
-    private readonly string? _inputParameterDerivativeName;
-
-    /// <summary>
     /// The target property identifier on the output instance where the independent boundary condition value is mirrored.
     /// </summary>
     private readonly string? _outputParameterValueName;
@@ -96,18 +88,17 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
     /// <summary>
     /// Initializes a secondary instance of the <see cref="MechanicalModelCalculatorFacade"/> class optimized for iterative time-history simulations.
     /// </summary>
-    /// <remarks>
-    /// This constructor evaluates the combination of <see cref="LoadResponseRelationship"/> and <see cref="ViscoelasticEffect"/> 
-    /// to determine the independent boundary condition. It extracts the value-derivative delegate, registers parameter tokens, 
-    /// and pre-allocates localized parameter buffers to eliminate allocation overhead during numerical loops.
-    /// </remarks>
+    /// <param name="parameterConverter">Converter translating continuum strain trajectories into macroscopic displacement outputs when running in <see cref="LoadResponseRelationship.ForceDisplacement"/> mode.</param>
     /// <param name="cache">The high-performance type metadata cache mechanism.</param>
     /// <param name="outputType">The explicit projection model type representing the output structure.</param>
     /// <param name="calculator">The specific mathematical mechanical solver instance.</param>
     /// <param name="input">The operational boundaries, specimen geometry, and time configurations.</param>
-    /// <exception cref="ArgumentNullException">Thrown when the provided input argument or required internal entities evaluate to null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when the combination of behavior type and viscoelastic mechanism is unsupported by the domain logic.</exception>
-    public MechanicalModelCalculatorFacade(IMechanicalModelTypeCache cache, Type outputType, object calculator, GenericMechanicalModelInput input) : this(cache, calculator)
+    public MechanicalModelCalculatorFacade(
+        IMechanicalParameterConverter parameterConverter,
+        IMechanicalModelTypeCache cache,
+        Type outputType,
+        object calculator,
+        GenericMechanicalModelInput input) : this(cache, calculator)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -118,35 +109,32 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
         switch (input.LoadResponseRelationship, input.ViscoelasticEffect)
         {
             case (LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Relaxation):
-                _calculateValueAndDerivativeMethod = input.Displacement!.CalculateValueAndDerivative;
-                _inputParameterValueName = ParameterNameConstant.Displacement;
-                _inputParameterDerivativeName = ParameterNameConstant.DisplacementDerivative;
+                SpecimenParameter specimen = input.Specimen!;
+                MechanicalParameter strainParameter = input.Strain;
+                _calculateValueAndDerivativeMethod = time =>
+                {
+                    (double strain, double strainDerivative) = strainParameter.CalculateValueAndDerivative(time);
+                    _inputParameters![ParameterNameConstant.Strain] = strain;
+                    _inputParameters[ParameterNameConstant.StrainDerivative] = strainDerivative;
+                    double displacement = parameterConverter.CalculateDisplacementFromStrain(specimen, strain);
+                    double displacementDerivative = parameterConverter.CalculateDisplacementDerivativeFromStrain(specimen, strain, strainDerivative);
+                    return (displacement, displacementDerivative);
+                };
                 _outputParameterValueName = nameof(MechanicalModelOutput.Displacement);
                 _outputParameterDerivativeName = nameof(MechanicalModelOutput.DisplacementDerivative);
                 break;
 
-            case (LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Creep):
-                _calculateValueAndDerivativeMethod = input.Force!.CalculateValueAndDerivative;
-                _inputParameterValueName = ParameterNameConstant.Force;
-                _inputParameterDerivativeName = ParameterNameConstant.ForceDerivative;
-                _outputParameterValueName = nameof(MechanicalModelOutput.Force);
-                _outputParameterDerivativeName = nameof(MechanicalModelOutput.ForceDerivative);
-                break;
-
             case (LoadResponseRelationship.StressStrain, ViscoelasticEffect.Relaxation):
-                _calculateValueAndDerivativeMethod = input.Strain!.CalculateValueAndDerivative;
-                _inputParameterValueName = ParameterNameConstant.Strain;
-                _inputParameterDerivativeName = ParameterNameConstant.StrainDerivative;
+                MechanicalParameter stressStrainParameter = input.Strain;
+                _calculateValueAndDerivativeMethod = time =>
+                {
+                    (double strain, double strainDerivative) = stressStrainParameter.CalculateValueAndDerivative(time);
+                    _inputParameters![ParameterNameConstant.Strain] = strain;
+                    _inputParameters[ParameterNameConstant.StrainDerivative] = strainDerivative;
+                    return (strain, strainDerivative);
+                };
                 _outputParameterValueName = nameof(MechanicalModelOutput.Strain);
                 _outputParameterDerivativeName = nameof(MechanicalModelOutput.StrainDerivative);
-                break;
-
-            case (LoadResponseRelationship.StressStrain, ViscoelasticEffect.Creep):
-                _calculateValueAndDerivativeMethod = input.Stress!.CalculateValueAndDerivative;
-                _inputParameterValueName = ParameterNameConstant.Stress;
-                _inputParameterDerivativeName = ParameterNameConstant.StressDerivative;
-                _outputParameterValueName = nameof(MechanicalModelOutput.Stress);
-                _outputParameterDerivativeName = nameof(MechanicalModelOutput.StressDerivative);
                 break;
 
             default:
@@ -163,8 +151,6 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
         (double value, double derivative) = _calculateValueAndDerivativeMethod!(time);
 
         _inputParameters![ParameterNameConstant.Time] = time;
-        _inputParameters[_inputParameterValueName!] = value;
-        _inputParameters[_inputParameterDerivativeName!] = derivative;
 
         _outputParameters![nameof(MechanicalModelOutput.Time)] = time;
         _outputParameters[_outputParameterValueName!] = value;
@@ -189,16 +175,16 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
     }
 
     /// <inheritdoc/>
-    public double CalculateDisplacement(GenericMechanicalModelInput input, double time, double? force) => (double)_invokeDisplacement(_calculator, [input, time, force]);
+    public double CalculateDisplacement(GenericMechanicalModelInput input, double time) => (double)_invokeDisplacement(_calculator, [input, time]);
 
     /// <inheritdoc/>
-    public double CalculateForce(GenericMechanicalModelInput input, double time, double? displacement) => (double)_invokeForce(_calculator, [input, time, displacement]);
+    public double CalculateForce(GenericMechanicalModelInput input, double time) => (double)_invokeForce(_calculator, [input, time]);
 
     /// <inheritdoc/>
-    public double CalculateStress(GenericMechanicalModelInput input, double time, double? strain) => (double)_invokeStress(_calculator, [input, time, strain]);
+    public double CalculateStress(GenericMechanicalModelInput input, double time) => (double)_invokeStress(_calculator, [input, time]);
 
     /// <inheritdoc/>
-    public double CalculateStrain(GenericMechanicalModelInput input, double time, double? stress) => (double)_invokeStrain(_calculator, [input, time, stress]);
+    public double CalculateStrain(GenericMechanicalModelInput input, double time) => (double)_invokeStrain(_calculator, [input, time]);
 
     /// <summary>
     /// Contains standard literal parameter name constants used across the meta-programming routing infrastructure.
@@ -214,9 +200,6 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
         /// <summary>Identifier for structural force bounds.</summary>
         public const string Force = "force";
 
-        /// <summary>Identifier for the temporal rate of structural force bounds.</summary>
-        public const string ForceDerivative = "forceDerivative";
-
         /// <summary>Identifier for macrostructural kinematic displacements.</summary>
         public const string Displacement = "displacement";
 
@@ -225,9 +208,6 @@ public class MechanicalModelCalculatorFacade : IMechanicalModelCalculatorFacade
 
         /// <summary>Identifier for the continuum Cauchy stress bounds.</summary>
         public const string Stress = "stress";
-
-        /// <summary>Identifier for the internal loading rate of the stress continuum.</summary>
-        public const string StressDerivative = "stressDerivative";
 
         /// <summary>Identifier for the material Green-Lagrange or infinitesimal strains.</summary>
         public const string Strain = "strain";

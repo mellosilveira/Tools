@@ -2,6 +2,7 @@ using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Attributes;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
@@ -14,17 +15,20 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.V
 /// <param name="integration">See reference at <see cref="IIntegration"/>.</param>
 /// <param name="differentiation">See reference at <see cref="IDifferentiation"/>.</param>
 /// <param name="parameterConverter">See reference at <see cref="IMechanicalParameterConverter"/>.</param>
+/// <param name="rootFinding">See reference at <see cref="IRootFinding"/>.</param>
 public sealed class SchaperyModelCalculator(
     IIntegration integration,
     IDifferentiation differentiation,
-    IMechanicalParameterConverter parameterConverter)
-    : ISchaperyModelCalculator
+    IMechanicalParameterConverter parameterConverter,
+    IRootFinding rootFinding)
+    : MechanicalModelCalculatorBase<SchaperyConstitutiveParameters>(parameterConverter, rootFinding), ISchaperyModelCalculator
 {
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(SchaperyModelOutput.TransientRelaxationFunction), ViscoelasticEffect.Relaxation)]
     public double CalculateTransientRelaxationFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
     {
-        return input.ConstitutiveParameters.TransientRelaxationFunction!.Calculate(time);
+        double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
+        return input.ConstitutiveParameters.TransientRelaxationFunction.Calculate(effectiveTime);
 
         // TODO: Review — the commented implementation below is incorrect for the current use case (soft tissue).
         //if (time <= Constants.Precision)
@@ -38,13 +42,6 @@ public sealed class SchaperyModelCalculator(
         //
         //    return 0;
         //}
-    }
-
-    /// <inheritdoc/>
-    [MechanicalModelParameterCalculation(nameof(SchaperyModelOutput.TransientCreepCompliance), ViscoelasticEffect.Creep)]
-    public double CalculateTransientCreepCompliance(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
-    {
-        return input.ConstitutiveParameters.TransientCreepCompliance!.Calculate(time);
     }
 
     /// <inheritdoc/>
@@ -68,143 +65,47 @@ public sealed class SchaperyModelCalculator(
     }
 
     /// <inheritdoc/>
-    public double CalculateRetardationTimeFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
-    {
-        // For soft tissue, it always returns the time because the shift factor for that case is always 1.
-        return time;
-
-        // TODO: Implement temperature-shift-factor-based retardation-time calculation to support materials other than soft tissue.
-        //if (time <= Constants.Precision)
-        //    return 0;
-        //
-        //return SimpsonRuleIntegration.Calculate(
-        //    (integrationTime) => 1 / CalculateTemperatureShiftFactor(input, integrationTime),
-        //    new IntegralInput
-        //    {
-        //        InitialPoint = 0,
-        //        FinalPoint = time,
-        //        Step = input.TimeStep
-        //    });
-    }
-
-    /// <inheritdoc/>
-    public double CalculateStressShiftFactor(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
-    {
-        throw new NotImplementedException(
-            $"The method '{nameof(CalculateStressShiftFactor)}' was not implemented because for soft tissue analysis it is not necessary.");
-    }
-
-    /// <inheritdoc/>
-    public double CalculateTemperatureShiftFactor(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
-    {
-        throw new NotImplementedException(
-            $"The method '{nameof(CalculateTemperatureShiftFactor)}' was not implemented because for soft tissue analysis it is not necessary.");
-    }
-
-    /// <inheritdoc/>
-    public double CalculateRelaxationFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? strain = null)
-    {
-        return CalculateTransientRelaxationFunction(input, time) + input.ConstitutiveParameters.Ge;
-    }
-
-    /// <inheritdoc/>
-    public double CalculateCreepCompliance(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? stress = null)
-    {
-        return CalculateTransientCreepCompliance(input, time) + input.ConstitutiveParameters.J0;
-    }
-
-    /// <inheritdoc/>
-    public double CalculateForce(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? displacement = null)
-    {
-        double stress = 0;
-
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            displacement ??= input.Displacement!.InitialValue;
-            double strain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, displacement.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                stress = CalculateStressWhenDisregardRampTime(input, time, strain);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic for calculate the stress while disregarding the ramp time and considering creep was not implemented on '{GetType().Name}'.");
-        }
-        else if (input.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect && time > MathematicConstants.Tolerance)
-        {
-            displacement ??= input.Displacement!.CalculateValue(time);
-            double strain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, displacement.Value);
-
-            // σ(ε,t) = hₑ(ε)·Gₑ·ε(t) + h₁(ε)·∫₀ᵗ ΔG(ρ(t)-ρ(τ))·d[h₂(ε)·ε(τ)]/dτ dτ (Projeto Final, Eq. 47).
-            stress = input.ConstitutiveParameters.He!.Calculate(strain) * input.ConstitutiveParameters.Ge * strain
-                + input.ConstitutiveParameters.H1!.Calculate(strain) * integration.Calculate((integrationTime) =>
-                    CalculateTransientRelaxationFunction(input, CalculateReducedTimeFunction(input, time) - CalculateReducedTimeFunction(input, integrationTime))
-                    * differentiation.Calculate((derivativeTime) =>
-                    {
-                        double derivativeDisplacement = input.Displacement!.CalculateValue(derivativeTime);
-                        double derivativeStrain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, derivativeDisplacement);
-                        return input.ConstitutiveParameters.H2!.Calculate(derivativeStrain) * derivativeStrain;
-                    },
-                    input.TimeStep,
-                    integrationTime),
-                new IntegralInput(time, input.TimeStep));
-        }
-
-        return parameterConverter.CalculateForceFromStress(input.Specimen!, stress);
-    }
-
-    /// <inheritdoc/>
-    public double CalculateDisplacement(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? force = null)
-    {
-        throw new NotImplementedException($"The method '{nameof(CalculateDisplacement)}' was not implemented for '{GetType().Name}'.");
-    }
+    public double CalculateRelaxationFunction(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time) => CalculateTransientRelaxationFunction(input, time) + input.ConstitutiveParameters.Ge;
 
     /// <inheritdoc/>
     /// <remarks>σ(ε,t) = hₑ(ε)·Gₑ·ε(t) + h₁(ε)·∫₀ᵗ ΔG(ρ(t)-ρ(τ))·d[h₂(ε)·ε(τ)]/dτ dτ (Projeto Final, Eq. 47/48).</remarks>
-    public double CalculateStress(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? strain = null)
+    public override double CalculateStress(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
     {
-        strain ??= input.Strain!.CalculateValue(time);
-
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
+        switch (input.RampTimeConsideration)
         {
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                return CalculateStressWhenDisregardRampTime(input, time, strain.Value);
+            case RampTimeConsideration.Disregard:
+                return CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time));
 
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic for calculate the stress while disregarding the ramp time and considering creep was not implemented on '{GetType().Name}'.");
-        }
-
-        if (time <= MathematicConstants.Tolerance)
-            return 0;
-
-        return input.ConstitutiveParameters.He!.Calculate(strain.Value) * input.ConstitutiveParameters.Ge * strain.Value
-            + input.ConstitutiveParameters.H1!.Calculate(strain.Value) * integration.Calculate((integrationTime) =>
-                CalculateTransientRelaxationFunction(input, CalculateReducedTimeFunction(input, time) - CalculateReducedTimeFunction(input, integrationTime))
-                * differentiation.Calculate((derivativeTime) =>
+            case RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect:
                 {
-                    double experimentalStrain = input.Strain!.CalculateValue(derivativeTime);
-                    return input.ConstitutiveParameters.H2!.Calculate(experimentalStrain) * experimentalStrain;
-                },
-                input.TimeStep,
-                integrationTime),
-            new IntegralInput(time, input.TimeStep));
+                    if (time <= MathematicConstants.Tolerance)
+                        return 0.0;
+
+                    double currentStrain = input.Strain.CalculateValue(time);
+                    return input.ConstitutiveParameters.He.Calculate(currentStrain) * input.ConstitutiveParameters.Ge * currentStrain
+                        + input.ConstitutiveParameters.H1.Calculate(currentStrain) * integration.Calculate((integrationTime) =>
+                        {
+                            double transientRelaxationFunction = CalculateTransientRelaxationFunction(input, CalculateReducedTimeFunction(input, time) - CalculateReducedTimeFunction(input, integrationTime));
+                            return transientRelaxationFunction * differentiation.Calculate(
+                                (derivativeTime) =>
+                                {
+                                    double derivativeStrain = input.Strain.CalculateValue(derivativeTime);
+                                    return input.ConstitutiveParameters.H2.Calculate(derivativeStrain) * derivativeStrain;
+                                },
+                                input.TimeStep,
+                                integrationTime);
+                        },
+                        new IntegralInput(time, input.TimeStep));
+                }
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.");
+        }
     }
 
-    /// <inheritdoc/>
-    public double CalculateStrain(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double? stress = null)
-    {
-        throw new NotImplementedException($"The method '{nameof(CalculateStrain)}' was not implemented for '{GetType().Name}'.");
-    }
-
-    /// <summary>
-    /// Calculates the stress when the ramp time is disregarded.
-    /// </summary>
-    /// <param name="input">The mechanical model's input.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <returns>Unit: MPa (Mega-Pascal).</returns>
     private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double strain)
     {
-        return input.ConstitutiveParameters.He!.Calculate(strain) * input.ConstitutiveParameters.Ge * strain
-            + input.ConstitutiveParameters.H2!.Calculate(strain) * strain * CalculateTransientRelaxationFunction(input, time);
+        return input.ConstitutiveParameters.He.Calculate(strain) * input.ConstitutiveParameters.Ge * strain
+            + input.ConstitutiveParameters.H2.Calculate(strain) * strain * CalculateTransientRelaxationFunction(input, time);
     }
 }

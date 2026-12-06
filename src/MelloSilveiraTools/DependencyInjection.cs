@@ -42,6 +42,7 @@ public static class DependencyInjection
     /// <param name="experimentalDataSettings">Optional settings used by experimental data processing and optimization pipelines.</param>
     /// <param name="parametricSweepSettings">Optional settings used by parametric sweep sensitivity analysis pipelines.</param>
     /// <param name="pipelineProgressNotifierSettings">Optional configuration settings for real-time progress notifications.</param>
+    /// <param name="mathematicsSettings">Optional configuration settings for default root-finding and differential equation solvers.</param>
     /// <param name="addMechanicalModels">Indicates whether to register mechanical model calculators. Defaults to true.</param>
     /// <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
     public static IServiceCollection AddToolsServices(this IServiceCollection services,
@@ -56,6 +57,7 @@ public static class DependencyInjection
         ExperimentalDataSettings? experimentalDataSettings = null,
         ParametricSweepSettings? parametricSweepSettings = null,
         PipelineProgressNotifierSettings? pipelineProgressNotifierSettings = null,
+        MathematicsSettings? mathematicsSettings = null,
         bool addMechanicalModels = true)
     {
         if (databaseSettings is not null)
@@ -67,7 +69,7 @@ public static class DependencyInjection
         return services
             .AddSingleton(defaultResiliencePipelineSettings)
             .AddCoreServices(defaultResiliencePipelineSettings, encryptionSettings, emailSettings, fileStorageSettings, loggerSettings, pipelineProgressNotifierSettings)
-            .AddMathematicsServices()
+            .AddMathematicsServices(mathematicsSettings)
             .AddMechanicsOfMaterialsServices(addMechanicalModels)
             .AddOptimizationsServices(curveFitterOptions, experimentalDataSettings, parametricSweepSettings)
             .AddWebApiServices(defaultResiliencePipelineSettings);

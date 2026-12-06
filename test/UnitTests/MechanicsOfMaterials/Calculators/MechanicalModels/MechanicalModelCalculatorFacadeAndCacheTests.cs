@@ -22,6 +22,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.Text.Json;
 
@@ -75,18 +76,17 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         GenericMechanicalModelInput directInput = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Elastic),
+            AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
             ConstitutiveParameters = elasticParams,
             Specimen = specimen,
             Strain = new MechanicalParameter(0.1),
-            Stress = new MechanicalParameter(20.0),
-            Displacement = new MechanicalParameter(0.01),
-            Force = new MechanicalParameter(2000.0)
+            Stress = new MechanicalParameter(20.0)
         };
 
-        Assert.Equal(20.0, directFacade.CalculateStress(directInput, 0.0, 0.1), 6);
-        Assert.Equal(0.1, directFacade.CalculateStrain(directInput, 0.0, 20.0), 6);
-        Assert.Equal(2000.0, directFacade.CalculateForce(directInput, 0.0, 0.01), 6);
-        Assert.Equal(0.01, directFacade.CalculateDisplacement(directInput, 0.0, 2000.0), 6);
+        Assert.Equal(20.0, directFacade.CalculateStress(directInput, 0.0), 6);
+        Assert.Equal(0.1, directFacade.CalculateStrain(directInput, 0.0), 6);
+        Assert.Equal(2000.0, directFacade.CalculateForce(directInput, 0.0), 6);
+        Assert.Equal(0.01, directFacade.CalculateDisplacement(directInput, 0.0), 6);
 
         // 2. ForceDisplacement + Relaxation using CreateCalculatorFacade(resolver, input)
         GenericMechanicalModelInput fdRelaxInput = directInput with
@@ -98,17 +98,7 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         ElasticModelOutput fdRelaxOut = Assert.IsType<ElasticModelOutput>(fdRelaxFacade.Calculate(0.0));
         Assert.Equal(0.01, fdRelaxOut.Displacement!.Value, 6);
 
-        // 3. ForceDisplacement + Creep
-        GenericMechanicalModelInput fdCreepInput = directInput with
-        {
-            LoadResponseRelationship = LoadResponseRelationship.ForceDisplacement,
-            ViscoelasticEffect = ViscoelasticEffect.Creep
-        };
-        IMechanicalModelCalculatorFacade fdCreepFacade = factory.CreateCalculatorFacade(fdCreepInput);
-        ElasticModelOutput fdCreepOut = Assert.IsType<ElasticModelOutput>(fdCreepFacade.Calculate(0.0));
-        Assert.Equal(2000.0, fdCreepOut.Force!.Value, 6);
-
-        // 4. StressStrain + Relaxation (Maxwell to exercise ParameterCalculation + attribute filtering)
+        // 3. StressStrain + Relaxation (Maxwell to exercise ParameterCalculation + attribute filtering)
         GenericMechanicalModelInput ssRelaxInput = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Maxwell),
@@ -122,22 +112,27 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         MaxwellModelOutput maxwellOut = Assert.IsType<MaxwellModelOutput>(ssRelaxFacade.Calculate(1.0));
         Assert.Equal(2.0, maxwellOut.RelaxationTime!.Value, 6);
 
-        // 5. StressStrain + Creep
-        GenericMechanicalModelInput ssCreepInput = directInput with
+        // 4. ViscoelasticEffect.Creep is rejected at property init
+        Assert.Throws<NotSupportedException>(() => directInput with
+        {
+            LoadResponseRelationship = LoadResponseRelationship.ForceDisplacement,
+            ViscoelasticEffect = ViscoelasticEffect.Creep
+        });
+        Assert.Throws<NotSupportedException>(() => directInput with
         {
             LoadResponseRelationship = LoadResponseRelationship.StressStrain,
             ViscoelasticEffect = ViscoelasticEffect.Creep
-        };
-        IMechanicalModelCalculatorFacade ssCreepFacade = factory.CreateCalculatorFacade(ssCreepInput);
-        ElasticModelOutput ssCreepOut = Assert.IsType<ElasticModelOutput>(ssCreepFacade.Calculate(0.0));
-        Assert.Equal(20.0, ssCreepOut.Stress!.Value, 6);
+        });
 
-        // 6. Invalid combination & null input
+        // 5. Invalid combination & null input
         IMechanicalModelTypeCache cache = provider.GetRequiredService<IMechanicalModelTypeCache>();
         Assert.Throws<ArgumentNullException>(() => new MechanicalModelCalculatorFacade(
+            new MechanicalParameterConverter(),
             cache,
             typeof(ElasticModelOutput),
-            new MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator(new MechanicalParameterConverter()),
+            new MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator(
+                new MechanicalParameterConverter(),
+                new MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentMethod(NullLogger<MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentMethod>.Instance)),
             null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => factory.CreateCalculatorFacade(directInput with
         {
@@ -170,15 +165,18 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
             ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = 10, Viscosity = 20 },
             Strain = new MechanicalParameter(0.1)
         };
-        MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator elasticCalc = new(new MechanicalParameterConverter());
+        MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator elasticCalc = new(
+            new MechanicalParameterConverter(),
+            new MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentMethod(
+                NullLogger<MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentMethod>.Instance));
         Assert.Throws<InvalidCastException>(() => stressInvoker(
             elasticCalc,
-            [mismatched, 0.0, 0.1]));
+            [mismatched, 0.0]));
 
         // Passing null MechanicalModelInput returns null (hits ConvertMechanicalModelInput null guard before deref)
         Assert.Throws<NullReferenceException>(() => stressInvoker(
             elasticCalc,
-            [null, 0.0, 0.1]));
+            [null, 0.0]));
 
         // Passing custom MechanicalModelInput subclass (non-generic baseInput branch) and invalid cast branches
         CustomDerivedMechanicalModelInput customDerived = new()
@@ -189,12 +187,12 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         };
         double customStress = Assert.IsType<double>(stressInvoker(
             elasticCalc,
-            [customDerived, 0.0, 0.1]));
+            [customDerived, 0.0]));
         Assert.Equal(20.0, customStress, 6);
 
         Assert.Throws<InvalidCastException>(() => stressInvoker(
             elasticCalc,
-            ["not-an-input", 0.0, 0.1]));
+            ["not-an-input", 0.0]));
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public static class TaskExtensions
         {
             if (t.IsFaulted)
             {
-                dataflowBlock.Fault(t.Exception!);
+                dataflowBlock.Fault(t.Exception);
                 return;
             }
 

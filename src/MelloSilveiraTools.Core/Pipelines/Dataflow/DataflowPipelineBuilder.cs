@@ -464,7 +464,7 @@ internal sealed class DataflowPipelineBuilder<THead, TTail>(
                 context.WrapSafeExecution(stepName, action),
                 dataFlowOptions);
 
-            Task failureSinkCompletion = LinkDeadLetterFailure(safeBlock, r => r.Success, r => r.FailedPayload!, dataFlowOptions);
+            Task failureSinkCompletion = LinkDeadLetterFailure(safeBlock, r => r.Success, r => r.FailedPayload, dataFlowOptions);
             safeBlock.LinkTo(DataflowBlock.NullTarget<SafeResult<TInput>>());
             return (safeBlock, Task.WhenAll(safeBlock.Completion, failureSinkCompletion));
         }

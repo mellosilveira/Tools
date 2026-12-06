@@ -107,6 +107,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         Assert.NotNull(provider.GetRequiredService<ExecuteParametricSweepPipeline>());
         Assert.NotNull(provider.GetRequiredService<ExecuteParametricSweepFromExperimentalDataCommand>());
         Assert.IsType<ParametricSweepPipeline>(provider.GetRequiredService<IPipeline<ParametricSweepPipelineInput, string>>());
+        Assert.IsType<MaxwellParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Maxwell)));
         Assert.IsType<FungParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Fung)));
         Assert.IsType<SimplifiedFungParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.SimplifiedFung)));
         Assert.IsType<SchaperyParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Schapery)));

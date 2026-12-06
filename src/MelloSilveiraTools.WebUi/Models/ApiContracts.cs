@@ -618,7 +618,7 @@ public sealed record ExecuteSpecimenAnalysisRequestDto
     /// <summary>Gets the load-response relationship (<c>StressStrain</c> or <c>ForceDisplacement</c>).</summary>
     public string LoadResponseRelationship { get; init; } = "StressStrain";
 
-    /// <summary>Gets the viscoelastic phenomenon (<c>Relaxation</c> or <c>Creep</c>).</summary>
+    /// <summary>Gets the viscoelastic phenomenon (currently only <c>Relaxation</c> is supported; <c>Creep</c> is not supported yet).</summary>
     public string ViscoelasticEffect { get; init; } = "Relaxation";
 
     /// <summary>Gets the ramp-time consideration (<c>Disregard</c> or <c>Consider</c>).</summary>

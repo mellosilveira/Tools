@@ -1,4 +1,3 @@
-using MelloSilveiraTools.Launcher.Infrastructure;
 using Microsoft.Extensions.Logging;
 
 namespace MelloSilveiraTools.Launcher.Steps;

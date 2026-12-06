@@ -362,27 +362,17 @@
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator"/>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator"/>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStiffnessThroughDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStiffness(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStiffnessThroughForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.ElasticModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator">
@@ -391,17 +381,9 @@
             Valid only for stress states that do not produce yielding.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator.CalculateStiffnessThroughDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator.CalculateStiffness(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
             <summary>
             Calculates the stiffness based on displacement.
-            </summary>
-            <param name="input">The elastic constitutive parameters.</param>
-            <param name="time">Unit: s (second).</param>
-            <returns>The calculated structural stiffness.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity.IElasticModelCalculator.CalculateStiffnessThroughForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters},System.Double)">
-            <summary>
-            Calculates the stiffness based on force.
             </summary>
             <param name="input">The elastic constitutive parameters.</param>
             <param name="time">Unit: s (second).</param>
@@ -414,7 +396,7 @@
             </summary>
             <typeparam name="TConstitutiveParameters">The type of the constitutive parameters used as input for the mechanical model.</typeparam>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the force, represented by F. 
             For more details, see the "Bibliographies" section in the "README.md" file.
@@ -422,13 +404,18 @@
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="displacement">
-            Unit: m (meter).
-            If not provided, this is calculated from the displacement parameters on the mechanical model's input.
-            </param>
             <returns>Unit: N (Newton).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
+            <summary>
+            Calculates the stress, represented by σ. 
+            For more details, see the "Bibliographies" section in the "README.md" file.
+            </summary>
+            <param name="input">The mechanical model's input data.</param>
+            <param name="time">Unit: s (second).</param>
+            <returns>Unit: MPa (Mega-Pascal).</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the displacement, represented by δ. 
             For more details, see the "Bibliographies" section in the "README.md" file.
@@ -436,36 +423,15 @@
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="force">
-            Unit: N (Newton).
-            If not provided, this is calculated from the force parameters on the mechanical model's input.
-            </param>
             <returns>Unit: m (meter).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <summary>
-            Calculates the stress, represented by σ. 
-            For more details, see the "Bibliographies" section in the "README.md" file.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <param name="strain">
-            Unit: dimensionless. 
-            If not provided, this is calculated from the strain parameters on the mechanical model's input.
-            </param>
-            <returns>Unit: MPa (Mega-Pascal).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the strain, represented by ε. 
             For more details, see the "Bibliographies" section in the "README.md" file.
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="stress">
-            Unit: MPa (Mega-Pascal).
-            If not provided, this is calculated from the stress parameters on the mechanical model's input.
-            </param>
             <returns>Unit: dimensionless.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade">
@@ -485,40 +451,36 @@
             <param name="time">The elapsed integration time ($t$). Unit: seconds (s).</param>
             <returns>An aggregated artifact encapsulating the instantaneously converged stress, strain, force, and displacement.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <summary>
             Resolves the global kinetic response (force) evaluated against a generic macroscopic boundary condition.
             </summary>
             <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
             <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-            <param name="displacement">An optional kinematic override to bypass the intrinsic input history during iterative root-finding steps.</param>
             <returns>The resultant macroscopic force. Unit: Newtons (N).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <summary>
             Resolves the global kinematic response (displacement) derived from a generic kinetic boundary condition.
             </summary>
             <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
             <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-            <param name="force">An optional kinetic override to bypass the intrinsic input history.</param>
             <returns>The resultant macroscopic displacement. Unit: meters (m).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <summary>
             Evaluates the intensive kinetic response (stress tensor magnitude) within the continuum domain.
             </summary>
             <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
             <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-            <param name="strain">An optional intensive kinematic override to bypass the intrinsic input history.</param>
             <returns>The resultant continuum stress. Unit: Megapascals (MPa).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <summary>
             Evaluates the intensive kinematic response (strain tensor magnitude) within the continuum domain.
             </summary>
             <param name="input">The generalized problem definition acting as a polymorphic parameter payload.</param>
             <param name="time">The integration time ($t$). Unit: seconds (s).</param>
-            <param name="stress">An optional intensive kinetic override to bypass the intrinsic input history.</param>
             <returns>The resultant continuum strain. Dimensionless.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory">
@@ -539,6 +501,43 @@
             </summary>
             <param name="input">The generic mechanical model input containing parameters, boundary conditions, and time configuration.</param>
             <returns>A configured <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/> instance.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1">
+            <summary>
+            Provides the shared base implementation for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1"/>,
+            delegating macroscopic force/displacement conversions to <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/> and
+            inverting stress histories into strain via <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.
+            </summary>
+            <typeparam name="TConstitutiveParameters">The concrete constitutive parameter type.</typeparam>
+            <param name="parameterConverter">Converter mapping between continuum stress/strain and structural force/displacement.</param>
+            <param name="rootFinding">Root-finding solver used to invert stress-strain relationships numerically.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
+            <summary>
+            Provides the shared base implementation for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator`1"/>,
+            delegating macroscopic force/displacement conversions to <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/> and
+            inverting stress histories into strain via <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.
+            </summary>
+            <typeparam name="TConstitutiveParameters">The concrete constitutive parameter type.</typeparam>
+            <param name="parameterConverter">Converter mapping between continuum stress/strain and structural force/displacement.</param>
+            <param name="rootFinding">Root-finding solver used to invert stress-strain relationships numerically.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.ParameterConverter">
+            <summary>
+            Gets the mechanical parameter converter shared with derived calculators.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorBase`1.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
+            <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/>
@@ -583,16 +582,6 @@
             Delegate targeting the boundary condition's function to compute the boundary value and its first-order time derivative concurrently.
             </summary>
         </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade._inputParameterValueName">
-            <summary>
-            The exact argument name corresponding to the input boundary parameter value expected by the underlying model methods.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade._inputParameterDerivativeName">
-            <summary>
-            The exact argument name corresponding to the input boundary parameter's temporal derivative expected by the underlying model methods.
-            </summary>
-        </member>
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade._outputParameterValueName">
             <summary>
             The target property identifier on the output instance where the independent boundary condition value is mirrored.
@@ -613,35 +602,29 @@
             State map tracking independent variables and current integration times to initialize the freshly generated output objects.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Caching.IMechanicalModelTypeCache,System.Type,System.Object,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.MechanicsOfMaterials.Caching.IMechanicalModelTypeCache,System.Type,System.Object,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput)">
             <summary>
             Initializes a secondary instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade"/> class optimized for iterative time-history simulations.
             </summary>
-            <remarks>
-            This constructor evaluates the combination of <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect"/> 
-            to determine the independent boundary condition. It extracts the value-derivative delegate, registers parameter tokens, 
-            and pre-allocates localized parameter buffers to eliminate allocation overhead during numerical loops.
-            </remarks>
+            <param name="parameterConverter">Converter translating continuum strain trajectories into macroscopic displacement outputs when running in <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship.ForceDisplacement"/> mode.</param>
             <param name="cache">The high-performance type metadata cache mechanism.</param>
             <param name="outputType">The explicit projection model type representing the output structure.</param>
             <param name="calculator">The specific mathematical mechanical solver instance.</param>
             <param name="input">The operational boundaries, specimen geometry, and time configurations.</param>
-            <exception cref="T:System.ArgumentNullException">Thrown when the provided input argument or required internal entities evaluate to null.</exception>
-            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the combination of behavior type and viscoelastic mechanism is unsupported by the domain logic.</exception>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.Calculate(System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.GenericMechanicalModelInput,System.Double)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant">
@@ -658,9 +641,6 @@
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.Force">
             <summary>Identifier for structural force bounds.</summary>
         </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.ForceDerivative">
-            <summary>Identifier for the temporal rate of structural force bounds.</summary>
-        </member>
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.Displacement">
             <summary>Identifier for macrostructural kinematic displacements.</summary>
         </member>
@@ -670,9 +650,6 @@
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.Stress">
             <summary>Identifier for the continuum Cauchy stress bounds.</summary>
         </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.StressDerivative">
-            <summary>Identifier for the internal loading rate of the stress continuum.</summary>
-        </member>
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFacade.ParameterNameConstant.Strain">
             <summary>Identifier for the material Green-Lagrange or infinitesimal strains.</summary>
         </member>
@@ -681,13 +658,15 @@
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFactory">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory"/>
-            <param name="serviceLocator">The dynamic service locator to resolve keyed type resolvers and calculators.</param>
+            <param name="parameterConverter">Converter translating between continuum strain and structural displacement in <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship.ForceDisplacement"/> simulations.</param>
             <param name="cache">The mechanical model type cache for compiled invokers and setters.</param>
+            <param name="serviceLocator">The dynamic service locator to resolve keyed type resolvers and calculators.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFactory.#ctor(MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.MechanicsOfMaterials.Caching.IMechanicalModelTypeCache)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFactory.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.MechanicsOfMaterials.Caching.IMechanicalModelTypeCache,MelloSilveiraTools.Core.Providers.ServiceLocator)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory"/>
-            <param name="serviceLocator">The dynamic service locator to resolve keyed type resolvers and calculators.</param>
+            <param name="parameterConverter">Converter translating between continuum strain and structural displacement in <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship.ForceDisplacement"/> simulations.</param>
             <param name="cache">The mechanical model type cache for compiled invokers and setters.</param>
+            <param name="serviceLocator">The dynamic service locator to resolve keyed type resolvers and calculators.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.MechanicalModelCalculatorFactory.CreateCalculatorFacade(System.String)">
             <inheritdoc/>
@@ -823,31 +802,14 @@
             </summary>
             <typeparam name="TConstitutiveParameters">The specific type of constitutive parameters governing the viscoelastic model.</typeparam>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.IViscoelasticModelCalculator`1.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.IViscoelasticModelCalculator`1.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the relaxation function (the viscous component of the equation), represented by G. 
             For more details, see the "Bibliographies" section in the "README.md" file.
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="strain">
-            Unit: dimensionless.
-            If not provided, this is calculated from the strain parameters on the mechanical model's input.
-            </param>
             <returns>Unit: MPa (Mega-Pascal).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.IViscoelasticModelCalculator`1.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <summary>
-            Calculates the creep compliance (the viscous component of the equation), represented by J. 
-            For more details, see the "Bibliographies" section in the "README.md" file.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <param name="stress">
-            Unit: MPa (Mega-Pascal).
-            If not provided, this is calculated from the stress parameters on the mechanical model's input.
-            </param>
-            <returns>Unit: /MPa (per Mega-Pascal).</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1">
             <summary>
@@ -857,8 +819,9 @@
             <typeparam name="TConstitutiveParameters">The specific type of constitutive parameters governing the linear viscoelastic model.</typeparam>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <summary>
             Defines the foundational calculator for linear viscoelastic models, utilizing hereditary integrals to establish time-dependent stress-strain relationships.
             For more details, see the "Bibliographies" section in the "README.md" file.
@@ -866,23 +829,12 @@
             <typeparam name="TConstitutiveParameters">The specific type of constitutive parameters governing the linear viscoelastic model.</typeparam>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.LinearModelCalculator`1.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator">
@@ -906,19 +858,15 @@
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator"/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator"/>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.CalculateRelaxationTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellConstitutiveParameters})">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellConstitutiveParameters},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellConstitutiveParameters},System.Double)">
             <inheritdoc/>
             <remarks>G(t) = μ · e^(-t/τ) (Projeto Final, Eq. 26).</remarks>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelCalculator.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-            <remarks>J(t) = 1/μ + t/η (Projeto Final, Eq. 23).</remarks>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.IModifiedSuperpositionMethodCalculator">
             <summary>
@@ -948,14 +896,16 @@
             </summary>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="parameterConverter">The utility used to convert structural metrics into material metrics.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <summary>
             Implements the calculator for the Modified Superposition Method (MSM).
             Resolves non-linear viscoelastic responses by evaluating strain-dependent relaxation functions through numerical integration.
             </summary>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="parameterConverter">The utility used to convert structural metrics into material metrics.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateInitialYoungModulus(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double)">
             <inheritdoc/>
@@ -963,25 +913,13 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStressRelaxationRate(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double)">
             <inheritdoc/>
             <remarks>Formula: G(t,ε) = A(ε) · t^(B(ε)) (Projeto Final, Eq. 55).</remarks>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double)">
             <inheritdoc/>
             <remarks>Formula: σ(ε,t) = ∫₀ᵗ G(t-τ, ε(τ)) · dε(τ)/dτ dτ (Projeto Final, Eq. 53).</remarks>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStressWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Double)">
             <summary>
@@ -1016,15 +954,6 @@
             <param name="time">Unit: s (second).</param>
             <returns>Unit: MPa (Mega-Pascal).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator.CalculateTransientCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <summary>
-            Calculates the transient creep compliance.
-            For more details, see the "Bibliographies" section in the "README.md" file.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <returns>Unit: /MPa (per Mega-Pascal).</returns>
-        </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator.CalculateReducedTimeFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
             <summary>
             Calculates the reduced time function used in stress calculation (relaxation).
@@ -1035,100 +964,46 @@
             <param name="time">Unit: s (second).</param>
             <returns>Unit: s (second).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator.CalculateRetardationTimeFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <summary>
-            Calculates the retardation time function used in strain calculation (creep).
-            For analyses with low stress levels (such as soft tissue analysis), this variable is often considered equal to the real time.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <returns>Unit: s (second).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator.CalculateStressShiftFactor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <summary>
-            Calculates the stress shift factor used when computing the reduced time function for relaxation analysis.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <returns>Unit: dimensionless.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator.CalculateTemperatureShiftFactor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <summary>
-            Calculates the temperature shift factor used when computing the retardation time function for creep analysis.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <returns>Unit: dimensionless.</returns>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateTransientRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateTransientCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateReducedTimeFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateRetardationTimeFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStressShiftFactor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateTemperatureShiftFactor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)">
             <inheritdoc/>
             <remarks>σ(ε,t) = hₑ(ε)·Gₑ·ε(t) + h₁(ε)·∫₀ᵗ ΔG(ρ(t)-ρ(τ))·d[h₂(ε)·ε(τ)]/dτ dτ (Projeto Final, Eq. 47/48).</remarks>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStressWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double,System.Double)">
-            <summary>
-            Calculates the stress when the ramp time is disregarded.
-            </summary>
-            <param name="input">The mechanical model's input.</param>
-            <param name="time">Unit: s (second).</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <returns>Unit: MPa (Mega-Pascal).</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.FungModelCalculator">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.FungModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.FungModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.FungModelCalculator.CalculateReducedRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.FungConstitutiveParameters},System.Double)">
             <inheritdoc/>
@@ -1159,7 +1034,7 @@
             <typeparam name="TConstitutiveParameters">The specific type of QLV constitutive parameters.</typeparam>
             <typeparam name="TReducedRelaxationFunction">The specific type of the reduced relaxation function formulation.</typeparam>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2.CalculateElasticForceResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2.CalculateElasticForceResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the elastic force response. 
             This represents the purely elastic component of the equation when computing the force-displacement relationship.
@@ -1167,10 +1042,9 @@
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="displacement">Unit: m (meter).</param>
             <returns>Unit: N (Newton).</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2.CalculateElasticResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2.CalculateElasticResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the elastic response ($T^{(e)}$). 
             This represents the purely elastic component of the equation when computing the stress-strain relationship.
@@ -1178,10 +1052,6 @@
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="strain">
-            Unit: dimensionless. 
-            If not provided, this is calculated from the strain parameters on the mechanical model's input.
-            </param>
             <returns>Unit: MPa (Mega-Pascal).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2.CalculateReducedRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
@@ -1216,35 +1086,25 @@
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator`2"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.Integration">
             <inheritdoc cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateCreepCompliance(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
             <remarks>Formula: G(t) · σᵉ(t), where G(t) is the reduced relaxation function and σᵉ(t) is the elastic response.</remarks>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateForce(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
-            <remarks>Formula: σ(t) = ∫₀ᵗ G(t-τ) · dσᵉ(τ)/dτ dτ (Projeto Final, Eq. 34).</remarks>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <inheritdoc/>
+            <remarks>Formula: σ(t) = G(t)·σᵉ(0) + ∫₀ᵗ G(t-τ) · dσᵉ(τ)/dτ dτ (Projeto Final, Eq. 34).</remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStressByReducedRelaxationFunctionDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
@@ -1254,10 +1114,10 @@
             <inheritdoc/>
             <remarks>Formula: σ(t) = d/dt ∫₀ᵗ σᵉ(t-τ)·G(τ) dτ (Projeto Final, Eq. 36).</remarks>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticForceResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticForceResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticResponse(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
             <remarks>Formula: σᵉ(t) = A · (e^(B·ε(t)) - 1) (Projeto Final, Eq. 37).</remarks>
         </member>
@@ -1267,29 +1127,16 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateReducedRelaxationFunctionDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <inheritdoc/>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticForceResponseDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticResponseDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticResponseDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <remarks>Formula: dσᵉ/dt = A · B · e^(B·ε(t)) · dε/dt (Projeto Final, Eq. 39).</remarks>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStressWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateStressWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <summary>
             Calculates the stress when the ramp time is disregarded.
             </summary>
             <param name="input">The mechanical model's input data.</param>
             <param name="time">Unit: s (second).</param>
-            <param name="strain">Unit: dimensionless.</param>
             <returns>Unit: MPa (Mega-Pascal).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateForceWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double,System.Nullable{System.Double})">
-            <summary>
-            Calculates the force when the ramp time is disregarded.
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <param name="displacement">Unit: m (meter).</param>
-            <returns>Unit: N (Newton).</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator">
             <summary>
@@ -1305,12 +1152,14 @@
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.SimplifiedFungModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.SimplifiedFungModelCalculator.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding)">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator"/>
             <param name="integration">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.</param>
             <param name="differentiation">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation"/>.</param>
             <param name="parameterConverter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>.</param>
+            <param name="rootFinding">See reference at <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.IRootFinding"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.SimplifiedFungModelCalculator.CalculateReducedRelaxationFunction(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFungConstitutiveParameters},System.Double)">
             <inheritdoc/>
@@ -1380,9 +1229,10 @@
             <param name="calculatorFactory">Factory that constructs the compiled <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/> for the resolved model.</param>
             <param name="fileStorageService">Default file storage service used to persist generated CSV outputs.</param>
             <param name="repository">Repository for managing storage entry metadata.</param>
+            <param name="parameterConverter">Converter translating displacement trajectories into continuum strain histories when executing <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship.ForceDisplacement"/> analyses.</param>
             <param name="serviceLocator">Service locator used to resolve the keyed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers.IMechanicalModelTypeResolver"/> and <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisRequest},MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory,MelloSilveiraTools.Core.Files.Providers.IFileStorageService,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Providers.ServiceLocator)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisCommand.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisCommand},MelloSilveiraTools.Core.Validators.IValidator{MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisRequest},MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory,MelloSilveiraTools.Core.Files.Providers.IFileStorageService,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter,MelloSilveiraTools.Core.Providers.ServiceLocator)">
             <summary>
             Executes a single deterministic specimen mechanical analysis for any statically registered or
             dynamically loaded plugin constitutive model, persists the discretized time-history CSV through
@@ -1393,6 +1243,7 @@
             <param name="calculatorFactory">Factory that constructs the compiled <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/> for the resolved model.</param>
             <param name="fileStorageService">Default file storage service used to persist generated CSV outputs.</param>
             <param name="repository">Repository for managing storage entry metadata.</param>
+            <param name="parameterConverter">Converter translating displacement trajectories into continuum strain histories when executing <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship.ForceDisplacement"/> analyses.</param>
             <param name="serviceLocator">Service locator used to resolve the keyed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers.IMechanicalModelTypeResolver"/> and <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisCommand.ExecuteCommandAsync(MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisRequest,System.Threading.CancellationToken)">
@@ -1437,7 +1288,8 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisRequest.ViscoelasticEffect">
             <summary>
-            Specifies the viscoelastic phenomenon to evaluate (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> or <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Creep"/>).
+            Specifies the viscoelastic phenomenon to evaluate. Currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/>
+            is supported; creep is not supported yet.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis.ExecuteSpecimenAnalysisRequest.RampTimeConsideration">
@@ -1592,137 +1444,122 @@
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter">
             <summary>
-            Converts mechanical parameters.
+            Converts structural mechanical parameters (displacement, displacement rate, force) into continuum material parameters
+            (strain, strain rate, nominal stress) and vice versa under infinitesimal (engineering) or finite (logarithmic/Hencky) kinematics.
             </summary>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateDisplacementFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
             <summary>
-            Calculates the displacement from the strain.
+            Calculates the axial displacement (<c>δ = L - Lα</c>) from axial strain measured relative to the active reference length (<c>Lα</c>).
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <returns>Unit: m (meter).</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="strain">Axial strain relative to <c>Lα</c>. Unit: dimensionless.</param>
+            <returns>Axial displacement <c>δ</c>. Unit: m (meter).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateDisplacementDerivativeFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
             <summary>
-            Calculates the displacement derivative from the strain.
+            Calculates the axial displacement velocity (<c>dδ/dt</c>) from axial strain and strain rate measured relative to <c>Lα</c>.
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <param name="strainDerivative"></param>
-            <returns>Unit: m/s (meter per second).</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="strain">Axial strain relative to <c>Lα</c>. Unit: dimensionless.</param>
+            <param name="strainDerivative">Strain rate <c>dε/dt</c>. Unit: 1/s (per second).</param>
+            <returns>Displacement rate <c>dδ/dt</c>. Unit: m/s (meter per second).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateStrainFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
             <summary>
-            Calculates the strain from the displacement.
+            Calculates axial strain relative to the active reference length (<c>Lα</c>) from axial displacement (<c>δ = L - Lα</c>).
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="displacement">Unit: m (meter).</param>
-            <returns>Unit: dimensionless.</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="displacement">Axial displacement <c>δ</c> from <c>Lα</c>. Unit: m (meter).</param>
+            <returns>Axial strain relative to <c>Lα</c>. Unit: dimensionless.</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateStrainDerivativeFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
             <summary>
-            Calculates the strain derivative from the displacement.
+            Calculates the axial strain rate (<c>dε/dt</c>) relative to <c>Lα</c> from axial displacement (<c>δ = L - Lα</c>) and displacement velocity (<c>dδ/dt</c>).
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="displacement">Unit: m (meter).</param>
-            <param name="displacementDerivative">Unit: m/s (meter per second).</param>
-            <returns>Unit: /s (per second).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculatePreloadedDisplacementFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <summary>
-            Calculates the displacement from the strain considering the preload configuration as the base.
-            </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <returns>Unit: m (meter).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculatePreloadedDisplacementDerivativeFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <summary>
-            Calculates the displacement derivative from the strain considering the preload configuration as the base.
-            </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <param name="strainDerivative"></param>
-            <returns>Unit: m/s (meter per second).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculatePreloadedStrainFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <summary>
-            Calculates the strain from the displacement considering the preload configuration as the base.
-            </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="displacement">Unit: m (meter).</param>
-            <returns>Unit: dimensionless.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculatePreloadedStrainDerivativeFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <summary>
-            Calculates the strain derivative from the displacement considering the preload configuration as the base.
-            </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="displacement">Unit: m (meter).</param>
-            <param name="displacementDerivative">Unit: m/s (meter per second).</param>
-            <returns>Unit: /s (per second).</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="displacement">Axial displacement <c>δ</c> from <c>Lα</c>. Unit: m (meter).</param>
+            <param name="displacementDerivative">Displacement rate <c>dδ/dt</c>. Unit: m/s (meter per second).</param>
+            <returns>Strain rate <c>dε/dt</c>. Unit: 1/s (per second).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateForceFromStress(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
             <summary>
-            Calculates the force from the stress.
+            Calculates axial force from nominal (1st Piola-Kirchhoff / engineering) stress using the reference cross-sectional area (<c>F = σ · A</c>).
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="stress">Unit: MPa (Mega-Pascal).</param>
-            <returns>Unit: N (Newton).</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="stress">Nominal axial stress. Unit: MPa (Mega-Pascal).</param>
+            <returns>Axial force. Unit: N (Newton).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateStressFromForce(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
             <summary>
-            Calculates the stress from the force.
+            Calculates nominal (1st Piola-Kirchhoff / engineering) stress from axial force using the reference cross-sectional area (<c>σ = F / A</c>).
             </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="force">Unit: N (Newton).</param>
-            <returns>Unit: MPa (Mega-Pascal).</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter.CalculateStressDerivativeFromForce(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <summary>
-            Calculates the stress derivative from the force.
-            </summary>
-            <param name="specimenParameter">See reference at <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>.</param>
-            <param name="force">Unit: N (Newton).</param>
-            <param name="forceDerivative">Unit: N/s (Newton per second).</param>
-            <returns>Unit: /s (per second).</returns>
+            <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/>).</param>
+            <param name="force">Axial force. Unit: N (Newton).</param>
+            <returns>Nominal axial stress. Unit: MPa (Mega-Pascal).</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter">
             <inheritdoc cref="T:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.IMechanicalParameterConverter"/>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateDisplacementFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts axial strain (<c>ε</c>) into axial displacement (<c>δ</c>) referenced to <c>Lα</c> (which equals <c>L₀</c> when unloaded).
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item><description>Infinitesimal (engineering): <c>δ = Lα · ε</c></description></item>
+            <item><description>Finite (Hencky logarithmic): <c>δ = Lα · (e^ε - 1)</c></description></item>
+            </list>
+            </remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateDisplacementDerivativeFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts axial strain (<c>ε</c>) and strain rate (<c>dε/dt</c>) into axial displacement velocity (<c>dδ/dt</c>) referenced to <c>Lα</c>.
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item><description>Infinitesimal (engineering): <c>dδ/dt = Lα · dε/dt</c></description></item>
+            <item><description>Finite (Hencky logarithmic): <c>dδ/dt = Lα · e^ε · dε/dt</c></description></item>
+            </list>
+            </remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateStrainFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts axial displacement (<c>δ</c>) measured from <c>Lα</c> (which equals <c>L₀</c> when unloaded) into axial strain (<c>ε</c>).
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item><description>Infinitesimal (engineering): <c>ε = δ / Lα</c></description></item>
+            <item><description>Finite (Hencky logarithmic): <c>ε = ln((Lα + δ) / Lα)</c></description></item>
+            </list>
+            </remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateStrainDerivativeFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculatePreloadedDisplacementFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculatePreloadedDisplacementDerivativeFromStrain(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculatePreloadedStrainFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculatePreloadedStrainDerivativeFromDisplacement(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts axial displacement (<c>δ</c>) and displacement velocity (<c>dδ/dt</c>) referenced to <c>Lα</c> into axial strain rate (<c>dε/dt</c>).
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item><description>Infinitesimal (engineering): <c>dε/dt = (dδ/dt) / Lα</c></description></item>
+            <item><description>Finite (Hencky logarithmic): <c>dε/dt = (dδ/dt) / (Lα + δ)</c></description></item>
+            </list>
+            </remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateForceFromStress(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts nominal axial stress (<c>σ</c>, in MPa) into axial force (<c>F</c>, in N).
+            </summary>
+            <remarks>
+            Equation (nominal / First Piola-Kirchhoff 1D reduction): <c>F = (σ · 10⁶) · A₀</c>, where <c>A₀</c> is <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.Area"/> in m².
+            </remarks>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateStressFromForce(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double)">
-            <inheritdoc/>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter.MechanicalParameterConverter.CalculateStressDerivativeFromForce(MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter,System.Double,System.Double)">
-            <inheritdoc/>
+            <summary>
+            Converts axial force (<c>F</c>, in N) into nominal axial stress (<c>σ</c>, in MPa).
+            </summary>
+            <remarks>
+            Equation (nominal / First Piola-Kirchhoff 1D reduction): <c>σ = (F / A₀) · 10⁻⁶</c>, where <c>A₀</c> is <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.Area"/> in m².
+            </remarks>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.DependencyInjection">
             <summary>
@@ -2152,27 +1989,10 @@
             Contains the output for a elastic model.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput"/> class from a base output.
-            </summary>
-            <param name="baseOutput">The base output instance.</param>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput.Stiffness">
             <summary>
             Unit: N/m (Newton per meter).
             </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship">
             <summary>
@@ -2228,6 +2048,16 @@
             (e.g., preventing compression in tension-only cable elements).
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.Tolerance">
+            <summary>
+            The acceptable numerical convergence threshold used when inverting stress histories into strain.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.MaxIterations">
+            <summary>
+            The maximum number of root-finding evaluation iterations allowed when inverting stress histories into strain.
+            </summary>
+        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.LoadResponseRelationship">
             <summary>
             Defines the overarching phenomenological continuum framework governing the load-response relationship 
@@ -2236,9 +2066,16 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.ViscoelasticEffect">
             <summary>
-            Specifies the temporal dependency of the material's response, determining the specific viscoelastic 
-            phenomena to be integrated (e.g., Creep, Stress Relaxation, Constant Strain Rate).
+            Specifies the temporal dependency of the material's response, determining the viscoelastic
+            phenomenon to be integrated. Defaults to <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/>;
+            creep is not supported yet.
             </summary>
+            <exception cref="T:System.NotSupportedException">
+            Thrown when <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Creep"/> is assigned, as creep is not currently supported.
+            </exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">
+            Thrown when an undefined <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.ViscoelasticEffect"/> value is assigned.
+            </exception>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.RampTimeConsideration">
             <summary>
@@ -2251,19 +2088,9 @@
             The intensive kinematic boundary condition history applied to the continuum domain.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.Displacement">
-            <summary>
-            The extensive macroscopic kinematic boundary condition history applied to the geometric boundaries.
-            </summary>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.Stress">
             <summary>
             The intensive macroscopic kinetic boundary condition (traction) history applied to the continuum domain.
-            </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.Force">
-            <summary>
-            The extensive macroscopic kinetic boundary condition history applied to the geometric boundaries.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput.Specimen">
@@ -2326,11 +2153,6 @@
             Unit: MPa (Mega-Pascal).
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput.StressDerivative">
-            <summary>
-            Unit: MPa/s (Mega-Pascal per second).
-            </summary>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput.Displacement">
             <summary>
             Unit: m (Meter).
@@ -2345,25 +2167,6 @@
             <summary>
             Unit: N (Newton).
             </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput.ForceDerivative">
-            <summary>
-            Unit: N/s (Newton per second).
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <summary>
-            Calculates the absolute variation (this - initial) across all output properties.
-            </summary>
-            <param name="initial">The initial output point.</param>
-            <returns>A new <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput"/> containing the calculated differences.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <summary>
-            Calculates the percentage variation across all output properties using <see cref="M:MelloSilveiraTools.Mathematics.Extensions.DoubleExtensions.PercentageDifference(System.Nullable{System.Double},System.Nullable{System.Double})"/>.
-            </summary>
-            <param name="initial">The initial output point.</param>
-            <returns>A new <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput"/> containing the calculated percentage differences.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModel">
             <summary>
@@ -2464,27 +2267,10 @@
             Contains the output for Maxwell's model.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput"/> class from a viscoelastic base output.
-            </summary>
-            <param name="baseOutput">The base viscoelastic output.</param>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput.RelaxationTime">
             <summary>
             Unit: s (second).
             </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell.MaxwellModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters">
             <summary>
@@ -2512,17 +2298,6 @@
             Contains the output for the Modified Superposition Method.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput"/> class from a viscoelastic base output.
-            </summary>
-            <param name="baseOutput">The base viscoelastic output.</param>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput.InitialYoungModulus">
             <summary>
             Initial Young's modulus.
@@ -2535,43 +2310,10 @@
             Unit: dimensionless.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters">
             <summary>
-            Defines the constitutive parameters for the Schapery non-linear viscoelastic model.
+            Defines the constitutive parameters for the Schapery non-linear viscoelastic relaxation model.
             </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.G0">
-            <summary>
-            Material constant based on thermodynamic concepts that depends on stress and Gibbs free energy.
-            Represents the non-linear elastic response that calculates the instantaneous change in compliance.
-            </summary>
-            <value>Unit: dimensionless.</value>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.G1">
-            <summary>
-            Material constant based on thermodynamic concepts that depends on stress and Gibbs free energy.
-            Represents the non-linear transient response.
-            </summary>
-            <value>Unit: dimensionless.</value>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.G2">
-            <summary>
-            Material constant based on thermodynamic concepts that depends on stress and Gibbs free energy.
-            Parameter that measures load rate effects in creep.
-            </summary>
-            <value>Unit: dimensionless.</value>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.J0">
-            <summary>
-            The instantaneous or equilibrium state of creep compliance.
-            </summary>
-            <value>Unit: /MPa (per Mega-Pascal).</value>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.He">
             <summary>
@@ -2605,42 +2347,15 @@
             Represents the transient relaxation function using a Power Law formulation.
             </summary>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters.TransientCreepCompliance">
-            <summary>
-            Represents the transient creep compliance using a Prony Series formulation.
-            </summary>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput">
             <summary>
             Contains the output for Schapery's model.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput"/> class from a viscoelastic base output.
-            </summary>
-            <param name="baseOutput">The base viscoelastic output.</param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.TransientCreepCompliance">
-            <summary>
-            Unit: /Mpa (per Mega-Pascal).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.TransientRelaxationFunction">
             <summary>
             Unit: MPa (Mega-Pascal).
             </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.FungConstitutiveParameters">
             <summary>
@@ -2679,17 +2394,6 @@
             Contains the output for quasi-linear Viscoelastic Model.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput"/> class from a viscoelastic base output.
-            </summary>
-            <param name="baseOutput">The base viscoelastic output.</param>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput.ReducedRelaxationFunction">
             <summary>
             Unit: dimensionless.
@@ -2714,12 +2418,6 @@
             <summary>
             Unit: MPa (Mega-Pascal).
             </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.ReducedRelaxationFunction">
             <summary>
@@ -2796,7 +2494,7 @@
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect">
             <summary>
             Includes the ramp time but assumes purely elastic behavior during loading. 
-            Viscoelastic effects (like relaxation or creep) begin only after the ramp phase is complete.
+            Viscoelastic stress relaxation begins only after the ramp phase is complete.
             </summary>
         </member>
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.Disregard">
@@ -2819,38 +2517,19 @@
             <summary>
             Creep is the gradual increase in strain over time when the model is subjected to a constant stress.
             </summary>
+            <remarks>
+            Currently not supported. Only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported at this time.
+            </remarks>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput">
             <summary>
             Contains the output for a generic viscoelastic model.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.#ctor">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput"/> class.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <summary>
-            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput"/> class from a base output.
-            </summary>
-            <param name="baseOutput">The base output instance.</param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.CreepCompliance">
-            <summary>
-            Unit: /MPa (per Mega-Pascal) or m/N (meter per Newton).
-            </summary>
-        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.RelaxationFunction">
             <summary>
             Unit: MPa (Mega-Pascal) or N/m (Newton per meter).
             </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.CalculateDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticModelOutput.CalculatePercentageDelta(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelOutput)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalParameter">
             <summary>
@@ -3056,20 +2735,28 @@
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter">
             <summary>
-            Contains parameters to be used for specimens.
-            Specimen is understood as a part of animal, piece of a mineral or others used as an example of its species or type for scientific study or display.
+            Contains geometric and kinematic parameters for a mechanical test specimen.
             </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.#ctor(System.Boolean,System.Boolean,System.Double,System.Double,System.Double,MelloSilveiraTools.Mathematics.Models.Vector3D)">
+            <summary>
+            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter"/> record with explicit geometric and preload parameters.
+            </summary>
+            <param name="considerLargeDisplacement">Whether logarithmic (Hencky) finite-strain kinematics are used (<see langword="true"/>) instead of engineering infinitesimal kinematics (<see langword="false"/>).</param>
+            <param name="considerAngleVariation">Whether specimen orientation varies under applied load or displacement.</param>
+            <param name="preLoadStrain">Dimensionless strain induced by preload prior to the main test phase.</param>
+            <param name="preLoadLength">Gauge length at the preloaded configuration, in meters (m).</param>
+            <param name="area">Reference cross-sectional area, in square meters (m²).</param>
+            <param name="initialAngle">Initial 3D orientation angles of the specimen, in radians (rad).</param>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.ConsiderLargeDisplacement">
             <summary>
-            True, if should consider that the analysis assumes large displacements.
-            False, otherwise.
+            True if the analysis assumes finite (logarithmic/Hencky) displacements; false for infinitesimal engineering kinematics.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.ConsiderAngleVariation">
             <summary>
-            True, if should consider that the angle variates after a force or a displacement is imposed to system. 
-            False, otherwise.
+            True if specimen orientation angles vary as force or displacement is imposed; false otherwise.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.PreLoadStrain">
@@ -3080,22 +2767,26 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.PreLoadLength">
             <summary>
+            Gauge length at the preloaded configuration (<c>Lα</c>).
             Unit: m (meter).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.PreLoadFactor">
             <summary>
-            Multiplying factor for preload.
+            Stretch ratio (<c>α = Lα / L₀</c>) induced by preload: <c>e^(εₚ)</c> when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.ConsiderLargeDisplacement"/> is <see langword="true"/>,
+            or <c>1 + εₚ</c> when <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.ConsiderLargeDisplacement"/> is <see langword="false"/>.
             Unit: dimensionless.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.PreLoadDisplacement">
             <summary>
+            Displacement induced by preload from the unloaded length (<c>δ₀ = Lα - L₀</c>).
             Unit: m (meter).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.InitialLength">
             <summary>
+            Unloaded (slack-free zero-load) gauge length (<c>L₀ = Lα / α</c>).
             Unit: m (meter).
             </summary>
         </member>
@@ -3107,7 +2798,7 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Models.SpecimenParameter.InitialAngle">
             <summary>
-            Initial angle of the material with the system.
+            Initial angle of the material with the coordinate system.
             Unit: rad (radians).
             </summary>
         </member>

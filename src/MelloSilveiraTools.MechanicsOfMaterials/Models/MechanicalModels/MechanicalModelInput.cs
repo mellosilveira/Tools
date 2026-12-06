@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
 using System.Diagnostics.CodeAnalysis;
 
@@ -21,14 +22,14 @@ public record MechanicalModelInput
         Identifier = original.Identifier;
         MechanicalModelName = original.MechanicalModelName;
         AcceptedStrainRange = original.AcceptedStrainRange;
+        Tolerance = original.Tolerance;
+        MaxIterations = original.MaxIterations;
         LoadResponseRelationship = original.LoadResponseRelationship;
         ViscoelasticEffect = original.ViscoelasticEffect;
         RampTimeConsideration = original.RampTimeConsideration;
         RampTime = original.RampTime;
         Strain = original.Strain;
-        Displacement = original.Displacement;
         Stress = original.Stress;
-        Force = original.Force;
         Specimen = original.Specimen;
         TimeStep = original.TimeStep;
     }
@@ -51,6 +52,16 @@ public record MechanicalModelInput
     /// </summary>
     public AcceptedRange AcceptedStrainRange { get; init; } = AcceptedRange.Default;
 
+    /// <summary>
+    /// The acceptable numerical convergence threshold used when inverting stress histories into strain.
+    /// </summary>
+    public double Tolerance { get; init; } = MathematicConstants.Tolerance;
+
+    /// <summary>
+    /// The maximum number of root-finding evaluation iterations allowed when inverting stress histories into strain.
+    /// </summary>
+    public int MaxIterations { get; init; } = 1000;
+
     #region Mechanical parameters
 
     /// <summary>
@@ -60,10 +71,30 @@ public record MechanicalModelInput
     public LoadResponseRelationship LoadResponseRelationship { get; init; }
 
     /// <summary>
-    /// Specifies the temporal dependency of the material's response, determining the specific viscoelastic 
-    /// phenomena to be integrated (e.g., Creep, Stress Relaxation, Constant Strain Rate).
+    /// Specifies the temporal dependency of the material's response, determining the viscoelastic
+    /// phenomenon to be integrated. Defaults to <see cref="ViscoelasticEffect.Relaxation"/>;
+    /// creep is not supported yet.
     /// </summary>
-    public ViscoelasticEffect ViscoelasticEffect { get; init; }
+    /// <exception cref="NotSupportedException">
+    /// Thrown when <see cref="ViscoelasticEffect.Creep"/> is assigned, as creep is not currently supported.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when an undefined <see cref="ViscoelasticEffect"/> value is assigned.
+    /// </exception>
+    public ViscoelasticEffect ViscoelasticEffect
+    {
+        get;
+        init
+        {
+            if (value == ViscoelasticEffect.Creep)
+                throw new NotSupportedException("Creep is not supported yet. Only stress relaxation (ViscoelasticEffect.Relaxation) is currently supported.");
+
+            if (!Enum.IsDefined(value))
+                throw new ArgumentOutOfRangeException(nameof(ViscoelasticEffect), value, $"Unsupported viscoelastic effect: '{value}'. Only {nameof(ViscoelasticEffect.Relaxation)} is currently supported.");
+
+            field = value;
+        }
+    } = ViscoelasticEffect.Relaxation;
 
     /// <summary>
     /// Defines the integration strategy for the initial loading phase, determining whether the applied boundary 
@@ -76,22 +107,12 @@ public record MechanicalModelInput
     /// <summary>
     /// The intensive kinematic boundary condition history applied to the continuum domain.
     /// </summary>
-    public MechanicalParameter? Strain { get; init; }
-
-    /// <summary>
-    /// The extensive macroscopic kinematic boundary condition history applied to the geometric boundaries.
-    /// </summary>
-    public MechanicalParameter? Displacement { get; init; }
+    public required MechanicalParameter Strain { get; init; }
 
     /// <summary>
     /// The intensive macroscopic kinetic boundary condition (traction) history applied to the continuum domain.
     /// </summary>
-    public MechanicalParameter? Stress { get; init; }
-
-    /// <summary>
-    /// The extensive macroscopic kinetic boundary condition history applied to the geometric boundaries.
-    /// </summary>
-    public MechanicalParameter? Force { get; init; }
+    public MechanicalParameter Stress { get; init; } = new(0.0);
 
     #endregion
 

@@ -112,10 +112,8 @@ public sealed class SimplifiedFungRelaxationOnlyCurveFitterStep(
                 for (int i = 0; i < relaxationOutput.Parameters.Count; i++)
                 {
                     ParameterConfidenceInterval ci = relaxationOutput.Parameters[i];
-                    string paramName = i == 0
-                        ? nameof(PronySeries.IndependentParameter)
-                        : $"{nameof(PronySeries.IteratorCoefficients)}_{i - 1}";
-                    relaxationParameters.Add(new MechanicalModelParameterConfidenceInterval(i, ci.Value, ci.LowerBound, ci.UpperBound, ci.StandardError, ci.ConfidenceLevel, paramName));
+                    string paramName = i == 0 ? nameof(PronySeries.IndependentParameter) : $"{nameof(PronySeries.IteratorCoefficients)}_{i - 1}";
+                    relaxationParameters.Add(new MechanicalModelParameterConfidenceInterval(ci, paramName));
                 }
                 yield return CreateCurveFitOutput([relaxation], constitutiveParameters, acceptedStrainRange, relaxationOutput.RSquared, relaxationOutput.FinalError, relaxationOutput.Iterations, relaxationParameters);
             }
@@ -133,16 +131,19 @@ public sealed class SimplifiedFungRelaxationOnlyCurveFitterStep(
     private MechanicalModelCurveFitOutput FitRamp(PronySeries reducedRelaxationFunction, CurveFitOutput relaxationOutput, CurveSegment relaxation, CurveSegment ramp, RampTimeConsideration rampTimeConsideration)
     {
         double[] rampTimePoints = ramp.TimePoints.TranslateToOrigin();
-        double rampDuration = ramp.TimePoints[^1] - ramp.TimePoints[0];
+        double rampTime = ramp.TimePoints[^1] - ramp.TimePoints[0];
+        CurveSegment translatedRamp = ramp with { TimePoints = rampTimePoints };
+        MechanicalModelInput<SimplifiedFungConstitutiveParameters> baseInput = CreateModelInput<SimplifiedFungConstitutiveParameters>(translatedRamp, rampTimeConsideration, rampTime);
+
         CurveFitInput rampInput = new()
         {
-            IndependentVariables = [rampTimePoints, ramp.ExperimentalStrain],
+            IndependentVariables = [rampTimePoints],
             DependentVariable = ramp.ExperimentalStress,
             Calculate = (parameters, xValues) =>
             {
                 SimplifiedFungConstitutiveParameters constitutiveParameters = new(parameters[0], parameters[1], reducedRelaxationFunction);
-                MechanicalModelInput<SimplifiedFungConstitutiveParameters> currentInput = CreateModelInput(ramp, constitutiveParameters, rampTimeConsideration, rampDuration);
-                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0], xValues[1]);
+                MechanicalModelInput<SimplifiedFungConstitutiveParameters> currentInput = baseInput with { ConstitutiveParameters = constitutiveParameters };
+                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0]);
             },
             LowerBounds = RampLowerBounds,
             UpperBounds = RampUpperBounds,
@@ -163,8 +164,8 @@ public sealed class SimplifiedFungRelaxationOnlyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> combinedParameters =
         [
-            new(0, rampOutput.Parameters[0].Value, rampOutput.Parameters[0].LowerBound, rampOutput.Parameters[0].UpperBound, rampOutput.Parameters[0].StandardError, rampOutput.Parameters[0].ConfidenceLevel, nameof(SimplifiedFungConstitutiveParameters.ElasticStressConstant)),
-            new(1, rampOutput.Parameters[1].Value, rampOutput.Parameters[1].LowerBound, rampOutput.Parameters[1].UpperBound, rampOutput.Parameters[1].StandardError, rampOutput.Parameters[1].ConfidenceLevel, nameof(SimplifiedFungConstitutiveParameters.ElasticPowerConstant))
+            new(rampOutput.Parameters[0], nameof(SimplifiedFungConstitutiveParameters.ElasticStressConstant)),
+            new(rampOutput.Parameters[1], nameof(SimplifiedFungConstitutiveParameters.ElasticPowerConstant))
         ];
 
         for (int i = 0; i < relaxationOutput.Parameters.Count; i++)
@@ -173,7 +174,7 @@ public sealed class SimplifiedFungRelaxationOnlyCurveFitterStep(
             string paramName = i == 0
                 ? nameof(PronySeries.IndependentParameter)
                 : $"{nameof(PronySeries.IteratorCoefficients)}_{i - 1}";
-            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(combinedParameters.Count, ci.Value, ci.LowerBound, ci.UpperBound, ci.StandardError, ci.ConfidenceLevel, paramName));
+            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(ci with { Index = combinedParameters.Count }, paramName));
         }
 
         SimplifiedFungConstitutiveParameters constitutiveParameters = new(rampOutput.Parameters[0].Value, rampOutput.Parameters[1].Value, reducedRelaxationFunction);

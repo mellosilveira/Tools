@@ -1,4 +1,5 @@
 ﻿using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Attributes;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
@@ -10,8 +11,9 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.V
 /// <inheritdoc cref="IMaxwellModelCalculator"/>
 public sealed class MaxwellModelCalculator(
     IIntegration integration,
-    IMechanicalParameterConverter parameterConverter)
-    : LinearModelCalculator<MaxwellConstitutiveParameters>(integration, parameterConverter), IMaxwellModelCalculator
+    IMechanicalParameterConverter parameterConverter,
+    IRootFinding rootFinding)
+    : LinearModelCalculator<MaxwellConstitutiveParameters>(integration, parameterConverter, rootFinding), IMaxwellModelCalculator
 {
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(MaxwellModelOutput.RelaxationTime), ViscoelasticEffect.Relaxation)]
@@ -19,15 +21,9 @@ public sealed class MaxwellModelCalculator(
 
     /// <inheritdoc/>
     /// <remarks>G(t) = μ · e^(-t/τ) (Projeto Final, Eq. 26).</remarks>
-    public override double CalculateRelaxationFunction(MechanicalModelInput<MaxwellConstitutiveParameters> input, double time, double? strain = null)
+    public override double CalculateRelaxationFunction(MechanicalModelInput<MaxwellConstitutiveParameters> input, double time)
     {
-        return input.ConstitutiveParameters.Stiffness * Math.Exp(-time / CalculateRelaxationTime(input));
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>J(t) = 1/μ + t/η (Projeto Final, Eq. 23).</remarks>
-    public override double CalculateCreepCompliance(MechanicalModelInput<MaxwellConstitutiveParameters> input, double time, double? stress = null)
-    {
-        return 1 / input.ConstitutiveParameters.Stiffness + time / input.ConstitutiveParameters.Viscosity;
+        double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
+        return input.ConstitutiveParameters.Stiffness * Math.Exp(-effectiveTime / CalculateRelaxationTime(input));
     }
 }

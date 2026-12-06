@@ -1,6 +1,6 @@
-using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Attributes;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
@@ -15,100 +15,49 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.V
 /// </summary>
 /// <param name="integration">See reference at <see cref="IIntegration"/>.</param>
 /// <param name="parameterConverter">The utility used to convert structural metrics into material metrics.</param>
-public sealed class ModifiedSuperpositionMethodCalculator(IIntegration integration, IMechanicalParameterConverter parameterConverter) : IModifiedSuperpositionMethodCalculator
+/// <param name="rootFinding">See reference at <see cref="IRootFinding"/>.</param>
+public sealed class ModifiedSuperpositionMethodCalculator(
+    IIntegration integration,
+    IMechanicalParameterConverter parameterConverter,
+    IRootFinding rootFinding)
+    : MechanicalModelCalculatorBase<ModifiedSuperpositionMethodConstitutiveParameters>(parameterConverter, rootFinding), IModifiedSuperpositionMethodCalculator
 {
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(ModifiedSuperpositionMethodOutput.InitialYoungModulus), LoadResponseRelationship.StressStrain, ViscoelasticEffect.Relaxation)]
-    public double CalculateInitialYoungModulus(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double strain)
-        => input.ConstitutiveParameters.InitialYoungModulus!.Calculate(strain);
+    public double CalculateInitialYoungModulus(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double strain) => input.ConstitutiveParameters.InitialYoungModulus!.Calculate(strain);
 
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(ModifiedSuperpositionMethodOutput.StressRelaxationRate), LoadResponseRelationship.StressStrain, ViscoelasticEffect.Relaxation)]
-    public double CalculateStressRelaxationRate(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double strain)
-        => input.ConstitutiveParameters.StressRelaxationRate!.Calculate(strain);
-
-    /// <inheritdoc/>
-    public double CalculateCreepCompliance(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? stress = null)
-    {
-        throw new NotImplementedException($"The method '{nameof(CalculateCreepCompliance)}' is not implemented for '{GetType().Name}'.");
-    }
+    public double CalculateStressRelaxationRate(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double strain) => input.ConstitutiveParameters.StressRelaxationRate!.Calculate(strain);
 
     /// <inheritdoc/>
     /// <remarks>Formula: G(t,ε) = A(ε) · t^(B(ε)) (Projeto Final, Eq. 55).</remarks>
-    public double CalculateRelaxationFunction(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? strain = null)
+    public double CalculateRelaxationFunction(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time)
     {
-        strain ??= input.Strain!.CalculateValue(time);
-        return CalculateInitialYoungModulus(input, strain.Value) * Math.Pow(time, CalculateStressRelaxationRate(input, strain.Value));
-    }
-
-    /// <inheritdoc/>
-    public double CalculateForce(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? displacement = null)
-    {
-        double stress = 0;
-
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            displacement ??= input.Displacement!.InitialValue;
-            double strain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, displacement.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                stress = CalculateStressWhenDisregardRampTime(input, time, strain);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic to calculate force while disregarding the ramp time and considering creep is not implemented in '{GetType().Name}'.");
-        }
-        else if (input.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect && time > MathematicConstants.Tolerance)
-        {
-            stress = integration.Calculate((integrationTime) =>
-            {
-                (double integrationDisplacement, double integrationDisplacementDerivative) = input.Displacement!.CalculateValueAndDerivative(integrationTime);
-                double currentStrain = parameterConverter.CalculateStrainFromDisplacement(input.Specimen!, integrationDisplacement);
-                double strainDerivative = parameterConverter.CalculateStrainDerivativeFromDisplacement(input.Specimen!, integrationDisplacement, integrationDisplacementDerivative);
-
-                return CalculateRelaxationFunction(input, time - integrationTime, currentStrain) * strainDerivative;
-            },
-            new IntegralInput(time, input.TimeStep));
-        }
-
-        return parameterConverter.CalculateForceFromStress(input.Specimen!, stress);
-    }
-
-    /// <inheritdoc/>
-    public double CalculateDisplacement(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? force = null)
-    {
-        throw new NotImplementedException($"The method '{nameof(CalculateDisplacement)}' is not implemented for '{GetType().Name}'.");
+        double strain = input.Strain.CalculateValue(time);
+        return CalculateRelaxationFunctionCore(input, time, strain);
     }
 
     /// <inheritdoc/>
     /// <remarks>Formula: σ(ε,t) = ∫₀ᵗ G(t-τ, ε(τ)) · dε(τ)/dτ dτ (Projeto Final, Eq. 53).</remarks>
-    public double CalculateStress(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? strain = null)
+    public override double CalculateStress(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
-        if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
-        {
-            strain ??= input.Strain!.InitialValue;
+        RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time)),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => integration.Calculate(
+            (integrationTime) =>
+            {
+                (double integrationStrain, double integrationStrainDerivative) = input.Strain.CalculateValueAndDerivative(integrationTime);
+                double relaxationModulus = CalculateRelaxationFunctionCore(input, time - integrationTime, integrationStrain);
+                return relaxationModulus * integrationStrainDerivative;
+            },
+            new IntegralInput(time, input.TimeStep)),
+        _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
+    };
 
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Relaxation)
-                return CalculateStressWhenDisregardRampTime(input, time, strain.Value);
-
-            if (input.ViscoelasticEffect == ViscoelasticEffect.Creep)
-                throw new NotImplementedException($"The logic to calculate stress while disregarding the ramp time and considering creep is not implemented in '{GetType().Name}'.");
-        }
-
-        if (time <= MathematicConstants.Tolerance)
-            return 0;
-
-        return integration.Calculate((integrationTime) =>
-        {
-            (double integrationStrain, double integrationStrainDerivative) = input.Strain!.CalculateValueAndDerivative(integrationTime);
-            return CalculateRelaxationFunction(input, time - integrationTime, integrationStrain) * integrationStrainDerivative;
-        },
-        new IntegralInput(time, input.TimeStep));
-    }
-
-    /// <inheritdoc/>
-    public double CalculateStrain(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double? stress = null)
+    private double CalculateRelaxationFunctionCore(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double strain)
     {
-        throw new NotImplementedException($"The method '{nameof(CalculateStrain)}' is not implemented for '{GetType().Name}'.");
+        double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
+        return CalculateInitialYoungModulus(input, strain) * Math.Pow(effectiveTime, CalculateStressRelaxationRate(input, strain));
     }
 
     /// <summary>
@@ -119,6 +68,5 @@ public sealed class ModifiedSuperpositionMethodCalculator(IIntegration integrati
     /// <param name="time">Unit: s (second).</param>
     /// <param name="strain">Unit: dimensionless.</param>
     /// <returns>Unit: MPa (Mega-Pascal).</returns>
-    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double strain)
-        => CalculateRelaxationFunction(input, time, strain) * strain;
+    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double strain) => CalculateRelaxationFunctionCore(input, time, strain) * strain;
 }

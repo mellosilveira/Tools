@@ -44,13 +44,15 @@ public sealed class PhysicsAndDomainModelsTests
     [Fact]
     public void SpecimenAndMechanicalAndAnalysisParameters_ComputeDerivedProperties()
     {
-        SpecimenParameter defaultSpecimen = new();
-        Assert.Equal(0.0, defaultSpecimen.PreLoadLength);
+        SpecimenParameter smallPreloaded = new(false, true, 0.1, 0.11, 0.002, Vector3D.Create(0.0, 0.0, 0.0));
+        Assert.Equal(1.1, smallPreloaded.PreLoadFactor, 10);
+        Assert.Equal(0.1, smallPreloaded.InitialLength, 10);
+        Assert.Equal(0.01, smallPreloaded.PreLoadDisplacement, 10);
 
-        SpecimenParameter specimen = new(true, true, 0.1, 0.11, 0.002, Vector3D.Create(0.0, 0.0, 0.0));
-        Assert.Equal(1.1, specimen.PreLoadFactor, 10);
-        Assert.Equal(0.1, specimen.InitialLength, 10);
-        Assert.Equal(0.01, specimen.PreLoadDisplacement, 10);
+        SpecimenParameter largePreloaded = new(true, true, 0.1, 0.11, 0.002, Vector3D.Create(0.0, 0.0, 0.0));
+        Assert.Equal(Math.Exp(0.1), largePreloaded.PreLoadFactor, 10);
+        Assert.Equal(0.11 / Math.Exp(0.1), largePreloaded.InitialLength, 10);
+        Assert.Equal(0.11 - largePreloaded.InitialLength, largePreloaded.PreLoadDisplacement, 10);
 
         MechanicalParameter emptyParam = new();
         Assert.Equal(0.0, emptyParam.CalculateValue(5.0));
@@ -93,18 +95,24 @@ public sealed class PhysicsAndDomainModelsTests
             RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
             RampTime = 1.5,
             Strain = new MechanicalParameter(0.1),
-            Displacement = new MechanicalParameter(0.01),
             Stress = new MechanicalParameter(10.0),
-            Force = new MechanicalParameter(100.0),
-            Specimen = new SpecimenParameter(),
+            Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 1e-4, Vector3D.Empty),
             TimeStep = 0.01
         };
 
+        Assert.Equal(MathematicConstants.Tolerance, baseInput.Tolerance);
+        Assert.Equal(1000, baseInput.MaxIterations);
+
+        MechanicalModelInput customSolverInput = baseInput with { Tolerance = 1e-8, MaxIterations = 250 };
         ElasticConstitutiveParameters elasticParams = new() { YoungModulus = 200.0 };
-        MechanicalModelInput<ElasticConstitutiveParameters> typedCopy = new(baseInput, elasticParams);
-        GenericMechanicalModelInput genericCopy = new(baseInput, elasticParams);
+        MechanicalModelInput<ElasticConstitutiveParameters> typedCopy = new(customSolverInput, elasticParams);
+        GenericMechanicalModelInput genericCopy = new(customSolverInput, elasticParams);
 
         Assert.Equal("run-1", typedCopy.Identifier);
+        Assert.Equal(1e-8, typedCopy.Tolerance);
+        Assert.Equal(250, typedCopy.MaxIterations);
+        Assert.Equal(1e-8, genericCopy.Tolerance);
+        Assert.Equal(250, genericCopy.MaxIterations);
         Assert.Equal(1.5, typedCopy.RampTime);
         Assert.Equal(0.01, typedCopy.TimeStep);
         Assert.Same(elasticParams, genericCopy.ConstitutiveParameters);

@@ -72,6 +72,7 @@ public sealed class FungRelaxationOnlyCurveFitterStep(
                 ? [logEstimation.InitialC, logEstimation.FastRelaxationTime, logEstimation.SlowRelaxationTime]
                 : FungLogarithmicEstimator.DefaultInitialParameters;
 
+            MechanicalModelInput<FungConstitutiveParameters> baseInput = CreateModelInput<FungConstitutiveParameters>(relaxation);
             CurveFitInput relaxationInput = new()
             {
                 IndependentVariables = [relaxationTime],
@@ -79,7 +80,7 @@ public sealed class FungRelaxationOnlyCurveFitterStep(
                 Calculate = (parameters, xValues) =>
                 {
                     FungConstitutiveParameters constitutiveParameters = new(0.0, 0.0, new ReducedRelaxationFunction(parameters[0], parameters[1], parameters[2]));
-                    MechanicalModelInput<FungConstitutiveParameters> currentInput = CreateModelInput(relaxation, constitutiveParameters, RampTimeConsideration.Disregard);
+                    MechanicalModelInput<FungConstitutiveParameters> currentInput = baseInput with { ConstitutiveParameters = constitutiveParameters };
                     return mechanicalModelCalculator.CalculateReducedRelaxationFunction(currentInput, xValues[0]);
                 },
                 LowerBounds = FungLogarithmicEstimator.RelaxationLowerBounds,
@@ -109,9 +110,9 @@ public sealed class FungRelaxationOnlyCurveFitterStep(
                 AcceptedRange acceptedStrainRange = new(relaxation.ExperimentalStrain[0], relaxation.ExperimentalStrain[^1]);
                 List<MechanicalModelParameterConfidenceInterval> relaxationParameters =
                 [
-                    new(0, relaxationOutput.Parameters[0].Value, relaxationOutput.Parameters[0].LowerBound, relaxationOutput.Parameters[0].UpperBound, relaxationOutput.Parameters[0].StandardError, relaxationOutput.Parameters[0].ConfidenceLevel, nameof(ReducedRelaxationFunction.RelaxationStiffness)),
-                    new(1, relaxationOutput.Parameters[1].Value, relaxationOutput.Parameters[1].LowerBound, relaxationOutput.Parameters[1].UpperBound, relaxationOutput.Parameters[1].StandardError, relaxationOutput.Parameters[1].ConfidenceLevel, nameof(ReducedRelaxationFunction.FastRelaxationTime)),
-                    new(2, relaxationOutput.Parameters[2].Value, relaxationOutput.Parameters[2].LowerBound, relaxationOutput.Parameters[2].UpperBound, relaxationOutput.Parameters[2].StandardError, relaxationOutput.Parameters[2].ConfidenceLevel, nameof(ReducedRelaxationFunction.SlowRelaxationTime))
+                    new(relaxationOutput.Parameters[0], nameof(ReducedRelaxationFunction.RelaxationStiffness)),
+                    new(relaxationOutput.Parameters[1], nameof(ReducedRelaxationFunction.FastRelaxationTime)),
+                    new(relaxationOutput.Parameters[2], nameof(ReducedRelaxationFunction.SlowRelaxationTime))
                 ];
                 yield return CreateCurveFitOutput([relaxation], constitutiveParameters, acceptedStrainRange, relaxationOutput.RSquared, relaxationOutput.FinalError, relaxationOutput.Iterations, relaxationParameters);
             }
@@ -129,16 +130,19 @@ public sealed class FungRelaxationOnlyCurveFitterStep(
     private MechanicalModelCurveFitOutput FitRamp(ReducedRelaxationFunction reducedRelaxationFunction, CurveFitOutput relaxationOutput, CurveSegment relaxation, CurveSegment ramp, RampTimeConsideration rampTimeConsideration)
     {
         double[] rampTimePoints = ramp.TimePoints.TranslateToOrigin();
-        double rampDuration = Math.Max(0.0, relaxation.TimePoints[0] - ramp.TimePoints[0]);
+        double rampTime = Math.Max(0.0, relaxation.TimePoints[0] - ramp.TimePoints[0]);
+        CurveSegment translatedRamp = ramp with { TimePoints = rampTimePoints };
+        MechanicalModelInput<FungConstitutiveParameters> baseInput = CreateModelInput<FungConstitutiveParameters>(translatedRamp, rampTimeConsideration, rampTime);
+
         CurveFitInput rampInput = new()
         {
-            IndependentVariables = [rampTimePoints, ramp.ExperimentalStrain],
+            IndependentVariables = [rampTimePoints],
             DependentVariable = ramp.ExperimentalStress,
             Calculate = (parameters, xValues) =>
             {
                 FungConstitutiveParameters constitutiveParameters = new(parameters[0], parameters[1], reducedRelaxationFunction);
-                MechanicalModelInput<FungConstitutiveParameters> currentInput = CreateModelInput(ramp, constitutiveParameters, rampTimeConsideration, rampDuration);
-                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0], xValues[1]);
+                MechanicalModelInput<FungConstitutiveParameters> currentInput = baseInput with { ConstitutiveParameters = constitutiveParameters };
+                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0]);
             },
             LowerBounds = RampLowerBounds,
             UpperBounds = RampUpperBounds,
@@ -160,11 +164,11 @@ public sealed class FungRelaxationOnlyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> combinedParameters =
         [
-            new(0, rampOutput.Parameters[0].Value, rampOutput.Parameters[0].LowerBound, rampOutput.Parameters[0].UpperBound, rampOutput.Parameters[0].StandardError, rampOutput.Parameters[0].ConfidenceLevel, nameof(FungConstitutiveParameters.ElasticStressConstant)),
-            new(1, rampOutput.Parameters[1].Value, rampOutput.Parameters[1].LowerBound, rampOutput.Parameters[1].UpperBound, rampOutput.Parameters[1].StandardError, rampOutput.Parameters[1].ConfidenceLevel, nameof(FungConstitutiveParameters.ElasticPowerConstant)),
-            new(2, relaxationOutput.Parameters[0].Value, relaxationOutput.Parameters[0].LowerBound, relaxationOutput.Parameters[0].UpperBound, relaxationOutput.Parameters[0].StandardError, relaxationOutput.Parameters[0].ConfidenceLevel, nameof(ReducedRelaxationFunction.RelaxationStiffness)),
-            new(3, relaxationOutput.Parameters[1].Value, relaxationOutput.Parameters[1].LowerBound, relaxationOutput.Parameters[1].UpperBound, relaxationOutput.Parameters[1].StandardError, relaxationOutput.Parameters[1].ConfidenceLevel, nameof(ReducedRelaxationFunction.FastRelaxationTime)),
-            new(4, relaxationOutput.Parameters[2].Value, relaxationOutput.Parameters[2].LowerBound, relaxationOutput.Parameters[2].UpperBound, relaxationOutput.Parameters[2].StandardError, relaxationOutput.Parameters[2].ConfidenceLevel, nameof(ReducedRelaxationFunction.SlowRelaxationTime))
+            new(rampOutput.Parameters[0], nameof(FungConstitutiveParameters.ElasticStressConstant)),
+            new(rampOutput.Parameters[1], nameof(FungConstitutiveParameters.ElasticPowerConstant)),
+            new(relaxationOutput.Parameters[0] with { Index = 2 }, nameof(ReducedRelaxationFunction.RelaxationStiffness)),
+            new(relaxationOutput.Parameters[1] with { Index = 3 }, nameof(ReducedRelaxationFunction.FastRelaxationTime)),
+            new(relaxationOutput.Parameters[2] with { Index = 4 }, nameof(ReducedRelaxationFunction.SlowRelaxationTime))
         ];
 
         FungConstitutiveParameters constitutiveParameters = new(rampOutput.Parameters[0].Value, rampOutput.Parameters[1].Value, reducedRelaxationFunction);

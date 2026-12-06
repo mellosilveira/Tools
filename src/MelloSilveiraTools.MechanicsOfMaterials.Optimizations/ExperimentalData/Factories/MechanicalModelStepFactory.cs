@@ -1,6 +1,7 @@
 using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung;
@@ -30,6 +31,12 @@ public sealed class MechanicalModelStepFactory(ServiceLocator serviceLocator, IL
         ICurveFitter curveFitter = serviceLocator.GetRequiredKeyedService<ICurveFitter>(curveFitterType);
         return (mechanicalModelName, targetSegments) switch
         {
+            (nameof(MechanicalModel.Maxwell), [SegmentType.Relaxation]) => new MaxwellRelaxationOnlyCurveFitterStep(
+                serviceLocator.GetRequiredService<IMaxwellModelCalculator>(),
+                curveFitter,
+                targetRSquared,
+                confidenceLevel),
+
             (nameof(MechanicalModel.Fung), [SegmentType.Relaxation]) => new FungRelaxationOnlyCurveFitterStep(
                 serviceLocator.GetRequiredService<IFungModelCalculator>(),
                 curveFitter,

@@ -1475,7 +1475,7 @@
             </para>
             </remarks>
             <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-            <param name="defaultStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
+            <param name="localStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
             <param name="amazonS3Client">Amazon S3 client instance shared across the application lifecycle.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
             <param name="settings">AWS S3 storage settings defining bucket, region, credentials, and virtual prefixes.</param>
@@ -1530,7 +1530,7 @@
             </para>
             </remarks>
             <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-            <param name="defaultStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
+            <param name="localStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
             <param name="amazonS3Client">Amazon S3 client instance shared across the application lifecycle.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
             <param name="settings">AWS S3 storage settings defining bucket, region, credentials, and virtual prefixes.</param>
@@ -1667,7 +1667,7 @@
             </para>
             </remarks>
             <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-            <param name="defaultStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
+            <param name="localStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
             <param name="containerClient">Azure Blob container client instance shared across the application lifecycle.</param>
             <param name="settings">Azure Blob storage settings defining container, endpoints, and virtual prefixes.</param>
@@ -1722,7 +1722,7 @@
             </para>
             </remarks>
             <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-            <param name="defaultStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
+            <param name="localStorage">The default file storage service used to buffer writes before streaming to Blob Storage. In this version, a local file storage is used.</param>
             <param name="timeProvider">The time provider instance used for temporal operations.</param>
             <param name="containerClient">Azure Blob container client instance shared across the application lifecycle.</param>
             <param name="settings">Azure Blob storage settings defining container, endpoints, and virtual prefixes.</param>

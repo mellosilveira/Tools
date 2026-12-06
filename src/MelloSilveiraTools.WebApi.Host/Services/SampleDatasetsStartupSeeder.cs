@@ -5,7 +5,7 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Filters;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata;
-using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
+using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read;
 using MelloSilveiraTools.WebApi.Host.Commands;
 

@@ -13,5 +13,8 @@ public enum ViscoelasticEffect
     /// <summary>
     /// Creep is the gradual increase in strain over time when the model is subjected to a constant stress.
     /// </summary>
+    /// <remarks>
+    /// Currently not supported. Only <see cref="Relaxation"/> is supported at this time.
+    /// </remarks>
     Creep = 2
 }

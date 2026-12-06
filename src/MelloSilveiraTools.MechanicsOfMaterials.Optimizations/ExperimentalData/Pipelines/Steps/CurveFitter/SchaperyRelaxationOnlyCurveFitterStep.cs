@@ -137,9 +137,10 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
         double[] anchorLowerBounds = [1e-6, 0.0, 0.0];
         double[] anchorUpperBounds = [1e5, 1e3, 10.0];
 
+        MechanicalModelInput<SchaperyConstitutiveParameters> baseInput = CreateModelInput<SchaperyConstitutiveParameters>(anchorSegment);
         CurveFitInput anchorInput = new()
         {
-            IndependentVariables = [anchorSegment.TimePoints, anchorSegment.ExperimentalStrain],
+            IndependentVariables = [anchorSegment.TimePoints],
             DependentVariable = anchorSegment.ExperimentalStress,
             Calculate = (parameters, xValues) =>
             {
@@ -151,8 +152,8 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
                     H1 = AnchorHelmholtzFunction,
                     H2 = AnchorHelmholtzFunction,
                 };
-                MechanicalModelInput<SchaperyConstitutiveParameters> currentInput = CreateModelInput(anchorSegment, constitutiveParameters);
-                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0], xValues[1]);
+                MechanicalModelInput<SchaperyConstitutiveParameters> currentInput = baseInput with { ConstitutiveParameters = constitutiveParameters };
+                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0]);
             },
             InitialParameters = anchorInitialParams,
             LowerBounds = anchorLowerBounds,
@@ -174,9 +175,9 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> labeledLinearParameters =
         [
-            new(0, anchorOutput.Parameters[0].Value, anchorOutput.Parameters[0].LowerBound, anchorOutput.Parameters[0].UpperBound, anchorOutput.Parameters[0].StandardError, anchorOutput.Parameters[0].ConfidenceLevel, nameof(SchaperyConstitutiveParameters.Ge)),
-            new(1, anchorOutput.Parameters[1].Value, anchorOutput.Parameters[1].LowerBound, anchorOutput.Parameters[1].UpperBound, anchorOutput.Parameters[1].StandardError, anchorOutput.Parameters[1].ConfidenceLevel, $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_A"),
-            new(2, anchorOutput.Parameters[2].Value, anchorOutput.Parameters[2].LowerBound, anchorOutput.Parameters[2].UpperBound, anchorOutput.Parameters[2].StandardError, anchorOutput.Parameters[2].ConfidenceLevel, $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n")
+            new(anchorOutput.Parameters[0], nameof(SchaperyConstitutiveParameters.Ge)),
+            new(anchorOutput.Parameters[1], $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C"),
+            new(anchorOutput.Parameters[2], $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n")
         ];
 
         MechanicalModelCurveFitOutput output = CreateCurveFitOutput([anchorSegment], anchorParameters, new AcceptedRange(initialStrain, finalStrain), anchorOutput.RSquared, anchorOutput.FinalError, anchorOutput.Iterations, labeledLinearParameters);
@@ -186,9 +187,11 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
     private (MechanicalModelCurveFitOutput Output, double He, double H2) FitRemainingSegment(CurveSegment segment, IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearParameters)
     {
         PowerLaw transientRelaxationFunction = new([linearParameters[1].Value, linearParameters[2].Value]);
+        MechanicalModelInput<SchaperyConstitutiveParameters> baseInput = CreateModelInput<SchaperyConstitutiveParameters>(segment);
+
         CurveFitInput segmentInput = new()
         {
-            IndependentVariables = [segment.TimePoints, segment.ExperimentalStrain],
+            IndependentVariables = [segment.TimePoints],
             DependentVariable = segment.ExperimentalStress,
             Calculate = (parameters, xValues) =>
             {
@@ -200,8 +203,8 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
                     H1 = AnchorHelmholtzFunction,
                     H2 = new ConstantFunction(parameters[1]),
                 };
-                MechanicalModelInput<SchaperyConstitutiveParameters> currentInput = CreateModelInput(segment, constitutiveParameters);
-                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0], xValues[1]);
+                MechanicalModelInput<SchaperyConstitutiveParameters> currentInput = baseInput with { ConstitutiveParameters = constitutiveParameters };
+                return mechanicalModelCalculator.CalculateStress(currentInput, xValues[0]);
             },
             InitialParameters = HelmholtzInitialParameters,
             LowerBounds = HelmholtzLowerBounds,
@@ -229,8 +232,8 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> labeledSegmentParameters =
         [
-            new(0, segmentOutput.Parameters[0].Value, segmentOutput.Parameters[0].LowerBound, segmentOutput.Parameters[0].UpperBound, segmentOutput.Parameters[0].StandardError, segmentOutput.Parameters[0].ConfidenceLevel, nameof(SchaperyConstitutiveParameters.He)),
-            new(1, segmentOutput.Parameters[1].Value, segmentOutput.Parameters[1].LowerBound, segmentOutput.Parameters[1].UpperBound, segmentOutput.Parameters[1].StandardError, segmentOutput.Parameters[1].ConfidenceLevel, nameof(SchaperyConstitutiveParameters.H2))
+            new(segmentOutput.Parameters[0], nameof(SchaperyConstitutiveParameters.He)),
+            new(segmentOutput.Parameters[1], nameof(SchaperyConstitutiveParameters.H2))
         ];
 
         MechanicalModelCurveFitOutput output = CreateCurveFitOutput([segment], constitutiveParameters, acceptedStrainRange, segmentOutput.RSquared, segmentOutput.FinalError, segmentOutput.Iterations, labeledSegmentParameters);
@@ -286,13 +289,13 @@ public sealed class SchaperyRelaxationOnlyCurveFitterStep(
         for (int k = 0; k < heResult.Parameters.Count; k++)
         {
             ParameterConfidenceInterval p = heResult.Parameters[k];
-            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(index++, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel, $"{nameof(SchaperyConstitutiveParameters.He)}_{k}"));
+            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(p with { Index = index++ }, $"{nameof(SchaperyConstitutiveParameters.He)}_{k}"));
         }
 
         for (int k = 0; k < h2Result.Parameters.Count; k++)
         {
             ParameterConfidenceInterval p = h2Result.Parameters[k];
-            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(index++, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel, $"{nameof(SchaperyConstitutiveParameters.H2)}_{k}"));
+            combinedParameters.Add(new MechanicalModelParameterConfidenceInterval(p with { Index = index++ }, $"{nameof(SchaperyConstitutiveParameters.H2)}_{k}"));
         }
 
         return CreateCurveFitOutput(relaxations, constitutiveParameters, new AcceptedRange(initialAcceptedStrain, finalAcceptedStrain), precision, totalError, totalIterations, combinedParameters);

@@ -56,6 +56,7 @@ public sealed class MechanicalModelSimulationStep(
             ViscoelasticEffect = curveFit.ViscoelasticEffect,
             RampTimeConsideration = curveFit.RampTimeConsideration,
             RampTime = curveFit.CurveSegments.GetFirstRampTime(),
+            Strain = new MechanicalParameter(0.0),
             TimeStep = timeStep,
             ConstitutiveParameters = curveFit.ConstitutiveParameters
         };

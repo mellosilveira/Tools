@@ -1283,7 +1283,7 @@
             <param name="ConstitutiveParameters">The optimized material constitutive parameters.</param>
             <param name="AcceptedRange">The strain range within which the parameters are valid.</param>
             <param name="LoadResponseRelationship">The physical load-response relationship (e.g. StressStrain).</param>
-            <param name="ViscoelasticEffect">The active viscoelastic regime (e.g. Relaxation or Creep).</param>
+            <param name="ViscoelasticEffect">The active viscoelastic regime (currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported).</param>
             <param name="RampTimeConsideration">Strategy used for handling finite loading ramp times.</param>
             <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
             <param name="FinalError">The sum of squared residuals (SSR) achieved by the optimization routine.</param>
@@ -1298,7 +1298,7 @@
             <param name="ConstitutiveParameters">The optimized material constitutive parameters.</param>
             <param name="AcceptedRange">The strain range within which the parameters are valid.</param>
             <param name="LoadResponseRelationship">The physical load-response relationship (e.g. StressStrain).</param>
-            <param name="ViscoelasticEffect">The active viscoelastic regime (e.g. Relaxation or Creep).</param>
+            <param name="ViscoelasticEffect">The active viscoelastic regime (currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported).</param>
             <param name="RampTimeConsideration">Strategy used for handling finite loading ramp times.</param>
             <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
             <param name="FinalError">The sum of squared residuals (SSR) achieved by the optimization routine.</param>
@@ -1318,7 +1318,7 @@
             <summary>The physical load-response relationship (e.g. StressStrain).</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.ViscoelasticEffect">
-            <summary>The active viscoelastic regime (e.g. Relaxation or Creep).</summary>
+            <summary>The active viscoelastic regime (currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported).</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.RampTimeConsideration">
             <summary>Strategy used for handling finite loading ramp times.</summary>
@@ -1374,28 +1374,20 @@
             <summary>
             Represents the statistical confidence interval for an individual optimized parameter of a mechanical constitutive model, including its property name.
             </summary>
-            <param name="Index">The zero-based position index of the parameter in the parameter vector.</param>
-            <param name="Value">The optimized point estimate of the parameter value.</param>
-            <param name="LowerBound">The lower bound of the estimated confidence interval.</param>
-            <param name="UpperBound">The upper bound of the estimated confidence interval.</param>
-            <param name="StandardError">The estimated standard error (SE) of the parameter.</param>
-            <param name="ConfidenceLevel">The confidence level represented as a fraction in the range (0, 1) (e.g. 0.95 for 95%).</param>
-            <param name="ParameterName">The exact property name of the constitutive model parameter.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval.#ctor(System.Int32,System.Double,System.Double,System.Double,System.Double,System.Double,System.String)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval,System.String)">
             <summary>
-            Represents the statistical confidence interval for an individual optimized parameter of a mechanical constitutive model, including its property name.
+            Initializes a new instance of the <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval"/> record.
             </summary>
-            <param name="Index">The zero-based position index of the parameter in the parameter vector.</param>
-            <param name="Value">The optimized point estimate of the parameter value.</param>
-            <param name="LowerBound">The lower bound of the estimated confidence interval.</param>
-            <param name="UpperBound">The upper bound of the estimated confidence interval.</param>
-            <param name="StandardError">The estimated standard error (SE) of the parameter.</param>
-            <param name="ConfidenceLevel">The confidence level represented as a fraction in the range (0, 1) (e.g. 0.95 for 95%).</param>
-            <param name="ParameterName">The exact property name of the constitutive model parameter.</param>
+            <param name="parameterConfidenceInterval">The statistical confidence interval for the optimized model parameter.</param>
+            <param name="parameterName">The exact property name of the constitutive model parameter.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="parameterConfidenceInterval"/> is <see langword="null"/>.</exception>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="parameterName"/> is <see langword="null"/>, empty, or whitespace.</exception>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval.ParameterName">
-            <summary>The exact property name of the constitutive model parameter.</summary>
+            <summary>
+            Gets the exact property name of the constitutive model parameter.
+            </summary>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelSimulationOutput">
             <summary>
@@ -1749,6 +1741,40 @@
             Inherits <see cref="T:MelloSilveiraTools.Core.Pipelines.Steps.IPipelineStep"/> for telemetry and tracing.
             </summary>
         </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep">
+            <summary>
+            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the linear
+            Maxwell viscoelastic model (relaxation-only curve fitting: <c>σ(t) = μ · ε₀ · e^(-t / (η / μ))</c>).
+            Implements <c>IPipelineStep</c> for telemetry.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Maxwell viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,System.Double,System.Double)">
+            <summary>
+            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the linear
+            Maxwell viscoelastic model (relaxation-only curve fitting: <c>σ(t) = μ · ε₀ · e^(-t / (η / μ))</c>).
+            Implements <c>IPipelineStep</c> for telemetry.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Maxwell viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.MechanicalModelName">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.LoadResponseRelationship">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.ViscoelasticEffect">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase">
             <summary>
             Abstract base class for curve fitting pipeline steps targeting mechanical constitutive models.
@@ -1806,13 +1832,13 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateModelInput``1(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,``0,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Nullable{System.Double})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateModelInput``1(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Nullable{System.Double})">
             <summary>
-            Constructs a strongly-typed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput`1"/> instance from a curve segment and constitutive parameters.
+            Constructs a strongly-typed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput`1"/> instance from a curve segment and constitutive parameters,
+            wrapping the segment's experimental strain trajectory in a <see cref="T:MelloSilveiraTools.Mathematics.Functions.GenericFunction"/> instance for exact temporal evaluation.
             </summary>
             <typeparam name="TConstitutiveParameters">The concrete constitutive parameters type.</typeparam>
-            <param name="segment">The experimental segment providing strain and stress boundary data.</param>
-            <param name="constitutiveParameters">The constitutive parameters for the model.</param>
+            <param name="segment">The experimental segment providing time points, strain, and stress boundary data.</param>
             <param name="rampTimeConsideration">The loading ramp consideration strategy.</param>
             <param name="rampTime">Optional loading ramp duration.</param>
             <returns>A populated model input ready for numerical evaluation.</returns>
@@ -2806,6 +2832,17 @@
             Gets the ordered array constitutive variable keys supported in <c>ArrayVariables</c>.
             </summary>
         </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.MaxwellParametricSweepGeneratorStep">
+            <summary>
+            Strongly typed OAT (One-at-a-Time) generator pipeline step for Maxwell linear viscoelastic constitutive parameters.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.MaxwellParametricSweepGeneratorStep.GetVariableVariations">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.MaxwellParametricSweepGeneratorStep.GetArrayVariableVariations">
+            <inheritdoc />
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.ParametricSweepGeneratorStepBase`1">
             <summary>
             Base class for parametric sweep generators, providing common envelope creation and boundary condition iteration as a pipeline step.
@@ -2860,7 +2897,7 @@
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.SchaperyParametricSweepGeneratorStep.GetArrayVariableVariations">
-            <inheritdoc/>
+            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Steps.Generators.SimplifiedFungParametricSweepGeneratorStep">
             <summary>
