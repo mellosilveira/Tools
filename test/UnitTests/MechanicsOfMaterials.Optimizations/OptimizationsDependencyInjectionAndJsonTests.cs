@@ -6,6 +6,7 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations;
@@ -80,7 +81,11 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddCoreServices(DefaultResilience);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(Mock.Of<IRepository>());
         services.AddSingleton(Mock.Of<IFileStorageService>());
@@ -229,7 +234,11 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddCoreServices(DefaultResilience);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(repoMock.Object);
         services.AddSingleton(storageMock.Object);

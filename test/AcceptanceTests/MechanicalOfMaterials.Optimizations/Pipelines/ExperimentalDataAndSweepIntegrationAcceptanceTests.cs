@@ -10,6 +10,7 @@ using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
 using MelloSilveiraTools.Database.Repositories;
+using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
@@ -141,6 +142,11 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
             parametricSweepSettings: new ParametricSweepSettings
             {
                 IngestionBufferCapacity = 32
+            },
+            mathematicsSettings: new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
             },
             addMechanicalModels: true);
 

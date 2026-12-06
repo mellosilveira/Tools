@@ -9,7 +9,6 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Filters;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
-using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Download;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read;

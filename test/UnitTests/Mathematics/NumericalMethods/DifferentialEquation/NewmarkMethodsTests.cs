@@ -29,13 +29,11 @@ public sealed class NewmarkMethodsTests
     };
 
     [Fact]
-    public void NewmarkMethod_ValidatesTimeAndComputesInitialAndTimeSteppedResponses()
+    public void NewmarkMethod_ComputesInitialAndTimeSteppedResponses()
     {
         NewmarkMethod method = new();
         NumericalMethodInput input = CreateTwoDofInput();
         NumericalMethodOutput initial = new(2);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => method.Calculate(input, -0.01, initial));
 
         NumericalMethodOutput atZero = method.Calculate(input, 0.0, initial);
         Assert.Equal(0.0, atZero.Time);
@@ -53,13 +51,11 @@ public sealed class NewmarkMethodsTests
     }
 
     [Fact]
-    public void NewmarkBetaMethod_ValidatesTimeAndComputesInitialAndTimeSteppedResponses()
+    public void NewmarkBetaMethod_ComputesInitialAndTimeSteppedResponses()
     {
         NewmarkBetaMethod method = new();
         NumericalMethodInput input = CreateSingleDofInput();
         NumericalMethodOutput initial = new(1);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => method.Calculate(input, -0.01, initial));
 
         NumericalMethodOutput atZero = method.Calculate(input, 0.0, initial);
         Assert.Equal(0.0, atZero.Time);

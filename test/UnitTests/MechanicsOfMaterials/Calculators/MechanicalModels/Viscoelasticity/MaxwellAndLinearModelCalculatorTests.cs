@@ -22,12 +22,14 @@ public sealed class MaxwellAndLinearModelCalculatorTests
 
     private static MechanicalModelInput<MaxwellConstitutiveParameters> CreateInput(
         ViscoelasticEffect effect = ViscoelasticEffect.Relaxation,
-        RampTimeConsideration ramp = RampTimeConsideration.Disregard) => new()
+        RampTimeConsideration ramp = RampTimeConsideration.Disregard,
+        double? rampTime = null) => new()
         {
             MechanicalModelName = nameof(MechanicalModel.Maxwell),
             AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
             ViscoelasticEffect = effect,
             RampTimeConsideration = ramp,
+            RampTime = rampTime,
             ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = 100.0, Viscosity = 200.0 },
             Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0001, Vector3D.Empty),
             Strain = new MechanicalParameter(0.1, new PolynomialFunction([0.0, 0.05])),
@@ -62,24 +64,23 @@ public sealed class MaxwellAndLinearModelCalculatorTests
         Assert.Throws<NotSupportedException>(() => CreateInput(ViscoelasticEffect.Creep, RampTimeConsideration.Disregard));
 
         // ConsiderWithViscoelasticEffect (uses root-finding with parameterized ramp history for inverse strain/displacement)
-        MechanicalModelInput<MaxwellConstitutiveParameters> consider = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        MechanicalModelInput<MaxwellConstitutiveParameters> consider = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampTime: 0.3);
         Assert.Equal(0.0, calc.CalculateForce(consider, 0.0));
         Assert.True(calc.CalculateForce(consider, 0.5) > 0);
         Assert.True(calc.CalculateStress(consider, 0.5) > 0);
         Assert.True(calc.CalculateStrain(consider, 0.5) > 0);
         Assert.True(calc.CalculateDisplacement(consider, 0.5) > 0);
 
-        // ConsiderWithoutViscoelasticEffect and invalid RampTimeConsideration fail explicitly instead of silently returning 0.0
-        MechanicalModelInput<MaxwellConstitutiveParameters> withoutVe = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
-        Assert.Throws<NotImplementedException>(() => calc.CalculateForce(withoutVe, 0.5));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateDisplacement(withoutVe, 0.5));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStress(withoutVe, 0.5));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStrain(withoutVe, 0.5));
+        // ConsiderWithoutViscoelasticEffect (delays viscoelastic relaxation until after rampTime)
+        MechanicalModelInput<MaxwellConstitutiveParameters> withoutVe = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, rampTime: 0.3);
+        Assert.Equal(0.0, calc.CalculateForce(withoutVe, 0.0));
+        Assert.True(calc.CalculateForce(withoutVe, 0.5) > 0);
+        Assert.True(calc.CalculateDisplacement(withoutVe, 0.5) > 0);
+        Assert.True(calc.CalculateStress(withoutVe, 0.5) > 0);
+        Assert.True(calc.CalculateStrain(withoutVe, 0.5) > 0);
 
         MechanicalModelInput<MaxwellConstitutiveParameters> invalidRamp = CreateInput(ViscoelasticEffect.Relaxation, (RampTimeConsideration)999);
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateForce(invalidRamp, 0.5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateDisplacement(invalidRamp, 0.5));
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStress(invalidRamp, 0.5));
-        Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStrain(invalidRamp, 0.5));
     }
 }

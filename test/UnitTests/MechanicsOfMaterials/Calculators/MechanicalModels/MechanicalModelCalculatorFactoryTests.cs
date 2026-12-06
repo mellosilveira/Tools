@@ -2,6 +2,7 @@ using MelloSilveiraTools.Core;
 using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Functions;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models;
@@ -32,7 +33,11 @@ public class MechanicalModelCalculatorFactoryTests
             MaxRetryAttempts = 3,
             UseJitter = false
         });
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 
         _serviceProvider = services.BuildServiceProvider();
@@ -61,6 +66,7 @@ public class MechanicalModelCalculatorFactoryTests
             MechanicalModelName = nameof(MechanicalModel.Elastic),
             LoadResponseRelationship = LoadResponseRelationship.StressStrain,
             ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.Disregard,
             ConstitutiveParameters = new ElasticConstitutiveParameters { YoungModulus = 100.0 },
             Strain = new MechanicalParameter(0.1, new PolynomialFunction([0.1]))
         };
@@ -78,6 +84,7 @@ public class MechanicalModelCalculatorFactoryTests
             MechanicalModelName = nameof(MechanicalModel.Maxwell),
             LoadResponseRelationship = LoadResponseRelationship.StressStrain,
             ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.Disregard,
             ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = 200.0, Viscosity = 50.0 },
             Strain = new MechanicalParameter(0.1, new PolynomialFunction([0.1]))
         };

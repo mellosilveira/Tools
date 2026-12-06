@@ -34,22 +34,25 @@ public sealed class MathematicsDependencyInjectionTests
 
         Assert.IsType<NewmarkMethod>(provider.GetRequiredKeyedService<IDifferentialEquationMethod>(DifferentialEquationMethodType.Newmark));
         Assert.IsType<NewmarkBetaMethod>(provider.GetRequiredKeyedService<IDifferentialEquationMethod>(DifferentialEquationMethodType.NewmarkBeta));
-        Assert.IsType<NewmarkBetaMethod>(provider.GetRequiredService<IDifferentialEquationMethod>());
+        Assert.Null(provider.GetService<IDifferentialEquationMethod>());
 
         Assert.IsType<BisectionMethod>(provider.GetRequiredKeyedService<IRootFinding>(RootFindingAlgorithm.BisectionMethod));
         Assert.IsType<BrentMethod>(provider.GetRequiredKeyedService<IRootFinding>(RootFindingAlgorithm.BrentMethod));
         Assert.IsType<StepByStepMethod>(provider.GetRequiredKeyedService<IRootFinding>(RootFindingAlgorithm.StepByStepMethod));
-        Assert.IsType<BrentMethod>(provider.GetRequiredService<IRootFinding>());
+        Assert.Null(provider.GetService<IRootFinding>());
+        Assert.Null(provider.GetService<MathematicsSettings>());
 
         ServiceCollection customServices = new();
         customServices.AddLogging();
-        customServices.AddMathematicsServices(new MathematicsSettings
+        MathematicsSettings customSettings = new()
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BisectionMethod,
             DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.Newmark
-        });
+        };
+        customServices.AddMathematicsServices(customSettings);
 
         using ServiceProvider customProvider = customServices.BuildServiceProvider();
+        Assert.Same(customSettings, customProvider.GetRequiredService<MathematicsSettings>());
         Assert.IsType<BisectionMethod>(customProvider.GetRequiredService<IRootFinding>());
         Assert.IsType<NewmarkMethod>(customProvider.GetRequiredService<IDifferentialEquationMethod>());
     }

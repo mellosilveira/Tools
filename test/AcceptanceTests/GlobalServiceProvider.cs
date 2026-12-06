@@ -8,6 +8,8 @@ using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
 using MelloSilveiraTools.Database.Repositories;
+using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
@@ -91,6 +93,11 @@ public static class GlobalServiceProvider
             parametricSweepSettings: new ParametricSweepSettings
             {
                 IngestionBufferCapacity = 100
+            },
+            mathematicsSettings: new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
             },
             addMechanicalModels: true);
 

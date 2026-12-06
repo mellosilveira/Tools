@@ -28,12 +28,14 @@ public sealed class NonLinearViscoelasticCalculatorsTests
 
     private static MechanicalModelInput<SchaperyConstitutiveParameters> CreateSchaperyInput(
         ViscoelasticEffect effect = ViscoelasticEffect.Relaxation,
-        RampTimeConsideration ramp = RampTimeConsideration.Disregard) => new()
+        RampTimeConsideration ramp = RampTimeConsideration.Disregard,
+        double? rampTime = null) => new()
         {
             MechanicalModelName = nameof(MechanicalModel.Schapery),
             AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
             ViscoelasticEffect = effect,
             RampTimeConsideration = ramp,
+            RampTime = rampTime,
             ConstitutiveParameters = new SchaperyConstitutiveParameters
             {
                 Ge = 10.0,
@@ -50,12 +52,14 @@ public sealed class NonLinearViscoelasticCalculatorsTests
 
     private static MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> CreateMsmInput(
         ViscoelasticEffect effect = ViscoelasticEffect.Relaxation,
-        RampTimeConsideration ramp = RampTimeConsideration.Disregard) => new()
+        RampTimeConsideration ramp = RampTimeConsideration.Disregard,
+        double? rampTime = null) => new()
         {
             MechanicalModelName = nameof(MechanicalModel.ModifiedSuperpositionMethod),
             AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
             ViscoelasticEffect = effect,
             RampTimeConsideration = ramp,
+            RampTime = rampTime,
             ConstitutiveParameters = new ModifiedSuperpositionMethodConstitutiveParameters
             {
                 InitialYoungModulus = new PolynomialFunction([50.0, 10.0]),
@@ -77,7 +81,6 @@ public sealed class NonLinearViscoelasticCalculatorsTests
         Assert.Equal(1.5, calc.CalculateReducedTimeFunction(disregardRelax, 1.5));
         Assert.Equal(15.0, calc.CalculateRelaxationFunction(disregardRelax, 1.0), 8);
 
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStressShiftFactor(disregardRelax, 1.0));
         Assert.True(calc.CalculateStrain(disregardRelax, 1.0) > 0);
         Assert.True(calc.CalculateDisplacement(disregardRelax, 1.0) > 0);
 
@@ -86,15 +89,17 @@ public sealed class NonLinearViscoelasticCalculatorsTests
 
         Assert.Throws<NotSupportedException>(() => CreateSchaperyInput(ViscoelasticEffect.Creep, RampTimeConsideration.Disregard));
 
-        MechanicalModelInput<SchaperyConstitutiveParameters> consider = CreateSchaperyInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        MechanicalModelInput<SchaperyConstitutiveParameters> consider = CreateSchaperyInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampTime: 0.125);
         Assert.Equal(0.0, calc.CalculateForce(consider, 0.0));
         Assert.Equal(0.0, calc.CalculateStress(consider, 0.0));
         Assert.True(calc.CalculateForce(consider, 0.25) > 0);
         Assert.True(calc.CalculateStress(consider, 0.25) > 0);
 
-        MechanicalModelInput<SchaperyConstitutiveParameters> withoutVe = CreateSchaperyInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
-        Assert.Throws<NotImplementedException>(() => calc.CalculateForce(withoutVe, 0.25));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStress(withoutVe, 0.25));
+        MechanicalModelInput<SchaperyConstitutiveParameters> withoutVe = CreateSchaperyInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, rampTime: 0.125);
+        Assert.Equal(0.0, calc.CalculateForce(withoutVe, 0.0));
+        Assert.Equal(0.0, calc.CalculateStress(withoutVe, 0.0));
+        Assert.True(calc.CalculateForce(withoutVe, 0.25) > 0);
+        Assert.True(calc.CalculateStress(withoutVe, 0.25) > 0);
 
         MechanicalModelInput<SchaperyConstitutiveParameters> invalidRamp = CreateSchaperyInput(ViscoelasticEffect.Relaxation, (RampTimeConsideration)999);
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateForce(invalidRamp, 0.25));
@@ -118,15 +123,17 @@ public sealed class NonLinearViscoelasticCalculatorsTests
 
         Assert.Throws<NotSupportedException>(() => CreateMsmInput(ViscoelasticEffect.Creep, RampTimeConsideration.Disregard));
 
-        MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> consider = CreateMsmInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> consider = CreateMsmInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampTime: 0.125);
         Assert.Equal(0.0, calc.CalculateForce(consider, 0.0));
         Assert.Equal(0.0, calc.CalculateStress(consider, 0.0));
         Assert.True(calc.CalculateForce(consider, 0.25) > 0);
         Assert.True(calc.CalculateStress(consider, 0.25) > 0);
 
-        MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> withoutVe = CreateMsmInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
-        Assert.Throws<NotImplementedException>(() => calc.CalculateForce(withoutVe, 0.25));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStress(withoutVe, 0.25));
+        MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> withoutVe = CreateMsmInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, rampTime: 0.125);
+        Assert.Equal(0.0, calc.CalculateForce(withoutVe, 0.0));
+        Assert.Equal(0.0, calc.CalculateStress(withoutVe, 0.0));
+        Assert.True(calc.CalculateForce(withoutVe, 0.25) > 0);
+        Assert.True(calc.CalculateStress(withoutVe, 0.25) > 0);
 
         MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> invalidRamp = CreateMsmInput(ViscoelasticEffect.Relaxation, (RampTimeConsideration)999);
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateForce(invalidRamp, 0.25));

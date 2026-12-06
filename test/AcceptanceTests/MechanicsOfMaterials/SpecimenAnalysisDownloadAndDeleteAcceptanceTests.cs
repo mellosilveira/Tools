@@ -8,6 +8,7 @@ using MelloSilveiraTools.Core.Security;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis;
 using MelloSilveiraTools.MechanicsOfMaterials.Endpoints;
@@ -214,7 +215,11 @@ public sealed class SpecimenAnalysisDownloadAndDeleteAcceptanceTests
             defaultResiliencePipelineSettings: resilienceSettings,
             fileStorageSettings: storageSettings);
         builder.Services.AddWebApiServices(resilienceSettings);
-        builder.Services.AddMathematicsServices();
+        builder.Services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         builder.Services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         builder.Services.AddSingleton(repositoryMock.Object);
         builder.Services.AddSingleton(Mock.Of<ICurrentUserProvider>(u => u.IsSuperuser()));

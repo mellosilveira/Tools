@@ -10,6 +10,7 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
@@ -102,7 +103,11 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
                     FullMode = BoundedChannelFullMode.Wait,
                     MaxChannels = 64
                 })
-            .AddMathematicsServices()
+            .AddMathematicsServices(new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
                 new CurveFitterSettings(),

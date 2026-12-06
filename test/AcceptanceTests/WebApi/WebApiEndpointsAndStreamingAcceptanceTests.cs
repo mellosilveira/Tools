@@ -232,7 +232,11 @@ public sealed class WebApiEndpointsAndStreamingAcceptanceTests : IAsyncLifetime
                     FullMode = BoundedChannelFullMode.Wait,
                     MaxChannels = 64
                 })
-            .AddMathematicsServices()
+            .AddMathematicsServices(new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
                 new CurveFitterSettings(),

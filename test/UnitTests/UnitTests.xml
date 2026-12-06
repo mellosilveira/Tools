@@ -55,10 +55,10 @@
             Verifies that AddCoreLogging configures Serilog sinks when File and Database logger settings are provided.
             </summary>
         </member>
-        <member name="M:UnitTests.Core.CoreDependencyInjectionTests.AddCoreServices_CreatesFallbackTempStorageOnly_AndDoesNotAutoCreateExplicitLocalDirectory">
+        <member name="M:UnitTests.Core.CoreDependencyInjectionTests.AddCoreServices_CreatesFallbackTempStorageAndExplicitLocalDirectory">
             <summary>
-            Verifies that fallback temp storage is created by AddCoreServices (and passes health check),
-            while an explicit Local BaseDirectory is NOT auto-created and fails health check until provisioned.
+            Verifies that both fallback temp storage and an explicit Local BaseDirectory are auto-created by AddCoreServices
+            and pass health checks.
             </summary>
         </member>
         <member name="M:UnitTests.Core.CoreDependencyInjectionTests.AddCoreServices_WithInvalidDfsHealthMarkerFileName_ThrowsArgumentException(System.String)">

@@ -777,12 +777,9 @@
         </member>
         <member name="M:MelloSilveiraTools.Mathematics.Functions.PowerLaw.#ctor(System.Double[],System.Nullable{System.Double},System.Nullable{System.Double})">
             <summary>
-            Initializes a new instance of <see cref="T:MelloSilveiraTools.Mathematics.Functions.PowerLaw"/>.
+            Represents the Power Law function.
+            f(x) = a_0 * x^(-a_1)
             </summary>
-            <param name="coefficients"></param>
-            <param name="initialVariableValue"></param>
-            <param name="finalVariableValue"></param>
-            <exception cref="T:System.ArgumentOutOfRangeException"></exception>
         </member>
         <member name="M:MelloSilveiraTools.Mathematics.Functions.PowerLaw.Calculate(System.Double)">
             <inheritdoc/>

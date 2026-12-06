@@ -11,6 +11,7 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Filters;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
 using MelloSilveiraTools.MechanicsOfMaterials.Commands.MechanicalModels.Get;
@@ -666,7 +667,11 @@ public class WebApiHostAndQuickstartTests
         services.AddSingleton<ServiceLocator>();
         services.AddSingleton(storageMock.Object);
         services.AddSingleton(repoMock.Object);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 
         using ServiceProvider provider = services.BuildServiceProvider();
@@ -716,7 +721,11 @@ public class WebApiHostAndQuickstartTests
         services.AddSingleton<ServiceLocator>();
         services.AddSingleton(Mock.Of<IFileStorageService>());
         services.AddSingleton(Mock.Of<IRepository>());
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 
         using ServiceProvider provider = services.BuildServiceProvider();

@@ -6,6 +6,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity;
+using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace UnitTests.MechanicsOfMaterials.Calculators.MechanicalModels;
@@ -22,6 +23,7 @@ public sealed class ElasticModelCalculatorTests
     {
         MechanicalModelName = nameof(MechanicalModel.Elastic),
         AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
+        RampTimeConsideration = RampTimeConsideration.Disregard,
         ConstitutiveParameters = new ElasticConstitutiveParameters { YoungModulus = 200.0 },
         Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0002, Vector3D.Empty),
         Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.1])),

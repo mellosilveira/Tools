@@ -426,7 +426,11 @@ public sealed class MinimalApiEndpointsHttpTests
                         FullMode = BoundedChannelFullMode.Wait,
                         MaxChannels = 16
                     })
-                .AddMathematicsServices()
+                .AddMathematicsServices(new MathematicsSettings
+                {
+                    DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                    DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                })
                 .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
                 .AddOptimizationsServices(
                     new CurveFitterSettings(),

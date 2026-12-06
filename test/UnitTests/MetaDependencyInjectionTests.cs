@@ -8,7 +8,11 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
 using MelloSilveiraTools.Database.RelationalDatabase.Sql.Provider;
 using MelloSilveiraTools.Database.Repositories;
+using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
+using MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Elasticity;
 using MelloSilveiraTools.Plugins.Infrastructure;
@@ -71,10 +75,22 @@ public sealed class MetaDependencyInjectionTests : IDisposable
         Assert.NotNull(provider.GetService<IPipelineProgressNotifier>());
         Assert.NotNull(provider.GetService<IIntegration>());
         Assert.NotNull(provider.GetService<IMechanicalModelCalculatorFactory>());
-        Assert.NotNull(provider.GetService<IElasticModelCalculator>());
+        Assert.Null(provider.GetService<IRootFinding>());
+        Assert.Null(provider.GetService<IDifferentialEquationMethod>());
         Assert.NotNull(provider.GetService<ApiServiceAgentResiliencePipeline>());
         Assert.Null(provider.GetService<IRepository>());
         Assert.Null(provider.GetService<PluginSettings>());
+
+        ServiceCollection servicesWithMath = new();
+        servicesWithMath.AddToolsServices(
+            resilienceSettings,
+            mathematicsSettings: new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            });
+        using ServiceProvider providerWithMath = servicesWithMath.BuildServiceProvider();
+        Assert.NotNull(providerWithMath.GetService<IElasticModelCalculator>());
     }
 
     /// <summary>

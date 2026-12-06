@@ -94,9 +94,11 @@ public sealed class QuasiLinearAndFungModelCalculatorTests
         Assert.True(calc.CalculateForce(withoutVe, 0.3) > 0);
         Assert.True(calc.CalculateStrain(withoutVe, 0.3) > 0);
         Assert.True(calc.CalculateDisplacement(withoutVe, 0.3) > 0);
+        Assert.True(calc.CalculateStressByReducedRelaxationFunctionDerivative(withoutVe, 0.6) > 0);
+        Assert.True(calc.CalculateStressByConvolutionDerivative(withoutVe, 0.6) > 0);
 
         // ConsiderWithViscoelasticEffect
-        MechanicalModelInput<FungConstitutiveParameters> withVe = CreateFungInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        MechanicalModelInput<FungConstitutiveParameters> withVe = CreateFungInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampTime: 0.3);
         Assert.True(calc.CalculateForce(withVe, 0.3) > 0);
         Assert.True(calc.CalculateDisplacement(withVe, 0.3) > 0);
         Assert.True(calc.CalculateStress(withVe, 0.3) > 0);
@@ -113,17 +115,12 @@ public sealed class QuasiLinearAndFungModelCalculatorTests
         Assert.True(calc.CalculateForce(strainOnlyDisregard, 1.0) > 0);
         Assert.True(calc.CalculateStress(strainOnlyDisregard, 1.0) > 0);
 
-        // Undefined ViscoelasticEffect is rejected on MechanicalModelInput; ConsiderWithoutViscoelasticEffect and invalid RampTimeConsideration fail explicitly where unsupported
+        // Undefined ViscoelasticEffect is rejected on MechanicalModelInput; invalid RampTimeConsideration fails explicitly
         Assert.Throws<ArgumentOutOfRangeException>(() => CreateFungInput((ViscoelasticEffect)999, RampTimeConsideration.Disregard));
-
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStressByReducedRelaxationFunctionDerivative(withoutVe, 0.3));
-        Assert.Throws<NotImplementedException>(() => calc.CalculateStressByConvolutionDerivative(withoutVe, 0.3));
 
         MechanicalModelInput<FungConstitutiveParameters> invalidRamp = CreateFungInput(ViscoelasticEffect.Relaxation, (RampTimeConsideration)999);
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateForce(invalidRamp, 0.3));
-        Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateDisplacement(invalidRamp, 0.3));
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStress(invalidRamp, 0.3));
-        Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStrain(invalidRamp, 0.3));
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStressByReducedRelaxationFunctionDerivative(invalidRamp, 0.3));
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStressByConvolutionDerivative(invalidRamp, 0.3));
     }

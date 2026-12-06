@@ -13,6 +13,8 @@ public class SimpsonRuleIntegration : IIntegration
     public double Calculate(Func<double, double> equation, IntegralInput integralInput)
     {
         int divisions = Convert.ToInt32((integralInput.FinalPoint - integralInput.InitialPoint) / integralInput.Step);
+        if (divisions == 0)
+            return 0.0;
 
         (double step, int numberOfDivisions, Func<int, int, int> integralFactorFunc, double simpsonRuleFactor) = divisions % 2 == 0
             ? (integralInput.Step, divisions, (Func<int, int, int>)GetOneThirdFactor, 1.0 / 3.0)

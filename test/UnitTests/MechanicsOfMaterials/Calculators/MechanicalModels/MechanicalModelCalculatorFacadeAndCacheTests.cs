@@ -9,6 +9,7 @@ using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Functions;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Caching;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
@@ -45,7 +46,11 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
             MaxRetryAttempts = 1,
             UseJitter = false
         });
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         return services.BuildServiceProvider();
     }
@@ -77,6 +82,7 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         {
             MechanicalModelName = nameof(MechanicalModel.Elastic),
             AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
+            RampTimeConsideration = RampTimeConsideration.Disregard,
             ConstitutiveParameters = elasticParams,
             Specimen = specimen,
             Strain = new MechanicalParameter(0.1),
@@ -162,6 +168,7 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         GenericMechanicalModelInput mismatched = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Maxwell),
+            RampTimeConsideration = RampTimeConsideration.Disregard,
             ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = 10, Viscosity = 20 },
             Strain = new MechanicalParameter(0.1)
         };
@@ -182,6 +189,7 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         CustomDerivedMechanicalModelInput customDerived = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Elastic),
+            RampTimeConsideration = RampTimeConsideration.Disregard,
             ConstitutiveParameters = new ElasticConstitutiveParameters { YoungModulus = 200.0 },
             Strain = new MechanicalParameter(0.1)
         };
@@ -220,7 +228,11 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
             MaxRetryAttempts = 1,
             UseJitter = false
         });
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(storageMock.Object);
         services.AddSingleton(repositoryMock.Object);

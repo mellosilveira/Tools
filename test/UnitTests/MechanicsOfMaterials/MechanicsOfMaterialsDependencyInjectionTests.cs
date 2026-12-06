@@ -1,6 +1,7 @@
 using MelloSilveiraTools.Core;
 using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Caching;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.ConstitutiveEquations;
@@ -32,7 +33,11 @@ public sealed class MechanicsOfMaterialsDependencyInjectionTests
             MaxRetryAttempts = 1,
             UseJitter = false
         });
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+        });
         return services;
     }
 

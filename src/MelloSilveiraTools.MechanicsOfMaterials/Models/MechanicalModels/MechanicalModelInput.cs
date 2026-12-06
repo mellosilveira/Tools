@@ -100,7 +100,7 @@ public record MechanicalModelInput
     /// Defines the integration strategy for the initial loading phase, determining whether the applied boundary 
     /// conditions are evaluated as an instantaneous Heaviside step or a finite-time linear ramp.
     /// </summary>
-    public RampTimeConsideration RampTimeConsideration { get; init; }
+    public required RampTimeConsideration RampTimeConsideration { get; init; }
 
     public double? RampTime { get; init; }
 

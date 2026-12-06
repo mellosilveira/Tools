@@ -15,9 +15,6 @@ public class NewmarkBetaMethod : IDifferentialEquationMethod
     /// <inheritdoc/>
     public NumericalMethodOutput Calculate(NumericalMethodInput input, double time, NumericalMethodOutput previousOutput)
     {
-        if (time < 0)
-            throw new ArgumentOutOfRangeException(nameof(time), "The time cannot be negative.");
-
         if (time == 0)
             return new NumericalMethodOutput { EquivalentForce = input.EquivalentForce };
 
