@@ -49,6 +49,15 @@ public sealed class RowLevelSecurityAndPartitioningTests
         Assert.Contains("@UserId", curveFitInsertSql);
         Assert.Contains("ON CONFLICT (identifier, user_id)", curveFitInsertSql);
         Assert.DoesNotContain("user_id = EXCLUDED.user_id", curveFitInsertSql);
+        Assert.Contains("residual_sum_of_squares", curveFitInsertSql);
+        Assert.Contains("r_squared", curveFitInsertSql);
+        Assert.Contains("adjusted_r_squared", curveFitInsertSql);
+        Assert.Contains("root_mean_squared_error", curveFitInsertSql);
+        Assert.Contains("aic", curveFitInsertSql);
+        Assert.Contains("bic", curveFitInsertSql);
+        Assert.Contains("sample_count", curveFitInsertSql);
+        Assert.Contains("parameter_count", curveFitInsertSql);
+        Assert.Contains("confidence_intervals", curveFitInsertSql);
 
         string curveFitTryInsertSql = _sqlProvider.GetTryInsertSql<MechanicalModelCurveFitOutputEntity>();
         Assert.Contains("ON CONFLICT (identifier, user_id) DO NOTHING", curveFitTryInsertSql);

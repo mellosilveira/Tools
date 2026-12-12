@@ -450,7 +450,7 @@ public sealed class PostgresIntegrationTests
         LoadResponseRelationship = LoadResponseRelationship.StressStrain,
         RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
         ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-        Error = 0.00035,
+        ResidualSumOfSquares = 0.00035,
         Iterations = 28,
         ConstitutiveParameters = "{\"c\": 1.25, \"A\": 0.85, \"B\": 12.4}"
     };

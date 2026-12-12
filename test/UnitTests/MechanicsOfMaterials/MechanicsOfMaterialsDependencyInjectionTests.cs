@@ -36,7 +36,8 @@ public sealed class MechanicsOfMaterialsDependencyInjectionTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         return services;
     }

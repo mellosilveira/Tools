@@ -1,6 +1,7 @@
 using MelloSilveiraTools.Core.ExtensionMethods;
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.Validators;
+using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process;
@@ -37,19 +38,35 @@ public abstract class ExecuteExperimentalDataPipelineValidatorBase<TRequest> : I
         else
         {
             HashSet<SegmentType> seenSegments = [];
+            bool allValid = true;
             foreach (SegmentType segment in value.TargetSegments)
             {
                 if (!Enum.IsDefined(segment) || segment is SegmentType.Unknown)
                 {
                     errors.Add($"TargetSegments contains an unsupported SegmentType value '{segment}'.");
+                    allValid = false;
                     break;
                 }
 
                 if (!seenSegments.Add(segment))
                 {
                     errors.Add($"TargetSegments contains duplicate SegmentType value '{segment}'.");
+                    allValid = false;
                     break;
                 }
+            }
+
+            bool isQlvModel = string.Equals(value.MechanicalModelName, nameof(MechanicalModel.Fung), StringComparison.Ordinal)
+                || string.Equals(value.MechanicalModelName, nameof(MechanicalModel.SimplifiedFung), StringComparison.Ordinal);
+            if (allValid && isQlvModel)
+            {
+                SegmentType[] ordered = [.. seenSegments.OrderBy(static s => (int)s)];
+                bool supportedQlv = ordered is [SegmentType.Ramp, SegmentType.Relaxation]
+                    or [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent]
+                    or [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery];
+
+                if (!supportedQlv)
+                    errors.Add("TargetSegments for QLV models (Fung and SimplifiedFung) must be [Ramp, Relaxation], [Ramp, Relaxation, Descent], or [Ramp, Relaxation, Descent, Recovery].");
             }
         }
 

@@ -885,9 +885,20 @@
             Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.NewmarkMethod"/> and <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.NewmarkBetaMethod"/>.
             </summary>
         </member>
+        <member name="T:UnitTests.Mathematics.NumericalMethods.Integrals.GaussLegendreIntegrationTests">
+            <summary>
+            Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.GaussLegendreIntegration"/> verifying open interior-node quadrature,
+            degree-5 polynomial exactness, and finite integration of weakly singular power-law kernels.
+            </summary>
+        </member>
         <member name="T:UnitTests.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentAndRootFindingBaseTests">
             <summary>
             Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.BrentMethod"/>, <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.RootFinding"/>, and <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.NumericalMethodOutput"/>.
+            </summary>
+        </member>
+        <member name="T:UnitTests.Mathematics.Statistics.GoodnessOfFitCalculatorTests">
+            <summary>
+            Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator"/> verifying Adjusted R², RMSE, AIC, and BIC computations.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Controllers.OptimizationsControllersAndCommandsTests">
@@ -1025,6 +1036,33 @@
             Verifies edge cases on ArrayExtensions, CurveSegmentExtensions, and RangeParametersExtensions.
             </summary>
         </member>
+        <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests">
+            <summary>
+            Unit tests verifying the simplified curve fitting rules across Maxwell, Fung, SimplifiedFung, Schapery, and MSM steps.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.MaxwellCurveFitterStep_FitsRampDisregardRelaxationAndCoupledCycles">
+            <summary>
+            Verifies MaxwellCurveFitterStep uses Disregard for [Ramp] and [Relaxation], and ConsiderWithViscoelasticEffect for coupled cycles.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.QuasiLinearSteps_FitCoupledAndMultiPhaseCycles">
+            <summary>
+            Verifies QLV steps (FungCurveFitterStep and SimplifiedFungCurveFitterStep) support
+            [Ramp, Relaxation] (ConsiderWithoutViscoelasticEffect sequential + ConsiderWithViscoelasticEffect global)
+            and multi-phase [Ramp, Relaxation, Descent] / [Ramp, Relaxation, Descent, Recovery] (global equation).
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.SchaperyCurveFitterStep_FitsRampDisregardAndCoupledSegments">
+            <summary>
+            Verifies SchaperyCurveFitterStep uses Disregard excluding t = 0 for [Ramp], and ConsiderWithViscoelasticEffect for coupled cycles.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.ModifiedSuperpositionMethodCurveFitterStep_FitsRelaxationRampAndCoupled">
+            <summary>
+            Verifies ModifiedSuperpositionMethodCurveFitterStep across multi-strain Relaxation, Ramp-only (Disregard excluding t=0), and coupled [Ramp, Relaxation].
+            </summary>
+        </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests">
             <summary>
             Unit tests for experimental data processing steps: segmentation, downsampling, curve segment building,
@@ -1072,31 +1110,31 @@
             empty Schapery Unknown segment, single-strain Helmholtz branch, and Helmholtz all-failed exception.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.MaxwellRelaxationOnlyCurveFitterStep_RecoversParametersAndSkipsNonRelaxationSegments">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.MaxwellCurveFitterStep_RecoversRelaxationParametersAndSkipsNonRelaxationSegments">
             <summary>
-            Verifies MaxwellRelaxationOnlyCurveFitterStep recovers synthetic exponential relaxation parameters,
+            Verifies MaxwellCurveFitterStep recovers synthetic exponential relaxation parameters,
             skips non-relaxation segments, and handles non-decaying initial-parameter fallback cleanly.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests">
             <summary>
-            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory"/> covering creation of Maxwell, Fung, SimplifiedFung, and Schapery
-            curve fitter steps as well as unsupported model/segment combinations.
+            Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory"/> covering creation of Maxwell, Fung, SimplifiedFung, Schapery,
+            and ModifiedSuperpositionMethod curve fitter steps across all supported segment combinations.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_FungRelaxation_ReturnsExpectedStep(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_QlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
             <summary>
-            Verifies creation of the Fung relaxation-only curve fitter step with Alglib and MathNet fitters.
+            Verifies QLV models (Fung and SimplifiedFung) accept [Ramp, Relaxation], [Ramp, Relaxation, Descent], and [Ramp, Relaxation, Descent, Recovery].
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_MaxwellSimplifiedFungAndSchapery_ReturnsExpectedSteps">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_NonQlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type)">
             <summary>
-            Verifies creation of Maxwell, SimplifiedFung, and Schapery relaxation-only curve fitter steps.
+            Verifies Maxwell, Schapery, and ModifiedSuperpositionMethod accept [Ramp], [Relaxation], [Ramp, Relaxation], and multi-phase combinations.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_UnsupportedConfiguration_ThrowsArgumentException">
             <summary>
-            Verifies that unknown models or unsupported segment sets throw ArgumentException.
+            Verifies that unknown mechanical model names throw ArgumentException.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests">

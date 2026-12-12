@@ -97,7 +97,8 @@ public static class GlobalServiceProvider
             mathematicsSettings: new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             },
             addMechanicalModels: true);
 
@@ -113,10 +114,11 @@ public static class GlobalServiceProvider
         services.AddSingleton(repositoryMock.Object);
 
         services.AddTransient(sp => sp.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.Alglib));
-        services.AddTransient(sp => (MaxwellRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Maxwell), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
-        services.AddTransient(sp => (FungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Fung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
-        services.AddTransient(sp => (SimplifiedFungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.SimplifiedFung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
-        services.AddTransient(sp => (SchaperyRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Schapery), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (MaxwellCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Maxwell), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (FungCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Fung), [SegmentType.Ramp, SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (SimplifiedFungCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.SimplifiedFung), [SegmentType.Ramp, SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (SchaperyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Schapery), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (ModifiedSuperpositionMethodCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.ModifiedSuperpositionMethod), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
 
         Provider = services.BuildServiceProvider();
     }

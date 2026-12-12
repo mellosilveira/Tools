@@ -218,7 +218,8 @@ public sealed class SpecimenAnalysisDownloadAndDeleteAcceptanceTests
         builder.Services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         builder.Services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         builder.Services.AddSingleton(repositoryMock.Object);

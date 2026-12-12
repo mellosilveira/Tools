@@ -197,10 +197,13 @@
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.UseSharedFiles">
             <inheritdoc/>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
@@ -209,9 +212,24 @@
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.AssertPhysicalConstraints(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
             <inheritdoc/>
         </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRelaxationOnlyCurveFitterStepAcceptanceTests">
+            <summary>
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethodCurveFitterStep"/> validating multi-strain relaxation
+            curve fitting against real experimental ligament data.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRelaxationOnlyCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRelaxationOnlyCurveFitterStepAcceptanceTests.AssertPhysicalConstraints(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <inheritdoc/>
+        </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyCurveFitterStep"/> validating end-to-end curve fitting
             with real experimental ligament multi-strain data and enforcing strict biomechanical physical validity.
             </summary>
         </member>
@@ -223,10 +241,13 @@
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.UseSharedFiles">
             <inheritdoc/>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
@@ -334,7 +355,7 @@
         </member>
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.Pipelines.ExperimentalDataPipelineStepByStepAcceptanceTests.ExecuteSchaperySteps_OnRealMultiStrainLigamentSegments_ShouldFitSimulateAndPersistAllArtifactsAsync">
             <summary>
-            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep"/> followed by
+            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyCurveFitterStep"/> followed by
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputIdentifierBuilderStep"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.MechanicalModelSimulationStep"/>,
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputPersistenceStep"/>, and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.MechanicalModelOutputPersistenceStep"/>
             processes real multi-strain <c>LCA_02_07_21_L38_D11</c> relaxation segments and persists all artifacts.

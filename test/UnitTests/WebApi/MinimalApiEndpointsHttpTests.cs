@@ -429,7 +429,8 @@ public sealed class MinimalApiEndpointsHttpTests
                 .AddMathematicsServices(new MathematicsSettings
                 {
                     DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                    DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                    DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                    DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
                 })
                 .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
                 .AddOptimizationsServices(

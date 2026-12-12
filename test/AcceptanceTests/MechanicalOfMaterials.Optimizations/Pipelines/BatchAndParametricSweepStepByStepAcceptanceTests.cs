@@ -127,7 +127,8 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
             .AddMathematicsServices(new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
@@ -181,7 +182,7 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
         ExecuteBatchExperimentalDataPipelineRequest request = new()
         {
             MechanicalModelName = "SimplifiedFung",
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -268,7 +269,7 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
             StressFileLocation = stressPath,
             StartExperimentalTimeThreshold = 1202.0,
             MechanicalModelName = modelName,
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,

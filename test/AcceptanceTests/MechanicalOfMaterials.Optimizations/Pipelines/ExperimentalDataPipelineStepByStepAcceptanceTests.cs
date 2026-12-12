@@ -106,7 +106,8 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
             .AddMathematicsServices(new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
@@ -159,7 +160,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
             StressFileLocation = stressPath,
             StartExperimentalTimeThreshold = 1202.0,
             MechanicalModelName = modelName,
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -177,7 +178,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         Assert.Equal(identifier, result.Data);
 
         // Assert: Step-by-Step Telemetry Coverage
-        string curveFitterStepName = $"{modelName}RelaxationOnlyCurveFitterStep";
+        string curveFitterStepName = $"{modelName}CurveFitterStep";
 
         AssertStepStates(events, "ExperimentalDataSegmenter", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, nameof(ExperimentalDataFileWriterStep), PipelineStepState.Started, PipelineStepState.Running);
@@ -243,7 +244,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
     }
 
     /// <summary>
-    /// Verifies that <see cref="SchaperyRelaxationOnlyCurveFitterStep"/> followed by
+    /// Verifies that <see cref="SchaperyCurveFitterStep"/> followed by
     /// <see cref="CurveFitOutputIdentifierBuilderStep"/>, <see cref="MechanicalModelSimulationStep"/>,
     /// <see cref="CurveFitOutputPersistenceStep"/>, and <see cref="MechanicalModelOutputPersistenceStep"/>
     /// processes real multi-strain <c>LCA_02_07_21_L38_D11</c> relaxation segments and persists all artifacts.
@@ -374,7 +375,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         ExecuteExperimentalDataPipelineRequest baselineRequest = new()
         {
             MechanicalModelName = "SimplifiedFung",
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -411,7 +412,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
 
         // Assert: Both completed all steps cleanly
         AssertStepStates(downsampledEvents, nameof(ExperimentalDataDownsamplerStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
-        AssertStepStates(downsampledEvents, "SimplifiedFungRelaxationOnlyCurveFitterStep", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
+        AssertStepStates(downsampledEvents, "SimplifiedFungCurveFitterStep", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
 
         // Downsampling must forward strictly fewer items out of Downsampler into CurveSegmentBuilder than the baseline run
         int baselineSegmentBuilderMaxReceived = baselineEvents

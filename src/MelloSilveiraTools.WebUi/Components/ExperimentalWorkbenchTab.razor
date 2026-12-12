@@ -181,7 +181,7 @@
             </div>
 
             <div class="form-group">
-                <label>Target Segments <span class="muted">(leave unchecked for all model-supported segments)</span></label>
+                <label>Target Segments <span class="muted">(select one or more phases)</span></label>
                 <div class="checkbox-row">
                     <label><input type="checkbox" @bind="_segmentRamp" /> Ramp</label>
                     <label><input type="checkbox" @bind="_segmentRelaxation" /> Relaxation</label>
@@ -271,9 +271,15 @@
                         <tr>
                             <th>Model</th>
                             <th>Identifier</th>
-                            <th>Error</th>
+                            <th>R²</th>
+                            <th>Adj. R²</th>
+                            <th>RMSE</th>
+                            <th>AIC</th>
+                            <th>BIC</th>
+                            <th>RSS</th>
                             <th>Iterations</th>
                             <th>Calibrated Parameters (JSON)</th>
+                            <th>Confidence Intervals (JSON)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -282,9 +288,15 @@
                             <tr>
                                 <td><strong>@fit.MechanicalModelName</strong></td>
                                 <td>@fit.Identifier</td>
-                                <td>@fit.Error.ToString("E4")</td>
+                                <td>@fit.RSquared.ToString("F4")</td>
+                                <td>@fit.AdjustedRSquared.ToString("F4")</td>
+                                <td>@fit.RootMeanSquaredError.ToString("E3")</td>
+                                <td>@fit.Aic.ToString("F2")</td>
+                                <td>@fit.Bic.ToString("F2")</td>
+                                <td>@fit.ResidualSumOfSquares.ToString("E4")</td>
                                 <td>@fit.Iterations</td>
                                 <td><div class="code-block">@fit.ConstitutiveParameters</div></td>
+                                <td><div class="code-block">@fit.ConfidenceIntervals</div></td>
                             </tr>
                         }
                     </tbody>
@@ -367,7 +379,7 @@
     private string _subTab = SubTabFit;
 
     private List<SampleDatasetDto> _samples = [];
-    private List<string> _availableModels = ["Fung", "SimplifiedFung", "Schapery"];
+    private List<string> _availableModels = ["Maxwell", "Fung", "SimplifiedFung", "Schapery", "ModifiedSuperpositionMethod"];
     private List<MechanicalModelMetadataDto> _mechanicalModelMetadata = [];
     private List<ParametricSweepModelMetadataDto> _sweepModels = [];
 
@@ -380,7 +392,7 @@
     private double? _simulationTimeStep;
     private double? _finalSimulationTime;
     private double? _downsamplingSkipTimeStep;
-    private bool _segmentRamp;
+    private bool _segmentRamp = true;
     private bool _segmentRelaxation = true;
     private bool _segmentDescent;
     private bool _segmentRecovery;
@@ -655,6 +667,18 @@
             return "Downsample Step cannot be negative.";
         if (_startExperimentalTimeThreshold is < 0.0)
             return "Start Time Threshold cannot be negative.";
+
+        List<string> selectedSegments = ResolveSelectedSegments();
+        if (selectedSegments.Count == 0)
+            return "Select at least one Target Segment.";
+
+        if (_selectedModel is "Fung" or "SimplifiedFung")
+        {
+            bool validQlv = (_segmentRamp && _segmentRelaxation && !_segmentDescent && !_segmentRecovery)
+                || (_segmentRamp && _segmentRelaxation && _segmentDescent);
+            if (!validQlv)
+                return "QLV models (Fung / SimplifiedFung) require [Ramp, Relaxation], [Ramp, Relaxation, Descent], or [Ramp, Relaxation, Descent, Recovery].";
+        }
 
         return null;
     }

@@ -48,15 +48,21 @@
                     <th>ID</th>
                     <th>Model</th>
                     <th>External ID</th>
-                    <th>Error</th>
+                    <th>R²</th>
+                    <th>Adj. R²</th>
+                    <th>RMSE</th>
+                    <th>AIC</th>
+                    <th>BIC</th>
+                    <th>RSS</th>
                     <th>Iterations</th>
+                    <th>Confidence Intervals (JSON)</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @if (CurveFits.Count == 0)
                 {
-                    <tr><td colspan="6" class="muted table-empty">No curve fit outputs found.</td></tr>
+                    <tr><td colspan="12" class="muted table-empty">No curve fit outputs found.</td></tr>
                 }
                 else
                 {
@@ -66,8 +72,14 @@
                             <td>@item.Id</td>
                             <td>@item.MechanicalModelName</td>
                             <td>@(item.ExternalIdentifier ?? "-")</td>
-                            <td>@item.Error.ToString("E3")</td>
+                            <td>@item.RSquared.ToString("F4")</td>
+                            <td>@item.AdjustedRSquared.ToString("F4")</td>
+                            <td>@item.RootMeanSquaredError.ToString("E3")</td>
+                            <td>@item.Aic.ToString("F2")</td>
+                            <td>@item.Bic.ToString("F2")</td>
+                            <td>@item.ResidualSumOfSquares.ToString("E3")</td>
                             <td>@item.Iterations</td>
+                            <td><div class="code-block">@item.ConfidenceIntervals</div></td>
                             <td>
                                 <div class="btn-row">
                                     @if (!string.IsNullOrWhiteSpace(item.ExternalIdentifier))

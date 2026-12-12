@@ -40,9 +40,17 @@ public sealed class CurveFitOutputPersistenceStep(
             LoadResponseRelationship = curveFitOutput.LoadResponseRelationship,
             RampTimeConsideration = curveFitOutput.RampTimeConsideration,
             ViscoelasticEffect = curveFitOutput.ViscoelasticEffect,
-            Error = curveFitOutput.FinalError,
+            ResidualSumOfSquares = curveFitOutput.GoodnessOfFit.ResidualSumOfSquares,
+            RSquared = curveFitOutput.RSquared,
+            AdjustedRSquared = curveFitOutput.GoodnessOfFit.AdjustedRSquared,
+            RootMeanSquaredError = curveFitOutput.GoodnessOfFit.RootMeanSquaredError,
+            Aic = curveFitOutput.GoodnessOfFit.Aic,
+            Bic = curveFitOutput.GoodnessOfFit.Bic,
+            SampleCount = curveFitOutput.GoodnessOfFit.SampleCount,
+            ParameterCount = curveFitOutput.GoodnessOfFit.ParameterCount,
             Iterations = curveFitOutput.Iterations,
-            ConstitutiveParameters = OptimizationJsonOptions.Serialize(curveFitOutput.ConstitutiveParameters)
+            ConstitutiveParameters = OptimizationJsonOptions.Serialize(curveFitOutput.ConstitutiveParameters),
+            ConfidenceIntervals = OptimizationJsonOptions.Serialize(curveFitOutput.ConfidenceIntervals)
         };
 
         Result<long> insertResult = await repository.TryInsertAsync(entity, cancellationToken).ConfigureAwait(false);

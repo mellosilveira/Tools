@@ -232,8 +232,8 @@ public sealed record ExecuteExperimentalDataRequestDto
     /// <summary>Gets the target mechanical constitutive model name.</summary>
     public required string MechanicalModelName { get; init; }
 
-    /// <summary>Gets the target segment types to fit (e.g., <c>Relaxation</c>).</summary>
-    public IReadOnlyList<string> TargetSegments { get; init; } = ["Relaxation"];
+    /// <summary>Gets the target segment types to fit (e.g., <c>["Ramp", "Relaxation"]</c>).</summary>
+    public IReadOnlyList<string> TargetSegments { get; init; } = ["Ramp", "Relaxation"];
 
     /// <summary>Gets the curve fitter engine name (<c>Alglib</c> or <c>MathNet</c>).</summary>
     public string CurveFitterType { get; init; } = "Alglib";
@@ -272,7 +272,7 @@ public sealed record ExecuteBatchExperimentalDataRequestDto
     public required string MechanicalModelName { get; init; }
 
     /// <summary>Gets the target segment types to fit.</summary>
-    public IReadOnlyList<string> TargetSegments { get; init; } = ["Relaxation"];
+    public IReadOnlyList<string> TargetSegments { get; init; } = ["Ramp", "Relaxation"];
 
     /// <summary>Gets the curve fitter engine name (<c>Alglib</c> or <c>MathNet</c>).</summary>
     public string CurveFitterType { get; init; } = "Alglib";
@@ -360,14 +360,38 @@ public sealed record MechanicalModelCurveFitOutputDto
     /// <summary>Gets the mechanical constitutive model name.</summary>
     public string MechanicalModelName { get; init; } = string.Empty;
 
-    /// <summary>Gets the optimization residual error.</summary>
-    public double Error { get; init; }
+    /// <summary>Gets the residual sum of squares (RSS).</summary>
+    public double ResidualSumOfSquares { get; init; }
+
+    /// <summary>Gets the coefficient of determination (R²).</summary>
+    public double RSquared { get; init; }
+
+    /// <summary>Gets the adjusted coefficient of determination (Adjusted R²).</summary>
+    public double AdjustedRSquared { get; init; }
+
+    /// <summary>Gets the root mean squared error (RMSE).</summary>
+    public double RootMeanSquaredError { get; init; }
+
+    /// <summary>Gets the Akaike Information Criterion (AIC).</summary>
+    public double Aic { get; init; }
+
+    /// <summary>Gets the Bayesian Information Criterion (BIC).</summary>
+    public double Bic { get; init; }
+
+    /// <summary>Gets the sample count evaluated during fitting.</summary>
+    public int SampleCount { get; init; }
+
+    /// <summary>Gets the fitted parameter count.</summary>
+    public int ParameterCount { get; init; }
 
     /// <summary>Gets the optimizer iteration count.</summary>
     public int Iterations { get; init; }
 
     /// <summary>Gets the serialized constitutive parameters JSON.</summary>
     public string ConstitutiveParameters { get; init; } = string.Empty;
+
+    /// <summary>Gets the serialized parameter confidence intervals JSON.</summary>
+    public string ConfidenceIntervals { get; init; } = string.Empty;
 }
 
 /// <summary>

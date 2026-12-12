@@ -70,6 +70,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         ExecuteExperimentalDataPipelineRequest singleReq = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 Identifier = " ",
@@ -112,6 +113,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         ExecuteBatchExperimentalDataPipelineRequest batchReq = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExecutionMode = PipelineExecutionMode.Parallel,
             MaxDegreeOfParallelism = 2,
             Groups =
@@ -159,6 +161,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         IActionResult singleRes = await controller.Process(singleCmd, new ExecuteExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 Identifier = "single-1",
@@ -193,6 +196,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         IActionResult okBatch = await controller.ProcessBatch(batchCmd, new ExecuteBatchExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups = [new ExperimentalDataGroupRequest { Identifier = "batch-1", StrainFileLocation = "s.csv", StressFileLocation = "st.csv" }]
         });
         Assert.IsType<EmptyResult>(okBatch);
@@ -326,7 +330,7 @@ public sealed class OptimizationsControllersAndCommandsTests
                 LoadResponseRelationship = LoadResponseRelationship.StressStrain,
                 RampTimeConsideration = RampTimeConsideration.Disregard,
                 ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-                Error = 0.01,
+                ResidualSumOfSquares = 0.01,
                 Iterations = 1,
                 ConstitutiveParameters = "{\"ElasticStressConstant\":10.0,\"ElasticPowerConstant\":2.0,\"ReducedRelaxationFunction\":{\"RelaxationStiffness\":0.5,\"FastRelaxationTime\":1.0,\"SlowRelaxationTime\":10.0}}"
             };
@@ -616,6 +620,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         Result<string> singleStart = await singleCmd.ExecuteAsync(new ExecuteExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 StrainStorageEntryId = 10L,
@@ -639,6 +644,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         Result<IAsyncEnumerable<string>> batchMixed = await batchCmd.ExecuteAsync(new ExecuteBatchExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups =
             [
                 new ExperimentalDataGroupRequest { Identifier = "missing-group", StrainStorageEntryId = 999L, StressStorageEntryId = 11L },

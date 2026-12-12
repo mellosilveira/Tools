@@ -68,6 +68,7 @@ public static class DependencyInjection
                     // Register MathExpression curve fitter decorators.
                     .AddKeyedSingleton<IMathExpressionCurveFitter, PronySeriesCurveFitter>(MathExpressionType.PronySeries)
                     // Register MathematicalFunction curve fitter decorators.
+                    .AddSingleton<FunctionCurveFitterFactory>()
                     .AddKeyedSingleton<IFunctionCurveFitter, LogarithmicCurveFitter>(FunctionType.Logarithmic)
                     .AddKeyedSingleton<IFunctionCurveFitter, ExponentialCurveFitter>(FunctionType.Exponential)
                     .AddKeyedSingleton<IFunctionCurveFitter, PolynomialCurveFitter>(FunctionType.Polynomial);

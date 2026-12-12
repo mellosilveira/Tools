@@ -31,13 +31,13 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert: unified Parameters property contains both optimized values and intervals
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.Equal(output.Parameters.Count, output.OptimizedParameters.Length);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.Equal(output.ConfidenceIntervals.Count, output.OptimizedParameters.Length);
 
-        for (int i = 0; i < output.Parameters.Count; i++)
+        for (int i = 0; i < output.ConfidenceIntervals.Count; i++)
         {
-            ParameterConfidenceInterval parameter = output.Parameters[i];
+            ParameterConfidenceInterval parameter = output.ConfidenceIntervals[i];
             Assert.Equal(i, parameter.Index);
             Assert.Equal(output.OptimizedParameters[i], parameter.Value, precision: 6);
             Assert.Equal(0.95, parameter.ConfidenceLevel, precision: 4);
@@ -83,18 +83,18 @@ public class CurveFitterConfidenceIntervalTests
         // Assert: for each parameter, margin of error widens as confidence increases
         for (int i = 0; i < 2; i++)
         {
-            double margin90 = output90.Parameters[i].UpperBound - output90.Parameters[i].Value;
-            double margin95 = output95.Parameters[i].UpperBound - output95.Parameters[i].Value;
-            double margin99 = output99.Parameters[i].UpperBound - output99.Parameters[i].Value;
+            double margin90 = output90.ConfidenceIntervals[i].UpperBound - output90.ConfidenceIntervals[i].Value;
+            double margin95 = output95.ConfidenceIntervals[i].UpperBound - output95.ConfidenceIntervals[i].Value;
+            double margin99 = output99.ConfidenceIntervals[i].UpperBound - output99.ConfidenceIntervals[i].Value;
 
             Assert.True(margin95 > margin90, $"Expected 95% margin ({margin95}) > 90% margin ({margin90}) for parameter {i}");
             Assert.True(margin99 > margin95, $"Expected 99% margin ({margin99}) > 95% margin ({margin95}) for parameter {i}");
 
             // The 99% interval strictly encloses the 95% interval, which encloses the 90% interval
-            Assert.True(output99.Parameters[i].LowerBound < output95.Parameters[i].LowerBound);
-            Assert.True(output95.Parameters[i].LowerBound < output90.Parameters[i].LowerBound);
-            Assert.True(output99.Parameters[i].UpperBound > output95.Parameters[i].UpperBound);
-            Assert.True(output95.Parameters[i].UpperBound > output90.Parameters[i].UpperBound);
+            Assert.True(output99.ConfidenceIntervals[i].LowerBound < output95.ConfidenceIntervals[i].LowerBound);
+            Assert.True(output95.ConfidenceIntervals[i].LowerBound < output90.ConfidenceIntervals[i].LowerBound);
+            Assert.True(output99.ConfidenceIntervals[i].UpperBound > output95.ConfidenceIntervals[i].UpperBound);
+            Assert.True(output95.ConfidenceIntervals[i].UpperBound > output90.ConfidenceIntervals[i].UpperBound);
         }
     }
 
@@ -122,11 +122,11 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.True(output.Parameters[0].StandardError > 0.0);
-        Assert.True(output.Parameters[1].StandardError > 0.0);
-        Assert.True(output.Parameters[0].LowerBound < output.Parameters[0].UpperBound);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.True(output.ConfidenceIntervals[0].StandardError > 0.0);
+        Assert.True(output.ConfidenceIntervals[1].StandardError > 0.0);
+        Assert.True(output.ConfidenceIntervals[0].LowerBound < output.ConfidenceIntervals[0].UpperBound);
     }
 
     [Fact]
@@ -154,13 +154,13 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert: should return non-null fallback intervals with bounds equal to parameter values
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
         for (int i = 0; i < 2; i++)
         {
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].Value);
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].LowerBound);
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].UpperBound);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].Value);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].LowerBound);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].UpperBound);
         }
     }
 
@@ -187,8 +187,8 @@ public class CurveFitterConfidenceIntervalTests
 
         Assert.True(result.Success);
         Assert.NotNull(result.Output);
-        Assert.Equal(2, result.Output.Parameters.Count);
-        Assert.All(result.Output.Parameters, p =>
+        Assert.Equal(2, result.Output.ConfidenceIntervals.Count);
+        Assert.All(result.Output.ConfidenceIntervals, p =>
         {
             Assert.True(p.StandardError > 0.0);
             Assert.True(p.LowerBound < p.Value);

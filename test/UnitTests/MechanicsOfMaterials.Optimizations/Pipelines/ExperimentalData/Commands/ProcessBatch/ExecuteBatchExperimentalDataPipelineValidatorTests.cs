@@ -1,4 +1,5 @@
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models;
@@ -24,6 +25,7 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         ExecuteBatchExperimentalDataPipelineRequest request = new()
         {
             MechanicalModelName = "SimplifiedFung",
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             TargetRSquared = 0.99,
             ConfidenceLevel = 0.95,
             ExecutionMode = PipelineExecutionMode.Sequential,
@@ -93,6 +95,7 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         ExecuteBatchExperimentalDataPipelineRequest validRequest = new()
         {
             MechanicalModelName = "SimplifiedFung",
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups =
             [
                 new ExperimentalDataGroupRequest
