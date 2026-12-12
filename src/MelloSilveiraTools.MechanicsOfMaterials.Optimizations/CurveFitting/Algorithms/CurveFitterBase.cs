@@ -10,29 +10,34 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Alg
 public abstract class CurveFitterBase : ICurveFitter
 {
     /// <summary>
-    /// Computes the sum of squared residuals (SSR) of the model for a given parameter vector.
+    /// Computes the residual sum of squares (RSS) of the model for a given parameter vector.
     /// </summary>
     /// <param name="input">The curve fitting problem input definition.</param>
     /// <param name="currentParameters">The parameter vector to evaluate.</param>
-    /// <returns>The sum of squared residuals.</returns>
+    /// <returns>The residual sum of squares.</returns>
     protected double CalculateObjectiveFunction(CurveFitInput input, double[] currentParameters)
     {
-        double sumOfSquaresError = 0.0;
+        double residualSumOfSquares = 0.0;
         int sampleCount = input.IndependentVariables[0].Length;
+        int varCount = input.IndependentVariables.Count;
+        // Reuse a single input buffer across samples to avoid per-point LINQ/array allocations in hot optimizer loops.
+        double[] x = new double[varCount];
 
         for (int i = 0; i < sampleCount; i++)
         {
-            double[] x = [.. input.IndependentVariables.Select(point => point[i])];
+            for (int v = 0; v < varCount; v++)
+                x[v] = input.IndependentVariables[v][i];
+
             double predictedValue = input.Calculate(currentParameters, x);
             double residual = input.DependentVariable[i] - predictedValue;
-            sumOfSquaresError += residual * residual;
+            residualSumOfSquares += residual * residual;
         }
 
-        return sumOfSquaresError;
+        return residualSumOfSquares;
     }
 
     /// <summary>
-    /// Computes the numerical gradient of the objective function (Sum of Squared Residuals)
+    /// Computes the numerical gradient of the objective function (Residual Sum of Squares)
     /// using central finite differences with a scale-adaptive step size.
     /// </summary>
     /// <param name="input">The curve fitting problem input definition.</param>
@@ -133,10 +138,15 @@ public abstract class CurveFitterBase : ICurveFitter
         double sumOfSquaresTotal = 0.0;
         double meanDependentVariable = input.DependentVariable.Average();
         int sampleCount = input.IndependentVariables[0].Length;
+        int varCount = input.IndependentVariables.Count;
+        // Reuse a single input buffer across samples to avoid per-point LINQ/array allocations.
+        double[] x = new double[varCount];
 
         for (int i = 0; i < sampleCount; i++)
         {
-            double[] x = [.. input.IndependentVariables.Select(point => point[i])];
+            for (int v = 0; v < varCount; v++)
+                x[v] = input.IndependentVariables[v][i];
+
             double predictedValue = input.Calculate(currentParameters, x);
             double actualValue = input.DependentVariable[i];
 

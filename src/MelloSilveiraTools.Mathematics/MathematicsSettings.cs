@@ -18,4 +18,9 @@ public sealed record MathematicsSettings
     /// Gets the default differential equation solver resolved when injecting <see cref="NumericalMethods.DifferentialEquation.IDifferentialEquationMethod"/>.
     /// </summary>
     public required DifferentialEquationMethodType DefaultDifferentialEquationMethodType { get; init; }
+
+    /// <summary>
+    /// Gets the default integration method resolved when injecting <see cref="NumericalMethods.Integrals.IIntegration"/>.
+    /// </summary>
+    public required IntegrationMethodType DefaultIntegrationMethodType { get; init; }
 }

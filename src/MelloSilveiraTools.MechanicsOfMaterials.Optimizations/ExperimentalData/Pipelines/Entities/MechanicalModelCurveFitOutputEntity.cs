@@ -21,6 +21,7 @@ public record MechanicalModelCurveFitOutputEntity : UserScopedEntityBase
         Identifier = string.Empty;
         MechanicalModelName = string.Empty;
         ConstitutiveParameters = string.Empty;
+        ConfidenceIntervals = "[]";
     }
 
     [UniqueColumn]
@@ -48,11 +49,35 @@ public record MechanicalModelCurveFitOutputEntity : UserScopedEntityBase
     public required ViscoelasticEffect ViscoelasticEffect { get; init; }
 
     [Column]
-    public required double Error { get; init; }
+    public required double ResidualSumOfSquares { get; init; }
+
+    [Column]
+    public double RSquared { get; init; }
+
+    [Column]
+    public double AdjustedRSquared { get; init; }
+
+    [Column]
+    public double RootMeanSquaredError { get; init; }
+
+    [Column]
+    public double Aic { get; init; }
+
+    [Column]
+    public double Bic { get; init; }
+
+    [Column]
+    public int SampleCount { get; init; }
+
+    [Column]
+    public int ParameterCount { get; init; }
 
     [Column]
     public required int Iterations { get; init; }
 
     [Column]
     public required string ConstitutiveParameters { get; init; }
+
+    [Column]
+    public string ConfidenceIntervals { get; init; }
 }

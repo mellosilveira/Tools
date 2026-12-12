@@ -12,7 +12,7 @@ public record ExecuteExperimentalDataPipelineRequestBase : RequestBase
     public required string MechanicalModelName { get; init; }
 
     /// <summary>
-    /// Segment types to be processed. If empty, all segment types supported by the model are considered.
+    /// Target segment types to be processed (e.g., <see cref="SegmentType.Relaxation"/> or <see cref="SegmentType.Ramp"/> paired with <see cref="SegmentType.Relaxation"/>).
     /// </summary>
     public IReadOnlyList<SegmentType> TargetSegments { get; init; } = [];
 

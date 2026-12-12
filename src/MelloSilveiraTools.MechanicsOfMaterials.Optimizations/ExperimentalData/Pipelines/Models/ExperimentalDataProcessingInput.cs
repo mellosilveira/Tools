@@ -30,8 +30,7 @@ public sealed record ExperimentalDataProcessingInput : PipelineInputBase
     public required string MechanicalModelName { get; init; }
 
     /// <summary>
-    /// Segment types to be processed.
-    /// If left empty, all segment types supported by the model will be considered.
+    /// Target segment types to be processed (e.g., <see cref="SegmentType.Relaxation"/> or <see cref="SegmentType.Ramp"/> paired with <see cref="SegmentType.Relaxation"/>).
     /// </summary>
     public IReadOnlyList<SegmentType> TargetSegments { get; init; } = [];
 

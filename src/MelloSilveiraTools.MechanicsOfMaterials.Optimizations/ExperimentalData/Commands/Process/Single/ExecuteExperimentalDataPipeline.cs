@@ -42,7 +42,7 @@ public class ExecuteExperimentalDataPipeline(
         StressFileLocation = stressFileLocation,
         StartExperimentalTimeThreshold = request.ExperimentalDataGroupRequest.StartExperimentalTimeThreshold,
         MechanicalModelName = request.MechanicalModelName,
-        TargetSegments = request.TargetSegments,
+        TargetSegments = [.. request.TargetSegments.OrderBy(static s => (int)s)],
         CurveFitterType = request.CurveFitterType,
         TargetRSquared = request.TargetRSquared,
         ConfidenceLevel = request.ConfidenceLevel,

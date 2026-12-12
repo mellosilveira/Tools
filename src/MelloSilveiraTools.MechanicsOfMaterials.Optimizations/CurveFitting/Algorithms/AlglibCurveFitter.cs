@@ -41,8 +41,8 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         if (optimizerReport.terminationtype > 0)
         {
             double rSquared = CalculateRSquared(input, workingParameters);
-            ParameterConfidenceInterval[] parameters = CalculateConfidenceIntervals(input, workingParameters, optimizerState.f);
-            return new CurveFitOutput(parameters, optimizerState.f, rSquared, optimizerReport.iterationscount);
+            ParameterConfidenceInterval[] confidenceIntervals = CalculateConfidenceIntervals(input, workingParameters, optimizerState.f);
+            return new CurveFitOutput(confidenceIntervals, optimizerState.f, rSquared, optimizerReport.iterationscount);
         }
 
         logger.LogWarning("Failed to fit curve using ALGLIB (minbleic). Report: {@Report}", optimizerReport);
@@ -82,15 +82,15 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
 
         if (optimizerReport.terminationtype > 0)
         {
-            double gdemoError = CalculateObjectiveFunction(input, workingParameters);
+            double gdemoRss = CalculateObjectiveFunction(input, workingParameters);
             try
             {
                 // Secondary local polish phase using L-BFGS initialized at the global optimum found by GDEMO.
                 CurveFitInput polishInput = input with { InitialParameters = (double[])workingParameters.Clone() };
                 CurveFitOutput polished = FitStandard(polishInput);
 
-                // Strictly ensure polished parameters satisfy validation constraints and improve objective function error
-                if ((input.ValidateParameters == null || input.ValidateParameters(polished.OptimizedParameters)) && polished.FinalError < gdemoError)
+                // Strictly ensure polished parameters satisfy validation constraints and improve objective function RSS
+                if ((input.ValidateParameters == null || input.ValidateParameters(polished.OptimizedParameters)) && polished.ResidualSumOfSquares < gdemoRss)
                     return polished;
             }
             // Fall back to GDEMO global result if local gradient polish faults
@@ -101,8 +101,8 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
             }
 
             double rSquared = CalculateRSquared(input, workingParameters);
-            ParameterConfidenceInterval[] parameters = CalculateConfidenceIntervals(input, workingParameters, gdemoError);
-            return new CurveFitOutput(parameters, gdemoError, rSquared, optimizerReport.iterationscount);
+            ParameterConfidenceInterval[] confidenceIntervals = CalculateConfidenceIntervals(input, workingParameters, gdemoRss);
+            return new CurveFitOutput(confidenceIntervals, gdemoRss, rSquared, optimizerReport.iterationscount);
         }
 
         logger.LogWarning("Failed to fit curve using ALGLIB (mindf GDEMO). Report: {@Report}", optimizerReport);
@@ -112,10 +112,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
     /// <summary>
     /// Computes statistical parameter confidence intervals using ALGLIB matrix inversion and Student-t distribution routines.
     /// </summary>
-    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(
-        CurveFitInput input,
-        double[] optimizedParameters,
-        double finalError)
+    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(CurveFitInput input, double[] optimizedParameters, double residualSumOfSquares)
     {
         int parameterCount = optimizedParameters.Length;
         int sampleCount = input.DependentVariable.Length;
@@ -160,7 +157,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         double[,] invJtj = (double[,])jtj.Clone();
         alglib.rmatrixinverse(invJtj, parameterCount, out alglib.matinvreport invReport);
 
-        double sSquared = Math.Max(0.0, finalError / degreesOfFreedom);
+        double sSquared = Math.Max(0.0, residualSumOfSquares / degreesOfFreedom);
         double alpha = 1.0 - confidenceLevel;
         double pStudent = 1.0 - (alpha / 2.0);
         double tCrit = alglib.invstudenttdistribution(degreesOfFreedom, pStudent);

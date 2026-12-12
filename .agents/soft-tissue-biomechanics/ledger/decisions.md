@@ -28,10 +28,11 @@
 | 2026-11-26 | `pure-npgsql-webui-governance-and-qa-hardening` | Execution & Architecture | Pure Npgsql (`NpgsqlSlimDataSourceBuilder`/`NpgsqlBatch`, zero `Dapper`), non-partitioned RLS (`storage_entry_metadata`), `WebApi.Host` + `WebUi` + `Launcher`, Model 2 plugin governance, distributed health checks (`AddWebApiHealthChecks`), `EnablePackageValidation=true`, and `coverlet.runsettings` scope. |
 | 2026-12-01 | `agents-sync-v3-0-1-and-roadmap-reconciliation` | Execution & Governance | Reconciled `.agents/` with `v3.0.1` (`CHANGELOG.md`, `src/`, `test/`, `.github/workflows/`), reopened `TASK 2.1`/`2.2`/`2.7` to relaxation-only status, synced `WebUi`/`eval-*` audits, and verified build (`0` warnings/errors), `UnitTests` (`931/931`), and non-slow `AcceptanceTests` (`57/57`). |
 | 2026-12-01 | `remove-creep-paths-keep-enum-guard` | Execution & Breaking | Kept `ViscoelasticEffect.Creep` reserved with explicit unsupported XML docs, enforced `NotSupportedException` in `MechanicalModelInput.ViscoelasticEffect { get; init; }`, and removed all residual creep methods, properties (`G0`/`G1`/`G2`/`J0`/`TransientCreepCompliance`/`CreepCompliance`), branches, and `WebUi` selector options. |
+| 2026-12-04 | `mechanical-model-calculator-base-and-mathematics-settings` | Execution & Breaking | `MathematicsSettings`, `MechanicalModelCalculatorBase<T>`, continuum-only `MechanicalModelInput` (`Strain` required, `Stress` default `0`, `Tolerance`, `MaxIterations`). |
+| 2026-12-06 | `user-boundary-validation-and-formulation-alignment` | Architecture & Thesis | Enforced user-boundary-only data validation, constructor-only `SpecimenParameter`, unified `IMechanicalParameterConverter` (`Lα`/`α`), and rebuilt `Consolidated_Biomechanical_Formulations.docx` (Sec. 1.6 three cases + Ch. 5 stress reduction). |
+| 2026-12-06 | `metrics-metadata-and-ramp-msm-fitters` | Execution & Architecture | Implemented `ComparisonMetricsCalculator` (`R²`/`RMSE`/`AIC`/`BIC`), `ExecutionMetadata` (`TimeProvider`), migration `0004`, and unified `[Relaxation]`, `[Ramp]`, and `[Ramp, Relaxation]` curve fitters across Maxwell, Fung, SimplifiedFung, Schapery, and MSM. |
 
 ---
-
-## Detailed Scientific & Architectural Records
 
 ### 2026-10-06 — Baseline Style Guide, Previous Cycle & Evidence Funnel
 * **Task_ID:** `baseline-style-guide-and-previous-cycle`, `methodological-directive-evidence-funnel`, `safeguard-anti-hallucination-guardrails`
@@ -238,3 +239,27 @@
   3. Created `MechanicalModelCalculatorBase<TConstitutiveParameters>` implementing `CalculateForce` (`CalculateStress` + `IMechanicalParameterConverter`), `CalculateDisplacement` (`CalculateStrain` + `IMechanicalParameterConverter`), and `CalculateStrain` (`IRootFinding` over `AcceptedStrainRange` with `GenericFunction` ramp-and-hold parameterization for `ConsiderWithViscoelasticEffect` / `ConsiderWithoutViscoelasticEffect`, without internal data validation), refactoring all constitutive calculators to inherit it and implement only `CalculateStress`.
 * **From where:** User architectural directive (2026-12-04).
 * **Why:** Eliminates duplicated force/displacement/strain-inversion boilerplate across every constitutive model, enforces continuum `Strain`/`Stress` as the canonical solver boundary representation, and enables unified numerical inversion across linear, quasi-linear, and non-linear viscoelastic models.
+
+---
+
+### 2026-12-06 — User-Boundary-Only Validation, `Lα`/`α` Unification & Formulations Manual Restructure
+* **Task_ID:** `user-boundary-validation-and-formulation-alignment`
+* **Category:** Architecture, Refinement & Thesis Documentation
+* **What:**
+  1. **User-Boundary Validation Only (`AGENTS.md`):** Restricted data validation strictly to user-entry layers (`*Validator`, `*Command`, Endpoints/Controllers, `WebUi`, `Launcher`, and DI settings registration), removing validation guards from scientific models, calculators, `MechanicalParameterConverter`, `MechanicalModelCalculatorBase`, `NewmarkMethod`, `NewmarkBetaMethod`, and `PowerLaw`; updated `SimpsonRuleIntegration` to return `0.0` when `divisions == 0` so callers do not duplicate zero-interval guards before `integration.Calculate`.
+  2. **Preload & Immutable Kinematics Unification:** Restricted `SpecimenParameter` to constructor-only creation (`[JsonConstructor]`, read-only `{ get; }`), unified `IMechanicalParameterConverter` onto the single `Lα = α · L0` reference length (removing `CalculatePreloaded*`), made `MechanicalModelInput.Strain` `required` (`Stress` defaulting to `0.0`), and exposed `Tolerance` / `MaxIterations`.
+  3. **Formulations Document Restructure (`Consolidated_Biomechanical_Formulations.docx`):** Aligned Chapter 1–8 terminology with the author's papers (`displacement` $\delta$ vs. `elongation/stretch` $\lambda = 1 + \varepsilon$, `Lα`/`α`), expanded Section 1.6 with the 1D motion equation, the three soft-tissue cases ($\det(\mathbf{F}) > 1$, $\det(\mathbf{F}) = 1$, $\det(\mathbf{F}) < 1$ with literature suggestions for $\lambda_T$), tensor sets `(a)`–`(f)` ($\mathbf{F}, \det(\mathbf{F}), \mathbf{U}, \mathbf{J}, \mathbf{C}=\mathbf{B}, \mathbf{E}, \mathbf{e}, \mathbf{E}_{\text{lin}}$), 1D Hencky baseline, velocity, and area scaling, and moved all stress sections into a new Chapter 5 after viscoelasticity (**265** sequential OMML equations across 8 chapters).
+* **From where:** Researcher architectural and biomechanical formulation directives (2026-12-05 to 2026-12-06).
+* **Why:** Eliminates duplicated validation/conversion paths across scientific layers, reconciles continuum kinematics with the 1D analytical solver, and establishes an exact, publication-consistent theoretical manual for the Master's thesis.
+
+---
+
+### 2026-12-06 — Statistical Comparison Metrics, Execution Metadata, Ramp/Coupled Fitters & MSM (`Passo 2B` + `Passo 2C`)
+* **Task_ID:** `metrics-metadata-and-ramp-msm-fitters`
+* **Category:** Execution & Architecture (`TASK 2.1`, `TASK 2.2`, `TASK 2.3`, `TASK 4.1`)
+* **What:**
+  1. **Comparison Metrics & Timing (`Passo 2B`):** Implemented `ComparisonMetricsCalculator` (`R²`, `RMSE`, `AIC`, `BIC`, `SSR`) in `MelloSilveiraTools.Mathematics.Statistics`, `ExecutionMetadata` (`SampleCount`, `ParameterCount`, `ExecutionDurationMs`, `ExecutedAt`) using mandatory `TimeProvider`, DbUp migration `0004` adding scalar telemetry columns to `mechanical_model_curve_fit_outputs`, and WebUi display updates (`ExperimentalWorkbenchTab`, `ExperimentalSavedRunsSection`).
+  2. **Unified Ramp, Coupled `[Ramp, Relaxation]` & MSM Fitting (`Passo 2C`):** Expanded `MechanicalModelStepFactory` across **Maxwell**, **Fung**, **SimplifiedFung**, **Schapery**, and **ModifiedSuperpositionMethod** for `[Relaxation]`, `[Ramp]`, `[Ramp, Relaxation]`, and empty `[]` fallback using shared template bases (`QuasiLinearCurveFitterStepBase`, `StrainDependentCurveFitterStepBase`, `SchaperyCurveFitterStepBase`, `CurveSegmentCombinationHelper`) while preserving existing `*RelaxationOnlyCurveFitterStep` contracts.
+  3. **Numerical Quadrature & Singularity Hygiene:** Added `GaussLegendreIntegration` (composite 3-point open quadrature) and `IntegrationMethodType` alongside `MathematicsSettings.DefaultIntegrationMethodType` so `AddMathematicsServices` registers keyed `IIntegration` implementations (`Simpson`, `GaussLegendre`) and binds non-keyed `IIntegration` strictly via caller-supplied settings (`AddMechanicalModels` keeps standard DI resolution without pinning a quadrature rule), kept calculators free of non-finite fallback guards, restricted coupled Schapery/MSM fits to `ConsiderWithViscoelasticEffect`, and updated `MechanicalModelCurveFitterStepBase.CalculateIntegrationTimeStep` for multi-scale `[Ramp, Relaxation]` series.
+* **From where:** Researcher execution directive approving Passo 2B and Passo 2C sequentially (2026-12-06).
+* **Why:** Completes comparative goodness-of-fit telemetry (`R²`, `RMSE`, `AIC`, `BIC`) required by `TASK 4.1` and closes the ramp/coupled/MSM fitting coverage gaps across the active 1D viscoelastic suite.

@@ -842,6 +842,11 @@
             Gets the default differential equation solver resolved when injecting <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.DifferentialEquation.IDifferentialEquationMethod"/>.
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.Mathematics.MathematicsSettings.DefaultIntegrationMethodType">
+            <summary>
+            Gets the default integration method resolved when injecting <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.
+            </summary>
+        </member>
         <member name="T:MelloSilveiraTools.Mathematics.Models.BoundaryStatisticalSummary">
             <summary>
             Represents the consolidated statistical summary of boundary conditions and their relative variations.
@@ -1076,6 +1081,21 @@
         </member>
         <member name="P:MelloSilveiraTools.Mathematics.Models.NumericalMethods.IntegralInput.Step">
             <summary></summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Mathematics.Models.NumericalMethods.IntegrationMethodType">
+            <summary>
+            Identifies the numerical quadrature algorithm registered for <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration"/>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Mathematics.Models.NumericalMethods.IntegrationMethodType.Simpson">
+            <summary>
+            Composite Simpson 1/3 and 3/8 closed quadrature rule.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Mathematics.Models.NumericalMethods.IntegrationMethodType.GaussLegendre">
+            <summary>
+            Composite 3-point Gauss-Legendre open quadrature rule (never evaluates interval endpoints).
+            </summary>
         </member>
         <member name="T:MelloSilveiraTools.Mathematics.Models.NumericalMethods.RootFindingAlgorithm">
             <summary>
@@ -1551,6 +1571,28 @@
             <param name="step">Interval elapsed between the two observation points.</param>
             <returns>The average rate of change across the interval.</returns>
         </member>
+        <member name="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.GaussLegendreIntegration">
+            <summary>
+            Composite 3-point open Gauss-Legendre numerical integration rule on <c>[a, b]</c>.
+            </summary>
+            <remarks>
+            <para>
+            Integrates <c>∫ₐᵇ f(x) dx</c> across <c>N = round((b - a) / h)</c> subintervals of step <c>h</c>,
+            half-width <c>d = h / 2</c>, and midpoint <c>mᵢ = a + (i + 1/2) · h</c>:
+            </para>
+            <para>
+            <c>∫ₐᵇ f(x) dx ≈ d · ∑ᵢ [(5/9)·f(mᵢ - d·ξ₀) + (8/9)·f(mᵢ) + (5/9)·f(mᵢ + d·ξ₀)]</c>,
+            </para>
+            <para>
+            where <c>±ξ₀ = ±√(3/5)</c> and <c>0</c> are the roots of the degree-3 Legendre polynomial <c>P₃(ξ) = ½(5ξ³ - 3ξ)</c>,
+            with weights <c>wⱼ = 2 / ((1 - ξⱼ²)·[P'₃(ξⱼ)]²)</c>. Because all evaluation nodes lie strictly in <c>(aᵢ, bᵢ)</c>,
+            endpoint evaluations are avoided and polynomials up to degree 5 are integrated exactly (<c>O(h⁶)</c>).
+            </para>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.GaussLegendreIntegration.Calculate(System.Func{System.Double,System.Double},MelloSilveiraTools.Mathematics.Models.NumericalMethods.IntegralInput)">
+            <inheritdoc/>
+        </member>
         <member name="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.IIntegration">
             <summary>
             Represents a numerical integration rule.
@@ -1922,6 +1964,100 @@
         </member>
         <member name="M:MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.StepByStepMethod.FindRoot(MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms.RootFindingInput,System.Func{System.Double,System.Double})">
             <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator">
+            <inheritdoc cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator"/>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator.Calculate(System.Collections.Generic.IReadOnlyList{System.Double},System.Collections.Generic.IReadOnlyList{System.Double},System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator.CalculateFromResidualSumOfSquares(System.Double,System.Double,System.Int32,System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator.CalculateFromRSquared(System.Double,System.Double,System.Int32,System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics">
+            <summary>
+            Holds goodness-of-fit and information-criterion model evaluation metrics
+            (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>).
+            </summary>
+            <param name="AdjustedRSquared">The adjusted coefficient of determination (<c>R²_adj = 1 - (1 - R²) · (n - 1) / (n - k)</c>).</param>
+            <param name="RootMeanSquaredError">The root mean squared error (<c>RMSE = √(RSS / n)</c>).</param>
+            <param name="Aic">Akaike Information Criterion (<c>AIC = n · ln(max(RSS / n, ε)) + 2k</c>).</param>
+            <param name="Bic">Bayesian Information Criterion (<c>BIC = n · ln(max(RSS / n, ε)) + k · ln(n)</c>).</param>
+            <param name="ResidualSumOfSquares">The residual sum of squares (<c>RSS = ∑(yᵢ - ŷᵢ)²</c>).</param>
+            <param name="SampleCount">Total number of paired observations (<c>n</c>).</param>
+            <param name="ParameterCount">Number of fitted model parameters (<c>k</c>).</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.#ctor(System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32,System.Int32)">
+            <summary>
+            Holds goodness-of-fit and information-criterion model evaluation metrics
+            (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>).
+            </summary>
+            <param name="AdjustedRSquared">The adjusted coefficient of determination (<c>R²_adj = 1 - (1 - R²) · (n - 1) / (n - k)</c>).</param>
+            <param name="RootMeanSquaredError">The root mean squared error (<c>RMSE = √(RSS / n)</c>).</param>
+            <param name="Aic">Akaike Information Criterion (<c>AIC = n · ln(max(RSS / n, ε)) + 2k</c>).</param>
+            <param name="Bic">Bayesian Information Criterion (<c>BIC = n · ln(max(RSS / n, ε)) + k · ln(n)</c>).</param>
+            <param name="ResidualSumOfSquares">The residual sum of squares (<c>RSS = ∑(yᵢ - ŷᵢ)²</c>).</param>
+            <param name="SampleCount">Total number of paired observations (<c>n</c>).</param>
+            <param name="ParameterCount">Number of fitted model parameters (<c>k</c>).</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.AdjustedRSquared">
+            <summary>The adjusted coefficient of determination (<c>R²_adj = 1 - (1 - R²) · (n - 1) / (n - k)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.RootMeanSquaredError">
+            <summary>The root mean squared error (<c>RMSE = √(RSS / n)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.Aic">
+            <summary>Akaike Information Criterion (<c>AIC = n · ln(max(RSS / n, ε)) + 2k</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.Bic">
+            <summary>Bayesian Information Criterion (<c>BIC = n · ln(max(RSS / n, ε)) + k · ln(n)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.ResidualSumOfSquares">
+            <summary>The residual sum of squares (<c>RSS = ∑(yᵢ - ŷᵢ)²</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.SampleCount">
+            <summary>Total number of paired observations (<c>n</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics.ParameterCount">
+            <summary>Number of fitted model parameters (<c>k</c>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator">
+            <summary>
+            Calculates goodness-of-fit and information-criterion metrics (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, and <c>BIC</c>)
+            evaluating model predictions against observed experimental datasets.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator.Calculate(System.Collections.Generic.IReadOnlyList{System.Double},System.Collections.Generic.IReadOnlyList{System.Double},System.Int32)">
+            <summary>
+            Computes <c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, and <c>BIC</c> directly from observed and predicted data arrays.
+            </summary>
+            <param name="observedValues">Observed experimental values (<c>yᵢ</c>).</param>
+            <param name="predictedValues">Model-predicted values (<c>ŷᵢ</c>).</param>
+            <param name="parameterCount">Number of fitted free model parameters (<c>k</c>).</param>
+            <returns>Computed <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics"/> containing all goodness-of-fit and information-criterion metrics.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator.CalculateFromResidualSumOfSquares(System.Double,System.Double,System.Int32,System.Int32)">
+            <summary>
+            Computes <c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, and <c>BIC</c> from pre-accumulated residual sum of squares (<c>RSS</c>) and total sum of squares (<c>TSS</c>).
+            </summary>
+            <param name="residualSumOfSquares">Residual sum of squares (<c>RSS = ∑(yᵢ - ŷᵢ)²</c>).</param>
+            <param name="totalSumOfSquares">Total sum of squares (<c>TSS = ∑(yᵢ - ȳ)²</c>).</param>
+            <param name="sampleCount">Total number of observations (<c>n</c>).</param>
+            <param name="parameterCount">Number of fitted free model parameters (<c>k</c>).</param>
+            <returns>Computed <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics"/> containing all goodness-of-fit and information-criterion metrics.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator.CalculateFromRSquared(System.Double,System.Double,System.Int32,System.Int32)">
+            <summary>
+            Computes <c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, and <c>BIC</c> from pre-computed <c>RSS</c> and coefficient of determination (<c>R²</c>).
+            </summary>
+            <param name="residualSumOfSquares">Residual sum of squares (<c>RSS = ∑(yᵢ - ŷᵢ)²</c>).</param>
+            <param name="rSquared">Pre-computed coefficient of determination (<c>R²</c>).</param>
+            <param name="sampleCount">Total number of observations (<c>n</c>).</param>
+            <param name="parameterCount">Number of fitted free model parameters (<c>k</c>).</param>
+            <returns>Computed <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics"/> containing all goodness-of-fit and information-criterion metrics.</returns>
         </member>
         <member name="T:MelloSilveiraTools.Mathematics.Statistics.IStatisticsCalculator">
             <summary>

@@ -15,7 +15,7 @@ High-performance numerical analysis and mathematical calculation library designe
 - **Differential Equation Solvers:**
   - Second-order dynamic ODE solvers: `NewmarkMethod` and `NewmarkBetaMethod` (keyed `IDifferentialEquationMethod`).
 - **Numerical Calculus:**
-  - Numerical Integration: `SimpsonRuleIntegration` (`IIntegration`).
+  - Numerical Integration: `SimpsonRuleIntegration` (closed composite rule) and `GaussLegendreIntegration` (open composite 3-point rule) implementing `IIntegration`.
   - Finite Difference Differentiation: `Differentiation` (`IDifferentiation`).
 - **Root-Finding Algorithms (`IRootFinding`):**
   - High-precision, non-throwing bracketed root-finders: `BrentMethod`, `BisectionMethod`, and `StepByStepMethod`.
@@ -66,14 +66,52 @@ RootFindingInput input = new(InitialPoint: 0.0, FinalPoint: 5.0, Tolerance: 1e-7
 
 ## 4. Dependency Injection & Technical Invariants
 
-- **DI Entry Point:** `MathematicsDependencyInjection.AddMathematicsServices()`.
-  - **Singletons (thread-safe):** `IDifferentiation`, `IIntegration`, `FunctionFactory`, `IStatisticsCalculator`; keyed: `IDifferentialEquationMethod` (`Newmark`, `NewmarkBeta`), `IRootFinding` (`BisectionMethod`, `BrentMethod`, `StepByStepMethod`).
+- **DI Entry Point:** `MathematicsDependencyInjection.AddMathematicsServices(MathematicsSettings?)`.
+  - **Keyed Numerical Algorithms:** `IDifferentialEquationMethod` (`Newmark`, `NewmarkBeta`), `IIntegration` (`Simpson`, `GaussLegendre`), `IRootFinding` (`BisectionMethod`, `BrentMethod`, `StepByStepMethod`).
+  - **Default Non-Keyed Bindings:** When `MathematicsSettings` is provided, `IDifferentialEquationMethod`, `IIntegration`, and `IRootFinding` resolve to the configured default algorithms; otherwise, no non-keyed default bindings are registered.
+  - **Singletons (thread-safe):** `IDifferentiation`, `FunctionFactory`, `IStatisticsCalculator`, `IGoodnessOfFitCalculator`.
 - **Serialization:** `PronySeries` primary constructor is annotated with `[method: JsonConstructor]` for deterministic `System.Text.Json` round-trips.
 - **AOT & Culture Invariance:** Zero third-party NuGet dependencies; `IsAotCompatible = true`; invariant-culture numerical parsing/formatting throughout.
 
 ---
 
-## 5. Dependencies
+## 5. Numerical Integration: Mathematical Formulation & Applicability
+
+### 5.1 Closed vs. Open Quadrature Rules
+- **`SimpsonRuleIntegration` (`IntegrationMethodType.Simpson`):** Composite closed Newton–Cotes quadrature (Simpson 1/3 and 3/8 rules). It samples the interval endpoints $x_0 = a$ and $x_N = b$, achieving exactness for polynomials up to degree $3$ when $f \in C^4([a, b])$.
+- **`GaussLegendreIntegration` (`IntegrationMethodType.GaussLegendre`):** Composite 3-point open Gauss–Legendre quadrature. It evaluates integrands strictly at interior nodes of every subinterval ($a_i < x < b_i$), avoiding boundary evaluations $x = a$ and $x = b$.
+
+### 5.2 Composite 3-Point Gauss–Legendre Formulation
+Given $\int_a^b f(x)\,dx$ with length $L = b - a > 0$ and step $h > 0$ dividing $L$:
+
+1. **Interval partition:**
+   $$N = \operatorname{round}\!\left(\frac{b - a}{h}\right), \qquad d = \frac{h}{2}, \qquad m_i = a + \left(i + \frac{1}{2}\right)h$$
+
+2. **Affine transformation of each subinterval $[a_i, b_i]$ onto $[-1, 1]$:**
+   $$x(\xi) = m_i + d\,\xi, \qquad dx = d\,d\xi, \qquad \xi \in (-1, 1)$$
+
+3. **Roots of the degree-3 Legendre polynomial $P_3(\xi) = \frac{1}{2}(5\xi^3 - 3\xi) = 0$ and weights $w_j = \frac{2}{(1 - \xi_j^2)[P'_3(\xi_j)]^2}$:**
+   $$\xi_0 = -\sqrt{\frac{3}{5}}, \quad \xi_1 = 0, \quad \xi_2 = +\sqrt{\frac{3}{5}}; \qquad w_0 = \frac{5}{9}, \quad w_1 = \frac{8}{9}, \quad w_2 = \frac{5}{9}$$
+
+4. **Composite quadrature sum (exact for polynomials up to degree $2p - 1 = 5$, global error $O(h^6)$):**
+   $$\int_a^b f(x)\,dx \approx d \sum_{i=0}^{N-1} \left[ \frac{5}{9}\,f\!\left(m_i - d\sqrt{\frac{3}{5}}\right) + \frac{8}{9}\,f(m_i) + \frac{5}{9}\,f\!\left(m_i + d\sqrt{\frac{3}{5}}\right) \right]$$
+
+### 5.3 Applicability to Weakly Singular Convolution Kernels
+For improper integrals with an integrable algebraic endpoint singularity at $x = b$ (such as power-law convolution kernels of the form $\int_0^t (t - \tau)^{-n}\,g(\tau)\,d\tau$ with $0 < n < 1$):
+- Closed rules sample $\tau = t$, yielding $(t - t)^{-n} = 0^{-n} = +\infty$.
+- Composite 3-point Gauss–Legendre keeps every node strictly inside $(0, t)$, preserving a positive boundary clearance:
+  $$t - \tau_{\max} = d\left(1 - \sqrt{\frac{3}{5}}\right) = \frac{h}{2}\left(1 - \sqrt{\frac{3}{5}}\right) \approx 0.1127\,h > 0$$
+
+---
+
+## 6. Bibliography
+
+1. **ABRAMOWITZ, M.; STEGUN, I. A. (Eds.).** *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*. National Bureau of Standards (NIST), Applied Mathematics Series No. 55, 1964. Chapter 25 (*Numerical Methods*), Section 25.4 (*Integration*).
+2. **BURDEN, R. L.; FAIRES, J. D.; BURDEN, A. M.** *Numerical Analysis*. Cengage Learning (formerly Brooks/Cole Cengage Learning), Chapter 4 (*Numerical Differentiation and Integration* — Section *Gaussian Quadrature*).
+
+---
+
+## 7. Dependencies
 
 - `MelloSilveiraTools.Core`
 - *Zero third-party NuGet dependencies*

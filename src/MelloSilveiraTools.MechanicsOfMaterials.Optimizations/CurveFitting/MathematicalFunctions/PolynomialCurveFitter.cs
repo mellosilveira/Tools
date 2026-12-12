@@ -59,13 +59,13 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
             {
                 ParameterConfidenceInterval zeroParam = new(0, 0.0, 0.0, 0.0, 0.0, input.ConfidenceLevel);
                 List<ParameterConfidenceInterval> shifted = [zeroParam];
-                for (int i = 0; i < output.Parameters.Count; i++)
+                for (int i = 0; i < output.ConfidenceIntervals.Count; i++)
                 {
-                    ParameterConfidenceInterval p = output.Parameters[i];
-                    shifted.Add(new ParameterConfidenceInterval(i + 1, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel));
+                    ParameterConfidenceInterval interval = output.ConfidenceIntervals[i];
+                    shifted.Add(new ParameterConfidenceInterval(i + 1, interval.Value, interval.LowerBound, interval.UpperBound, interval.StandardError, interval.ConfidenceLevel));
                 }
 
-                return output with { Parameters = shifted };
+                return output with { ConfidenceIntervals = shifted };
             }
 
             return output;
@@ -116,7 +116,7 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
         if (input.ValidateParameters is not null && !input.ValidateParameters(analyticalParameters))
             return null;
 
-        double ssr = 0.0;
+        double residualSumOfSquares = 0.0;
         double sumY = 0.0;
         int n = input.IndependentVariable.Length;
         for (int i = 0; i < n; i++)
@@ -128,18 +128,18 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
                 ? new PolynomialFunction([0.0, .. analyticalParameters], minX, maxX).Calculate(x)
                 : new PolynomialFunction(analyticalParameters, minX, maxX).Calculate(x);
             double diff = y - yPred;
-            ssr += diff * diff;
+            residualSumOfSquares += diff * diff;
         }
 
         double meanY = sumY / n;
-        double sst = 0.0;
+        double tss = 0.0;
         for (int i = 0; i < n; i++)
         {
             double diff = input.DependentVariable[i] - meanY;
-            sst += diff * diff;
+            tss += diff * diff;
         }
 
-        double rSquared = sst > input.Tolerance ? 1.0 - (ssr / sst) : 1.0;
+        double rSquared = tss > input.Tolerance ? 1.0 - (residualSumOfSquares / tss) : 1.0;
         if (rSquared < 0.0)
             rSquared = 0.0;
 
@@ -166,7 +166,7 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
         else
         {
             double confidenceLevel = input.ConfidenceLevel;
-            double sSquared = Math.Max(0.0, ssr / degreesOfFreedom);
+            double sSquared = Math.Max(0.0, residualSumOfSquares / degreesOfFreedom);
             double alpha = 1.0 - input.ConfidenceLevel;
             double pStudent = 1.0 - (alpha / 2.0);
             double tCrit = MathNet.Numerics.Distributions.StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, pStudent);
@@ -188,22 +188,22 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
             }
         }
 
-        List<ParameterConfidenceInterval> finalParameters;
+        List<ParameterConfidenceInterval> finalConfidenceIntervals;
         if (input.ZeroBased)
         {
             ParameterConfidenceInterval zeroParam = new(0, 0.0, 0.0, 0.0, 0.0, input.ConfidenceLevel);
-            finalParameters = [zeroParam];
+            finalConfidenceIntervals = [zeroParam];
             for (int j = 0; j < m; j++)
             {
                 ParameterConfidenceInterval p = intervals[j];
-                finalParameters.Add(new ParameterConfidenceInterval(j + 1, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel));
+                finalConfidenceIntervals.Add(new ParameterConfidenceInterval(j + 1, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel));
             }
         }
         else
         {
-            finalParameters = [.. intervals];
+            finalConfidenceIntervals = [.. intervals];
         }
 
-        return new CurveFitOutput(finalParameters, ssr, rSquared, 1);
+        return new CurveFitOutput(finalConfidenceIntervals, residualSumOfSquares, rSquared, 1);
     }
 }

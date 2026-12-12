@@ -47,8 +47,7 @@ public sealed class ModifiedSuperpositionMethodCalculator(
             (integrationTime) =>
             {
                 (double integrationStrain, double integrationStrainDerivative) = input.Strain.CalculateValueAndDerivative(integrationTime);
-                double relaxationModulus = CalculateRelaxationFunctionCore(input, time - integrationTime, integrationStrain);
-                return relaxationModulus * integrationStrainDerivative;
+                return CalculateRelaxationFunctionCore(input, time - integrationTime, integrationStrain) * integrationStrainDerivative;
             },
             new IntegralInput(time, input.TimeStep)),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")

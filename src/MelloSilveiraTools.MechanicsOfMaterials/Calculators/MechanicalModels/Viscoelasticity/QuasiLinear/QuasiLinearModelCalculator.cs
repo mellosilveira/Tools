@@ -38,12 +38,10 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
     public override double CalculateStress(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
-        RampTimeConsideration.ConsiderWithoutViscoelasticEffect or RampTimeConsideration.ConsiderWithViscoelasticEffect => time <= MathematicConstants.Tolerance
-            ? 0.0
-            : CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, MathematicConstants.InitialTime)
-                + Integration.Calculate(
-                    (integrationTime) => CalculateReducedRelaxationFunction(input, time - integrationTime) * CalculateElasticResponseDerivative(input, integrationTime),
-                    new IntegralInput(time, input.TimeStep)),
+        RampTimeConsideration.ConsiderWithoutViscoelasticEffect or RampTimeConsideration.ConsiderWithViscoelasticEffect => CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, MathematicConstants.InitialTime)
+            + Integration.Calculate(
+                (integrationTime) => CalculateReducedRelaxationFunction(input, time - integrationTime) * CalculateElasticResponseDerivative(input, integrationTime),
+                new IntegralInput(time, input.TimeStep)),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'."),
     };
 
@@ -53,12 +51,10 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
     public double CalculateStressByReducedRelaxationFunctionDerivative(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
-        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => time <= MathematicConstants.Tolerance
-            ? 0.0
-            : CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, MathematicConstants.InitialTime)
-                + Integration.Calculate(
-                    (integrationTime) => CalculateElasticResponse(input, time - integrationTime) * CalculateReducedRelaxationFunctionDerivative(input, integrationTime),
-                    new IntegralInput(time, input.TimeStep)),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, MathematicConstants.InitialTime)
+            + Integration.Calculate(
+                (integrationTime) => CalculateElasticResponse(input, time - integrationTime) * CalculateReducedRelaxationFunctionDerivative(input, integrationTime),
+                new IntegralInput(time, input.TimeStep)),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'."),
     };
 
@@ -68,17 +64,12 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
     public double CalculateStressByConvolutionDerivative(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
-        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => time <= MathematicConstants.Tolerance
-            ? 0.0
-            : differentiation.Calculate((derivativeTime) =>
-            {
-                if (derivativeTime <= MathematicConstants.Tolerance)
-                    return 0;
-
-                return Integration.Calculate(
-                    (integrationTime) => CalculateElasticResponse(input, derivativeTime - integrationTime) * CalculateReducedRelaxationFunction(input, integrationTime),
-                    new IntegralInput(derivativeTime, input.TimeStep));
-            }, input.TimeStep, time),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => differentiation.Calculate(
+            derivativeTime => Integration.Calculate(
+                (integrationTime) => CalculateElasticResponse(input, derivativeTime - integrationTime) * CalculateReducedRelaxationFunction(input, integrationTime),
+                new IntegralInput(derivativeTime, input.TimeStep)),
+            input.TimeStep, 
+            time),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
     };
 

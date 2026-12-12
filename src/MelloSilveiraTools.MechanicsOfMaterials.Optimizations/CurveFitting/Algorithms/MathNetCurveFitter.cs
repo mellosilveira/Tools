@@ -35,11 +35,11 @@ public class MathNetCurveFitter : CurveFitterBase
         MinimizationResult finalResult = solverNelderMead.FindMinimum(unconstrainedObjectiveFunction, resultBfgs.MinimizingPoint);
 
         double[] finalParameters = [.. finalResult.MinimizingPoint];
-        double finalError = finalResult.FunctionInfoAtMinimum.Value;
+        double residualSumOfSquares = finalResult.FunctionInfoAtMinimum.Value;
         double rSquared = CalculateRSquared(input, finalParameters);
-        ParameterConfidenceInterval[] parameters = CalculateConfidenceIntervals(input, finalParameters, finalError);
+        ParameterConfidenceInterval[] confidenceIntervals = CalculateConfidenceIntervals(input, finalParameters, residualSumOfSquares);
 
-        return new CurveFitOutput(parameters, finalError, rSquared, finalResult.Iterations);
+        return new CurveFitOutput(confidenceIntervals, residualSumOfSquares, rSquared, finalResult.Iterations);
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ public class MathNetCurveFitter : CurveFitterBase
     private ParameterConfidenceInterval[] CalculateConfidenceIntervals(
         CurveFitInput input,
         double[] optimizedParameters,
-        double finalError)
+        double rss)
     {
         int parameterCount = optimizedParameters.Length;
         int sampleCount = input.DependentVariable.Length;
@@ -77,7 +77,7 @@ public class MathNetCurveFitter : CurveFitterBase
         Matrix<double> jtj = jMatrix.TransposeThisAndMultiply(jMatrix);
         Matrix<double> jtjInv = jtj.PseudoInverse();
 
-        double sSquared = Math.Max(0.0, finalError / degreesOfFreedom);
+        double sSquared = Math.Max(0.0, rss / degreesOfFreedom);
         double alpha = 1.0 - confidenceLevel;
         double pStudent = 1.0 - (alpha / 2.0);
         double tCrit = StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, pStudent);

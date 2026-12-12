@@ -30,13 +30,24 @@ public abstract class ExecuteExperimentalDataPipelineValidatorBase<TRequest> : I
             .FluentAddIf(value.FinalSimulationTime is double finalSim && (!double.IsFinite(finalSim) || finalSim <= 0.0), "FinalSimulationTime must be greater than zero when specified.")
             .FluentAddIf(value.DownsamplingSkipTimeStep is double skipStep && (!double.IsFinite(skipStep) || skipStep < 0.0), "DownsamplingSkipTimeStep cannot be negative.");
 
-        if (value.TargetSegments is not null)
+        if (value.TargetSegments is null || value.TargetSegments.Count == 0)
         {
+            errors.Add("TargetSegments must specify at least one segment type.");
+        }
+        else
+        {
+            HashSet<SegmentType> seenSegments = [];
             foreach (SegmentType segment in value.TargetSegments)
             {
-                if (!Enum.IsDefined(segment))
+                if (!Enum.IsDefined(segment) || segment is SegmentType.Unknown)
                 {
-                    errors.Add($"TargetSegments contains an invalid SegmentType value '{segment}'.");
+                    errors.Add($"TargetSegments contains an unsupported SegmentType value '{segment}'.");
+                    break;
+                }
+
+                if (!seenSegments.Add(segment))
+                {
+                    errors.Add($"TargetSegments contains duplicate SegmentType value '{segment}'.");
                     break;
                 }
             }
