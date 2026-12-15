@@ -1,0 +1,15 @@
+MelloSilveiraTools
+Copyright (C) 2025-2026 Bruno Mello Silveira and Mello Silveira Serviços LTDA
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+===========================================================================
+THIRD-PARTY BUNDLED COMPONENTS NOTICE
+===========================================================================
+MelloSilveiraTools.MechanicsOfMaterials.Optimizations bundles source files from
+ALGLIB (Copyright (c) Sergey Bochkanov, ALGLIB project), distributed under the
+terms of the GNU General Public License version 2 or (at your option) any later
+version, licensed herein under the GNU General Public License version 3 or later.

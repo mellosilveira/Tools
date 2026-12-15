@@ -2,6 +2,7 @@
 
 [![Build and Test](https://github.com/mellosilveira/Tools/actions/workflows/publish_release_candidate_nuget_package.yml/badge.svg)](https://github.com/mellosilveira/Tools/actions/workflows/publish_release_candidate_nuget_package.yml)
 [![JOSS Draft PDF](https://github.com/mellosilveira/Tools/actions/workflows/draft-pdf.yml/badge.svg)](https://github.com/mellosilveira/Tools/actions/workflows/draft-pdf.yml)
+[![JOSS Status](https://joss.theoj.org/papers/e1789f68f421ad7effed6c80c63e4dfe/status.svg)](https://joss.theoj.org/papers/e1789f68f421ad7effed6c80c63e4dfe)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Target: .NET 10](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/download/dotnet/10.0)
 
@@ -196,6 +197,6 @@ Contributions, bug reports, and scientific feedback are warmly encouraged!
 
 ## 11. License
 
-This project is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see the [LICENSE](LICENSE) file for terms and [NOTICE](NOTICE) for copyright and third-party bundled component attributions.
 
 *Notice:* `MelloSilveiraTools.MechanicsOfMaterials.Optimizations` embeds C# source files from ALGLIB Free Edition (`GPL-2.0-or-later`). Licensing the suite under GPLv3 complies with ALGLIB, the Open Source Initiative (OSI), and JOSS criteria.
