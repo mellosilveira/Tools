@@ -64,6 +64,20 @@
             and that unhandled step failures wrap the failing step name in <see cref="T:MelloSilveiraTools.Core.Pipelines.Models.PipelineExecutionException"/>.
             </summary>
         </member>
+        <member name="T:AcceptanceTests.Database.MultiTenantAuthIntegrationTests">
+            <summary>
+            PostgreSQL integration tests validating migration <c>0004_add_external_auth_and_tenancy.sql</c>,
+            <c>create_company_with_admin</c>, multi-tenant Row-Level Security isolation, and
+            <c>find_user_id_by_external_login</c> under <c>FORCE RLS</c>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Database.MultiTenantAuthIntegrationTests.Migration0004_CreateCompanyWithAdmin_MultiTenantIsolation_And_ExternalLoginLookup">
+            <summary>
+            Verifies migration 0004, atomic tenant provisioning via <c>create_company_with_admin</c>,
+            cross-tenant RLS isolation, client-portal restriction, and anonymous
+            <c>find_user_id_by_external_login</c> resolution using the non-superuser <c>tools_app</c> role.
+            </summary>
+        </member>
         <member name="T:AcceptanceTests.Database.PostgresIntegrationTests">
             <summary>
             Integration tests verifying end-to-end database operations and Row-Level Security (RLS)
@@ -78,10 +92,506 @@
             and DB-backed superuser + instant revocation) against live PostgreSQL using the non-superuser <c>tools_app</c> role.
             </summary>
         </member>
-        <member name="T:AcceptanceTests.GlobalServiceProvider">
+        <member name="T:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor">
             <summary>
-            Central dependency injection container for all acceptance tests. 
-            Created exactly once per application domain (eliminates duplication across generic types).
+            Custom test processor tracking processable types found within loaded plugin assemblies.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.ProcessableType">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.ProcessedTypes">
+            <summary>
+            Gets the list of types successfully processed by this instance.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.Process(System.Type,MelloSilveiraTools.Plugins.Infrastructure.Models.PluginRegistrationContext)">
+            <inheritdoc/>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.Helpers.PluginTestFixture">
+            <summary>
+            Test fixture managing an isolated dependency injection container, mocked file storage instances,
+            and configured plugin settings for acceptance test executions.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.LocalStorage">
+            <summary>
+            In-memory storage mock targeting <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.Local"/>.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.AwsS3Storage">
+            <summary>
+            In-memory storage mock targeting <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.TypeProcessor">
+            <summary>
+            Custom type processor observing discovered types.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Settings">
+            <summary>
+            Configured plugin settings for the container.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Services">
+            <summary>
+            The service collection defining all application and plugin service registrations.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.ServiceProvider">
+            <summary>
+            The active service provider instance.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider,System.String,System.Nullable{System.TimeSpan},System.Nullable{System.TimeSpan})">
+            <summary>
+            Initializes a new instance of the <see cref="T:AcceptanceTests.Plugins.Helpers.PluginTestFixture"/> class.
+            </summary>
+            <param name="storageProvider">The storage provider technology to configure in settings.</param>
+            <param name="directory">Root directory or context name for plugins.</param>
+            <param name="pollInterval">Poll interval for the orchestrator background service.</param>
+            <param name="retention">Retention period for previous plugin versions.</param>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.CreateScope">
+            <summary>
+            Creates a new scoped lifetime container.
+            </summary>
+            <returns>A newly created <see cref="T:Microsoft.Extensions.DependencyInjection.IServiceScope"/>.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.RebuildServiceProvider">
+            <summary>
+            Rebuilds the root service provider after registering additional services into <see cref="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Services"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetValidPluginBytes">
+            <summary>
+            Gets a byte buffer representing a valid managed .NET assembly read from the current runtime.
+            </summary>
+            <returns>The raw assembly bytes.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetNonManagedPluginBytes">
+            <summary>
+            Gets a byte buffer representing an unmanaged native PE binary without CLR metadata.
+            </summary>
+            <returns>The raw byte array.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetCorruptedPluginBytes">
+            <summary>
+            Gets a byte buffer representing arbitrary corrupted, non-PE binary bytes.
+            </summary>
+            <returns>The raw byte array.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.CreateInMemoryRepository">
+            <summary>
+            Creates an in-memory <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> mock supporting <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/>
+            and <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> persistence, querying, and rollback deletion.
+            </summary>
+            <returns>A configured thread-safe <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> mock instance.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock">
+            <summary>
+            High-fidelity in-memory test double and mock for <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>,
+            backing file operations across canonical partitions (incoming, loaded, archive, quarantine, cache)
+            in an in-memory thread-safe dictionary.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Mock">
+            <summary>
+            Gets the underlying Moq instance configured with in-memory storage semantics.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Provider">
+            <summary>
+            Gets the storage provider technology simulated by this mock instance.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider)">
+            <summary>
+            Initializes a new instance of the <see cref="T:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock"/> class.
+            </summary>
+            <param name="provider">The storage provider technology to simulate.</param>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.AddFile(System.String,System.String,System.String,System.Byte[])">
+            <summary>
+            Seeds or overwrites a file directly into the specified context and partition.
+            </summary>
+            <param name="identifier">Business domain identifier.</param>
+            <param name="partition">Canonical storage partition name.</param>
+            <param name="fileName">File name with extension.</param>
+            <param name="content">Raw file payload bytes.</param>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.FileExists(System.String,System.String,System.String)">
+            <summary>
+            Checks whether a file exists at the specified context and partition.
+            </summary>
+            <param name="identifier">Business domain identifier.</param>
+            <param name="partition">Canonical storage partition name.</param>
+            <param name="fileName">File name with extension.</param>
+            <returns><c>true</c> if the file exists; otherwise, <c>false</c>.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.GetFileBytes(System.String,System.String,System.String)">
+            <summary>
+            Retrieves file bytes for a specific file residing in the specified partition, or <c>null</c> if not found.
+            </summary>
+            <param name="identifier">Business domain identifier.</param>
+            <param name="partition">Canonical storage partition name.</param>
+            <param name="fileName">File name with extension.</param>
+            <returns>The raw byte array, or <c>null</c>.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.GetFilesInPartition(System.String,System.String)">
+            <summary>
+            Lists all file names currently stored in the given context and partition.
+            </summary>
+            <param name="identifier">Business domain identifier.</param>
+            <param name="partition">Canonical storage partition name.</param>
+            <returns>A read-only list of file names.</returns>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Clear">
+            <summary>
+            Clears all stored files from memory.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginCacheAcceptanceTests">
+            <summary>
+            Acceptance tests for plugin cache persistence, verifying that memory cache states
+            serialize accurately into the cache storage partition (e.g. <c>plugin-cache.json</c>)
+            and survive memory purges through full state restoration.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAcceptanceTests.PersistAndRestoreCacheAsync_ShouldRoundTripRegisteredPluginsThroughStoragePartition">
+            <summary>
+            Verifies that registered plugin states can be persisted to a JSON file in the cache partition,
+            survive an in-memory cache purge, and be successfully restored.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAcceptanceTests.ClearCacheAsync_ShouldPurgeInMemoryEntries">
+            <summary>
+            Verifies that calling <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ClearAsync"/> flushes all active
+            memory cache entries across versions.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests">
+            <summary>
+            Acceptance tests validating runtime plugin registration into <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/>
+            and resolution via <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>, plus round-trip cache persistence and restoration
+            against both physical JSON files (<c>plugin-cache.json</c>) and <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> database routing.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.#ctor">
+            <summary>
+            Initializes an isolated DI container backed by real <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/>,
+            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/>, <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>, and an in-memory
+            <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> spy for database cache persistence testing.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.LoadPluginsOnRuntime_ShouldRegisterPluginTypesInDynamicServiceProviderAndResolveViaServiceLocatorAsync">
+            <summary>
+            Verifies that loading a plugin at runtime registers its processable types in
+            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and resolves singleton instances identically via
+            both <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.PersistAndRestoreCache_ToFileTargetOnPhysicalDisk_ShouldWriteJsonAndRestoreAfterClearAsync">
+            <summary>
+            Verifies that persisting the two-level <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.PluginCache"/> to the <c>file</c> target
+            writes a real <c>plugin-cache.json</c> file on physical disk and accurately restores cached entries
+            across multiple versions after <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ClearAsync"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.PersistAndRestoreCache_ToDatabaseTargetViaHttpContextRouteValue_ShouldUpsertAndRestoreFromRepositoryAsync">
+            <summary>
+            Verifies that routing <c>{target} = "database"</c> via <see cref="P:Microsoft.AspNetCore.Http.HttpContext.Request"/>
+            resolves <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.DatabasePluginCachePersistence"/>, upserts <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginCacheEntity"/> rows
+            via <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/>, clears the in-memory cache, and restores entries back from repository rows.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.InitializeAsync">
+            <summary>
+            No-op async initialization required by <see cref="T:Xunit.IAsyncLifetime"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.DisposeAsync">
+            <summary>
+            Disposes the DI container and cleans up temporary plugin storage directories on disk.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests">
+            <summary>
+            Acceptance tests for plugin discovery and loading lifecycles, verifying that assemblies
+            are inspected, processable types are wired into static or dynamic DI containers, and
+            files transition safely from incoming to loaded storage partitions.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.AddPluginServicesAsync_WithIncomingPlugin_ShouldPromoteToLoadedAndRegisterTypes">
+            <summary>
+            Verifies that executing the startup DI bootstrapping extension <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServicesAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,System.Threading.CancellationToken)"/>
+            scans incoming files, executes type processing into the static container, and promotes the assembly to the loaded partition.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.LoadPluginsOnStartupAsync_WithDiscoveredIncomingAssembly_ShouldPromoteToLoadedFolder">
+            <summary>
+            Verifies that <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.LoadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/> reads an incoming plugin assembly,
+            marks it as fully loaded in cache, and moves the physical file from incoming to loaded partition.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.LoadPluginsOnRuntimeAsync_WithNewerVersion_ShouldPromoteToLoadedAndRegisterInDynamicProvider">
+            <summary>
+            Verifies that loading a newer plugin version at runtime registers the exported types into
+            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and moves the new assembly into the loaded partition.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.ReloadPluginsOnStartupAsync_WithLoadedPlugin_ShouldMoveBackToIncomingAndReload">
+            <summary>
+            Verifies that calling <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ReloadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Boolean,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/> on an already loaded plugin
+            re-reads the assembly from storage and ensures type registrations are re-evaluated.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginMultiStorageAcceptanceTests">
+            <summary>
+            Acceptance tests verifying that <see cref="N:MelloSilveiraTools.Plugins"/> is fully storage-agnostic:
+            changing <see cref="P:MelloSilveiraTools.Plugins.Infrastructure.PluginSettings.StorageProvider"/> to an external cloud or alternative provider
+            (e.g. <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>) binds all operations to that keyed storage implementation
+            without modifying application behavior.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginMultiStorageAcceptanceTests.PluginSystem_WhenConfiguredWithAwsS3_ShouldOperateExclusivelyOnAwsS3Storage">
+            <summary>
+            Verifies that when configured with <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>, upload, startup discovery,
+            promotion, and cache persistence execute exclusively against the AWS S3 storage mock,
+            leaving local storage untouched.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests">
+            <summary>
+            Acceptance tests for <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Services.PluginOrchestratorBackgroundService"/>, verifying automated
+            runtime inspection, newer version promotion, and archival of superseded versions past retention.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenNewVersionArrivesAndRetentionElapsed_ShouldPromoteAndArchiveOldVersion">
+            <summary>
+            Verifies that when a newer version arrives in the incoming partition and the previous version's
+            retention period has elapsed, the orchestrator promotes the new version to loaded and archives the old version.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenNewVersionArrivesAndRetentionActive_ShouldPromoteAndRetainPreviousVersion">
+            <summary>
+            Verifies that when a newer version arrives and the retention period for the previous version
+            has not yet elapsed, the orchestrator promotes the new version without evicting the previous one yet.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenOlderVersionArrivesInIncoming_ShouldIgnoreFile">
+            <summary>
+            Verifies that if an older plugin version file is placed in incoming while a higher version
+            is already loaded, the orchestrator ignores the older file without modifying loaded state.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests">
+            <summary>
+            Physical-disk acceptance tests for plugin assembly upload, startup/runtime loading,
+            partition movement across <c>incoming</c>, <c>loaded</c>, and <c>quarantine</c> using real
+            <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/> on Windows disk (without storage mocks).
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.#ctor">
+            <summary>
+            Initializes an isolated DI container backed by a unique temporary local storage directory
+            and real <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/> registrations.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.UploadAndLoadPluginsOnStartup_OnPhysicalDisk_ShouldWriteToIncomingMoveToLoadedAndRegisterInServicesAsync">
+            <summary>
+            Uploads a valid managed .NET assembly via <see cref="T:MelloSilveiraTools.Plugins.Application.Commands.Upload.UploadPlugin"/> to physical disk,
+            invokes <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.LoadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/>, and verifies that the DLL
+            physically moves from <c>incoming</c> to <c>loaded</c>, enters <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.PluginCache"/>,
+            and registers its types in the startup <see cref="T:Microsoft.Extensions.DependencyInjection.IServiceCollection"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.LoadAndReloadPluginsOnRuntime_WithForceLoadFalseAndTrue_ShouldMovePhysicalDllBetweenIncomingAndLoadedAsync">
+            <summary>
+            Verifies physical disk partition transitions during runtime load and reload operations:
+            loading v1 and v2 moves both DLLs to <c>loaded</c>, <c>forceLoad: false</c> moves v1 back to
+            <c>incoming</c> while leaving v2 in <c>loaded</c>, and <c>forceLoad: true</c> reloads v2
+            back into <c>loaded</c>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.UploadAndScan_WithCorruptedOrInvalidDllOnPhysicalDisk_ShouldRejectUploadAndQuarantineStagedBinaryAsync">
+            <summary>
+            Verifies physical disk security and quarantine behavior:
+            <see cref="T:MelloSilveiraTools.Plugins.Application.Commands.Upload.UploadPlugin"/> rejects non-managed binaries before touching disk, whereas a corrupted
+            binary placed directly inside <c>incoming</c> is quarantined to <c>quarantine</c> during scanning.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.InitializeAsync">
+            <summary>
+            No-op async initialization required by <see cref="T:Xunit.IAsyncLifetime"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.DisposeAsync">
+            <summary>
+            Disposes the DI container, cleans plugin shadow copies, and deletes temporary plugin storage directories on disk.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests">
+            <summary>
+            Acceptance tests verifying quarantine isolation: files in the incoming storage partition
+            that do not conform to naming conventions or lack valid managed .NET metadata must be
+            automatically moved to the quarantine partition without crashing or halting valid processing.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithMalformedFileNameInIncoming_ShouldMoveToQuarantinePartition">
+            <summary>
+            Verifies that an assembly in incoming storage lacking the mandatory versioning pattern
+            is isolated into the quarantine partition and removed from incoming.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithCorruptedNonManagedBinaryInIncoming_ShouldMoveToQuarantinePartition">
+            <summary>
+            Verifies that a binary file having a valid naming convention but containing corrupted
+            non-managed PE headers is moved to the quarantine partition.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithMixedCandidates_ShouldQuarantineInvalidAndDiscoverValid">
+            <summary>
+            Verifies that when valid and invalid candidate files coexist in the incoming storage partition,
+            invalid candidates are quarantined while valid assemblies are successfully discovered and returned.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Plugins.PluginUploadAcceptanceTests">
+            <summary>
+            Acceptance tests for plugin file uploads, verifying that valid managed .NET assemblies
+            are safely streamed to the incoming storage partition, while non-conforming or corrupted files
+            are rejected before persisting to storage.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithValidManagedAssembly_ShouldWriteToIncomingPartitionAndReturnMetadata">
+            <summary>
+            Verifies that uploading a valid managed .NET assembly with conforming naming convention
+            streams the payload to the incoming partition and returns accurate storage metadata.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithNonDllExtension_ShouldReturnBadRequestAndNotStoreFile">
+            <summary>
+            Verifies that uploading a file with a non-.dll extension is rejected with HTTP 400 Bad Request
+            and never touches storage.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithMalformedFileNamePattern_ShouldReturnBadRequestAndNotStoreFile">
+            <summary>
+            Verifies that uploading a file without the mandatory .v{major}.{minor}.{patch} version pattern
+            is rejected with HTTP 400 Bad Request and not persisted to storage.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithCorruptedOrNonManagedBinary_ShouldReturnBadRequestAndNotStoreFile">
+            <summary>
+            Verifies that uploading an unmanaged or corrupted binary file named as a DLL is rejected
+            by the PE validator and not persisted to storage.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithEmptyFile_ShouldReturnBadRequestAndNotStoreFile">
+            <summary>
+            Verifies that uploading an empty zero-byte file is rejected before any PE header processing.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests">
+            <summary>
+            Full-stack HTTP client-server acceptance tests over real Kestrel TCP sockets validating:
+            NDJSON streaming with HTTP chunked trailers (<see cref="F:MelloSilveiraTools.WebApi.Application.Models.ApplicationConstants.StreamStatusTrailerName"/>),
+            <see cref="M:MelloSilveiraTools.Plugins.Application.Endpoints.PluginEndpoints.MapPluginEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.Boolean,System.String)"/> multipart upload/load/list/cache routes,
+            Optimizations controllers (<c>ExperimentalDataController</c>, <c>ParametricSweepController</c>,
+            <c>PipelineProgressController</c>, and <c>StorageEntryMetadataController</c> CSV downloads).
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.InitializeAsync">
+            <summary>
+            Starts a live Kestrel host bound to <c>http://127.0.0.1:0</c> hosting all MVC controllers,
+            plugin minimal API endpoints, CRUD streaming endpoints, and diagnostic streaming error routes.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.DisposeAsync">
+            <summary>
+            Stops the Kestrel host and deletes temporary plugin and storage folders from disk.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.CrudStreamEndpoint_AndMidStreamError_OverRealKestrel_ShouldStreamNdjsonItemsAndEmitStatusTrailersAsync">
+            <summary>
+            Validates real Kestrel HTTP/1.1 chunked NDJSON streaming: verifies <c>/stream</c> delivers all items
+            and commits the <c>X-Stream-Status: success</c> trailer, while a mid-stream failure delivers initial
+            chunks followed by <c>X-Stream-Status: Faulted</c> readable over <see cref="T:System.Net.Http.HttpClient"/>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.PluginEndpoints_OverRealKestrel_ShouldUploadMultipartLoadPersistClearAndRestorePluginsAsync">
+            <summary>
+            Validates <see cref="M:MelloSilveiraTools.Plugins.Application.Endpoints.PluginEndpoints.MapPluginEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.Boolean,System.String)"/> over real Kestrel HTTP requests:
+            multipart DLL upload to physical disk, loading all staged plugins, querying the plugin registry,
+            persisting cache to file, clearing cache, and restoring cache from disk.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.OptimizationsControllers_OverRealKestrel_ShouldProcessExperimentalDataStreamProgressRunSweepAndDownloadCsvAsync">
+            <summary>
+            Executes a complete Optimizations workflow over real Kestrel HTTP calls:
+            submits <c>POST /api/v1/experimental-data/process</c> for "Fung" using the real <c>LCA_02_07_21_L38_D11</c>
+            CSV files, streams live <see cref="T:MelloSilveiraTools.Core.Pipelines.Models.PipelineProgressEvent"/> NDJSON chunks via
+            <c>GET /api/v1/pipelines/{id}/progress</c>, chains <c>POST /api/v1/parametric-sweeps/process-from-experimental-data</c>,
+            streams the sweep progress NDJSON, and downloads generated physical CSV artifacts via
+            <c>GET /api/v1/storage-entry-metadata/{fileId}/download</c>.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests">
+            <summary>
+            End-to-end client-server acceptance tests running a real Kestrel HTTP server bound to an
+            ephemeral loopback TCP port (<c>127.0.0.1:0</c>), validating full CRUD round-trips,
+            <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.ResiliencePipelines.ApiServiceAgentResiliencePipeline"/> Polly retries against real 503 responses,
+            JWE bearer authentication and token refresh, and <c>ExceptionHandlingHttpMiddleware</c>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.InitializeAsync">
+            <summary>
+            Starts a live Kestrel host bound to <c>http://127.0.0.1:0</c> with real WebApi DI wiring,
+            JWE authentication, exception middleware, CRUD endpoints for <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/>,
+            and deterministic transient-503 / unhandled-exception diagnostic endpoints.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.DisposeAsync">
+            <summary>
+            Stops and disposes the Kestrel host instance and ephemeral TLS certificate cleanly after test execution.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ApiServiceAgent_OverRealKestrelTcp_ShouldExecuteFullCrudLifecycleForStorageEntryMetadataEntityAsync">
+            <summary>
+            Executes the full HTTP CRUD lifecycle (POST, GET by id, GET paged, PUT, DELETE, GET after delete)
+            over real Kestrel TCP sockets using <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.Services.ApiServiceAgent.ApiServiceAgentBase"/> against
+            <c>MapCrud&lt;StorageEntryMetadataEntity, StorageEntryMetadataFilter&gt;</c>.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ApiServiceAgent_WhenServerReturnsTransient503Twice_ShouldRetryViaPollyPipelineAndSucceedOnThirdAttemptAsync">
+            <summary>
+            Verifies that <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.ResiliencePipelines.ApiServiceAgentResiliencePipeline"/> automatically retries twice when the real
+            Kestrel endpoint returns HTTP <c>503 Service Unavailable</c> and succeeds cleanly on the 3rd attempt.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.JweAuthentication_OverRealKestrel_ShouldRejectMissingOrTamperedTokenWith401AndAcceptValidJweTokenAsync">
+            <summary>
+            Verifies encrypted JWE token generation, real Kestrel <c>JwtBearer</c> middleware enforcement
+            (401 on missing/tampered token, 200 on valid JWE token), and token refresh lifecycle.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.HttpsWithSelfSignedCertificate_OverRealKestrel_ShouldEstablishTlsAndServeProtectedJweEndpointAsync">
+            <summary>
+            Establishes a real TLS 1.2/1.3 HTTPS connection over Kestrel using an ephemeral self-signed X.509 certificate
+            and verifies authenticated JWE bearer access over HTTPS.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ExceptionHandlingHttpMiddleware_WhenEndpointThrows_ShouldReturnStructured500JsonResultAsync">
+            <summary>
+            Verifies that unhandled exceptions raised inside Kestrel request execution are intercepted by
+            <c>ExceptionHandlingHttpMiddleware</c> and mapped to an HTTP 500 JSON <see cref="T:MelloSilveiraTools.Core.Models.Result"/> response.
             </summary>
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.AcceptanceTestHelpers">
@@ -893,506 +1403,10 @@
             return HTTP 404 without writing orphan CSV files to physical disk.
             </summary>
         </member>
-        <member name="T:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor">
+        <member name="T:AcceptanceTests.GlobalServiceProvider">
             <summary>
-            Custom test processor tracking processable types found within loaded plugin assemblies.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.ProcessableType">
-            <inheritdoc/>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.ProcessedTypes">
-            <summary>
-            Gets the list of types successfully processed by this instance.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.TestPluginTypeProcessor.Process(System.Type,MelloSilveiraTools.Plugins.Infrastructure.Models.PluginRegistrationContext)">
-            <inheritdoc/>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.Helpers.PluginTestFixture">
-            <summary>
-            Test fixture managing an isolated dependency injection container, mocked file storage instances,
-            and configured plugin settings for acceptance test executions.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.LocalStorage">
-            <summary>
-            In-memory storage mock targeting <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.Local"/>.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.AwsS3Storage">
-            <summary>
-            In-memory storage mock targeting <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.TypeProcessor">
-            <summary>
-            Custom type processor observing discovered types.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Settings">
-            <summary>
-            Configured plugin settings for the container.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Services">
-            <summary>
-            The service collection defining all application and plugin service registrations.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.ServiceProvider">
-            <summary>
-            The active service provider instance.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider,System.String,System.Nullable{System.TimeSpan},System.Nullable{System.TimeSpan})">
-            <summary>
-            Initializes a new instance of the <see cref="T:AcceptanceTests.Plugins.Helpers.PluginTestFixture"/> class.
-            </summary>
-            <param name="storageProvider">The storage provider technology to configure in settings.</param>
-            <param name="directory">Root directory or context name for plugins.</param>
-            <param name="pollInterval">Poll interval for the orchestrator background service.</param>
-            <param name="retention">Retention period for previous plugin versions.</param>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.CreateScope">
-            <summary>
-            Creates a new scoped lifetime container.
-            </summary>
-            <returns>A newly created <see cref="T:Microsoft.Extensions.DependencyInjection.IServiceScope"/>.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.RebuildServiceProvider">
-            <summary>
-            Rebuilds the root service provider after registering additional services into <see cref="P:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Services"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetValidPluginBytes">
-            <summary>
-            Gets a byte buffer representing a valid managed .NET assembly read from the current runtime.
-            </summary>
-            <returns>The raw assembly bytes.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetNonManagedPluginBytes">
-            <summary>
-            Gets a byte buffer representing an unmanaged native PE binary without CLR metadata.
-            </summary>
-            <returns>The raw byte array.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.GetCorruptedPluginBytes">
-            <summary>
-            Gets a byte buffer representing arbitrary corrupted, non-PE binary bytes.
-            </summary>
-            <returns>The raw byte array.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.CreateInMemoryRepository">
-            <summary>
-            Creates an in-memory <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> mock supporting <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/>
-            and <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginSubmissionEntity"/> persistence, querying, and rollback deletion.
-            </summary>
-            <returns>A configured thread-safe <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> mock instance.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.Dispose">
-            <inheritdoc/>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestFixture.DisposeAsync">
-            <inheritdoc/>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock">
-            <summary>
-            High-fidelity in-memory test double and mock for <see cref="T:MelloSilveiraTools.Core.Files.Providers.IFileStorageService"/>,
-            backing file operations across canonical partitions (incoming, loaded, archive, quarantine, cache)
-            in an in-memory thread-safe dictionary.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Mock">
-            <summary>
-            Gets the underlying Moq instance configured with in-memory storage semantics.
-            </summary>
-        </member>
-        <member name="P:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Provider">
-            <summary>
-            Gets the storage provider technology simulated by this mock instance.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.#ctor(MelloSilveiraTools.Core.Files.Models.StorageProvider)">
-            <summary>
-            Initializes a new instance of the <see cref="T:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock"/> class.
-            </summary>
-            <param name="provider">The storage provider technology to simulate.</param>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.AddFile(System.String,System.String,System.String,System.Byte[])">
-            <summary>
-            Seeds or overwrites a file directly into the specified context and partition.
-            </summary>
-            <param name="identifier">Business domain identifier.</param>
-            <param name="partition">Canonical storage partition name.</param>
-            <param name="fileName">File name with extension.</param>
-            <param name="content">Raw file payload bytes.</param>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.FileExists(System.String,System.String,System.String)">
-            <summary>
-            Checks whether a file exists at the specified context and partition.
-            </summary>
-            <param name="identifier">Business domain identifier.</param>
-            <param name="partition">Canonical storage partition name.</param>
-            <param name="fileName">File name with extension.</param>
-            <returns><c>true</c> if the file exists; otherwise, <c>false</c>.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.GetFileBytes(System.String,System.String,System.String)">
-            <summary>
-            Retrieves file bytes for a specific file residing in the specified partition, or <c>null</c> if not found.
-            </summary>
-            <param name="identifier">Business domain identifier.</param>
-            <param name="partition">Canonical storage partition name.</param>
-            <param name="fileName">File name with extension.</param>
-            <returns>The raw byte array, or <c>null</c>.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.GetFilesInPartition(System.String,System.String)">
-            <summary>
-            Lists all file names currently stored in the given context and partition.
-            </summary>
-            <param name="identifier">Business domain identifier.</param>
-            <param name="partition">Canonical storage partition name.</param>
-            <returns>A read-only list of file names.</returns>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.Helpers.PluginTestStorageMock.Clear">
-            <summary>
-            Clears all stored files from memory.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginCacheAcceptanceTests">
-            <summary>
-            Acceptance tests for plugin cache persistence, verifying that memory cache states
-            serialize accurately into the cache storage partition (e.g. <c>plugin-cache.json</c>)
-            and survive memory purges through full state restoration.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAcceptanceTests.PersistAndRestoreCacheAsync_ShouldRoundTripRegisteredPluginsThroughStoragePartition">
-            <summary>
-            Verifies that registered plugin states can be persisted to a JSON file in the cache partition,
-            survive an in-memory cache purge, and be successfully restored.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAcceptanceTests.ClearCacheAsync_ShouldPurgeInMemoryEntries">
-            <summary>
-            Verifies that calling <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ClearAsync"/> flushes all active
-            memory cache entries across versions.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests">
-            <summary>
-            Acceptance tests validating runtime plugin registration into <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/>
-            and resolution via <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>, plus round-trip cache persistence and restoration
-            against both physical JSON files (<c>plugin-cache.json</c>) and <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> database routing.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.#ctor">
-            <summary>
-            Initializes an isolated DI container backed by real <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/>,
-            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/>, <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>, and an in-memory
-            <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/> spy for database cache persistence testing.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.LoadPluginsOnRuntime_ShouldRegisterPluginTypesInDynamicServiceProviderAndResolveViaServiceLocatorAsync">
-            <summary>
-            Verifies that loading a plugin at runtime registers its processable types in
-            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and resolves singleton instances identically via
-            both <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and <see cref="T:MelloSilveiraTools.Core.Providers.ServiceLocator"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.PersistAndRestoreCache_ToFileTargetOnPhysicalDisk_ShouldWriteJsonAndRestoreAfterClearAsync">
-            <summary>
-            Verifies that persisting the two-level <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.PluginCache"/> to the <c>file</c> target
-            writes a real <c>plugin-cache.json</c> file on physical disk and accurately restores cached entries
-            across multiple versions after <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ClearAsync"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.PersistAndRestoreCache_ToDatabaseTargetViaHttpContextRouteValue_ShouldUpsertAndRestoreFromRepositoryAsync">
-            <summary>
-            Verifies that routing <c>{target} = "database"</c> via <see cref="P:Microsoft.AspNetCore.Http.HttpContext.Request"/>
-            resolves <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.DatabasePluginCachePersistence"/>, upserts <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Persistences.PluginCacheEntity"/> rows
-            via <see cref="T:MelloSilveiraTools.Database.Repositories.IRepository"/>, clears the in-memory cache, and restores entries back from repository rows.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.InitializeAsync">
-            <summary>
-            No-op async initialization required by <see cref="T:Xunit.IAsyncLifetime"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginCacheAndDynamicDiAcceptanceTests.DisposeAsync">
-            <summary>
-            Disposes the DI container and cleans up temporary plugin storage directories on disk.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests">
-            <summary>
-            Acceptance tests for plugin discovery and loading lifecycles, verifying that assemblies
-            are inspected, processable types are wired into static or dynamic DI containers, and
-            files transition safely from incoming to loaded storage partitions.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.AddPluginServicesAsync_WithIncomingPlugin_ShouldPromoteToLoadedAndRegisterTypes">
-            <summary>
-            Verifies that executing the startup DI bootstrapping extension <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServicesAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,System.Threading.CancellationToken)"/>
-            scans incoming files, executes type processing into the static container, and promotes the assembly to the loaded partition.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.LoadPluginsOnStartupAsync_WithDiscoveredIncomingAssembly_ShouldPromoteToLoadedFolder">
-            <summary>
-            Verifies that <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.LoadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/> reads an incoming plugin assembly,
-            marks it as fully loaded in cache, and moves the physical file from incoming to loaded partition.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.LoadPluginsOnRuntimeAsync_WithNewerVersion_ShouldPromoteToLoadedAndRegisterInDynamicProvider">
-            <summary>
-            Verifies that loading a newer plugin version at runtime registers the exported types into
-            <see cref="T:MelloSilveiraTools.Core.Providers.Dynamics.IDynamicServiceProvider"/> and moves the new assembly into the loaded partition.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginLifecycleAcceptanceTests.ReloadPluginsOnStartupAsync_WithLoadedPlugin_ShouldMoveBackToIncomingAndReload">
-            <summary>
-            Verifies that calling <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.ReloadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Boolean,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/> on an already loaded plugin
-            re-reads the assembly from storage and ensures type registrations are re-evaluated.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginMultiStorageAcceptanceTests">
-            <summary>
-            Acceptance tests verifying that <see cref="N:MelloSilveiraTools.Plugins"/> is fully storage-agnostic:
-            changing <see cref="P:MelloSilveiraTools.Plugins.Infrastructure.PluginSettings.StorageProvider"/> to an external cloud or alternative provider
-            (e.g. <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>) binds all operations to that keyed storage implementation
-            without modifying application behavior.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginMultiStorageAcceptanceTests.PluginSystem_WhenConfiguredWithAwsS3_ShouldOperateExclusivelyOnAwsS3Storage">
-            <summary>
-            Verifies that when configured with <see cref="F:MelloSilveiraTools.Core.Files.Models.StorageProvider.AwsS3"/>, upload, startup discovery,
-            promotion, and cache persistence execute exclusively against the AWS S3 storage mock,
-            leaving local storage untouched.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests">
-            <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.Services.PluginOrchestratorBackgroundService"/>, verifying automated
-            runtime inspection, newer version promotion, and archival of superseded versions past retention.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenNewVersionArrivesAndRetentionElapsed_ShouldPromoteAndArchiveOldVersion">
-            <summary>
-            Verifies that when a newer version arrives in the incoming partition and the previous version's
-            retention period has elapsed, the orchestrator promotes the new version to loaded and archives the old version.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenNewVersionArrivesAndRetentionActive_ShouldPromoteAndRetainPreviousVersion">
-            <summary>
-            Verifies that when a newer version arrives and the retention period for the previous version
-            has not yet elapsed, the orchestrator promotes the new version without evicting the previous one yet.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginOrchestratorAcceptanceTests.Orchestrator_WhenOlderVersionArrivesInIncoming_ShouldIgnoreFile">
-            <summary>
-            Verifies that if an older plugin version file is placed in incoming while a higher version
-            is already loaded, the orchestrator ignores the older file without modifying loaded state.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests">
-            <summary>
-            Physical-disk acceptance tests for plugin assembly upload, startup/runtime loading,
-            partition movement across <c>incoming</c>, <c>loaded</c>, and <c>quarantine</c> using real
-            <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/> on Windows disk (without storage mocks).
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.#ctor">
-            <summary>
-            Initializes an isolated DI container backed by a unique temporary local storage directory
-            and real <see cref="T:MelloSilveiraTools.Core.Files.Providers.Local.LocalFileStorageService"/> registrations.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.UploadAndLoadPluginsOnStartup_OnPhysicalDisk_ShouldWriteToIncomingMoveToLoadedAndRegisterInServicesAsync">
-            <summary>
-            Uploads a valid managed .NET assembly via <see cref="T:MelloSilveiraTools.Plugins.Application.Commands.Upload.UploadPlugin"/> to physical disk,
-            invokes <see cref="M:MelloSilveiraTools.Plugins.Infrastructure.Services.IPluginService.LoadPluginsOnStartupAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Nullable{MelloSilveiraTools.Plugins.Infrastructure.Models.PluginVersion},System.Threading.CancellationToken)"/>, and verifies that the DLL
-            physically moves from <c>incoming</c> to <c>loaded</c>, enters <see cref="T:MelloSilveiraTools.Plugins.Infrastructure.PluginCache"/>,
-            and registers its types in the startup <see cref="T:Microsoft.Extensions.DependencyInjection.IServiceCollection"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.LoadAndReloadPluginsOnRuntime_WithForceLoadFalseAndTrue_ShouldMovePhysicalDllBetweenIncomingAndLoadedAsync">
-            <summary>
-            Verifies physical disk partition transitions during runtime load and reload operations:
-            loading v1 and v2 moves both DLLs to <c>loaded</c>, <c>forceLoad: false</c> moves v1 back to
-            <c>incoming</c> while leaving v2 in <c>loaded</c>, and <c>forceLoad: true</c> reloads v2
-            back into <c>loaded</c>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.UploadAndScan_WithCorruptedOrInvalidDllOnPhysicalDisk_ShouldRejectUploadAndQuarantineStagedBinaryAsync">
-            <summary>
-            Verifies physical disk security and quarantine behavior:
-            <see cref="T:MelloSilveiraTools.Plugins.Application.Commands.Upload.UploadPlugin"/> rejects non-managed binaries before touching disk, whereas a corrupted
-            binary placed directly inside <c>incoming</c> is quarantined to <c>quarantine</c> during scanning.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.InitializeAsync">
-            <summary>
-            No-op async initialization required by <see cref="T:Xunit.IAsyncLifetime"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginPhysicalDiskLifecycleAcceptanceTests.DisposeAsync">
-            <summary>
-            Disposes the DI container, cleans plugin shadow copies, and deletes temporary plugin storage directories on disk.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests">
-            <summary>
-            Acceptance tests verifying quarantine isolation: files in the incoming storage partition
-            that do not conform to naming conventions or lack valid managed .NET metadata must be
-            automatically moved to the quarantine partition without crashing or halting valid processing.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithMalformedFileNameInIncoming_ShouldMoveToQuarantinePartition">
-            <summary>
-            Verifies that an assembly in incoming storage lacking the mandatory versioning pattern
-            is isolated into the quarantine partition and removed from incoming.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithCorruptedNonManagedBinaryInIncoming_ShouldMoveToQuarantinePartition">
-            <summary>
-            Verifies that a binary file having a valid naming convention but containing corrupted
-            non-managed PE headers is moved to the quarantine partition.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginQuarantineAcceptanceTests.ScanAsync_WithMixedCandidates_ShouldQuarantineInvalidAndDiscoverValid">
-            <summary>
-            Verifies that when valid and invalid candidate files coexist in the incoming storage partition,
-            invalid candidates are quarantined while valid assemblies are successfully discovered and returned.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.Plugins.PluginUploadAcceptanceTests">
-            <summary>
-            Acceptance tests for plugin file uploads, verifying that valid managed .NET assemblies
-            are safely streamed to the incoming storage partition, while non-conforming or corrupted files
-            are rejected before persisting to storage.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithValidManagedAssembly_ShouldWriteToIncomingPartitionAndReturnMetadata">
-            <summary>
-            Verifies that uploading a valid managed .NET assembly with conforming naming convention
-            streams the payload to the incoming partition and returns accurate storage metadata.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithNonDllExtension_ShouldReturnBadRequestAndNotStoreFile">
-            <summary>
-            Verifies that uploading a file with a non-.dll extension is rejected with HTTP 400 Bad Request
-            and never touches storage.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithMalformedFileNamePattern_ShouldReturnBadRequestAndNotStoreFile">
-            <summary>
-            Verifies that uploading a file without the mandatory .v{major}.{minor}.{patch} version pattern
-            is rejected with HTTP 400 Bad Request and not persisted to storage.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithCorruptedOrNonManagedBinary_ShouldReturnBadRequestAndNotStoreFile">
-            <summary>
-            Verifies that uploading an unmanaged or corrupted binary file named as a DLL is rejected
-            by the PE validator and not persisted to storage.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.Plugins.PluginUploadAcceptanceTests.UploadAsync_WithEmptyFile_ShouldReturnBadRequestAndNotStoreFile">
-            <summary>
-            Verifies that uploading an empty zero-byte file is rejected before any PE header processing.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests">
-            <summary>
-            Full-stack HTTP client-server acceptance tests over real Kestrel TCP sockets validating:
-            NDJSON streaming with HTTP chunked trailers (<see cref="F:MelloSilveiraTools.WebApi.Application.Models.ApplicationConstants.StreamStatusTrailerName"/>),
-            <see cref="M:MelloSilveiraTools.Plugins.Application.Endpoints.PluginEndpoints.MapPluginEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.Boolean,System.String)"/> multipart upload/load/list/cache routes,
-            Optimizations controllers (<c>ExperimentalDataController</c>, <c>ParametricSweepController</c>,
-            <c>PipelineProgressController</c>, and <c>StorageEntryMetadataController</c> CSV downloads).
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.InitializeAsync">
-            <summary>
-            Starts a live Kestrel host bound to <c>http://127.0.0.1:0</c> hosting all MVC controllers,
-            plugin minimal API endpoints, CRUD streaming endpoints, and diagnostic streaming error routes.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.DisposeAsync">
-            <summary>
-            Stops the Kestrel host and deletes temporary plugin and storage folders from disk.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.CrudStreamEndpoint_AndMidStreamError_OverRealKestrel_ShouldStreamNdjsonItemsAndEmitStatusTrailersAsync">
-            <summary>
-            Validates real Kestrel HTTP/1.1 chunked NDJSON streaming: verifies <c>/stream</c> delivers all items
-            and commits the <c>X-Stream-Status: success</c> trailer, while a mid-stream failure delivers initial
-            chunks followed by <c>X-Stream-Status: Faulted</c> readable over <see cref="T:System.Net.Http.HttpClient"/>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.PluginEndpoints_OverRealKestrel_ShouldUploadMultipartLoadPersistClearAndRestorePluginsAsync">
-            <summary>
-            Validates <see cref="M:MelloSilveiraTools.Plugins.Application.Endpoints.PluginEndpoints.MapPluginEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.Boolean,System.String)"/> over real Kestrel HTTP requests:
-            multipart DLL upload to physical disk, loading all staged plugins, querying the plugin registry,
-            persisting cache to file, clearing cache, and restoring cache from disk.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiEndpointsAndStreamingAcceptanceTests.OptimizationsControllers_OverRealKestrel_ShouldProcessExperimentalDataStreamProgressRunSweepAndDownloadCsvAsync">
-            <summary>
-            Executes a complete Optimizations workflow over real Kestrel HTTP calls:
-            submits <c>POST /api/v1/experimental-data/process</c> for "Fung" using the real <c>LCA_02_07_21_L38_D11</c>
-            CSV files, streams live <see cref="T:MelloSilveiraTools.Core.Pipelines.Models.PipelineProgressEvent"/> NDJSON chunks via
-            <c>GET /api/v1/pipelines/{id}/progress</c>, chains <c>POST /api/v1/parametric-sweeps/process-from-experimental-data</c>,
-            streams the sweep progress NDJSON, and downloads generated physical CSV artifacts via
-            <c>GET /api/v1/storage-entry-metadata/{fileId}/download</c>.
-            </summary>
-        </member>
-        <member name="T:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests">
-            <summary>
-            End-to-end client-server acceptance tests running a real Kestrel HTTP server bound to an
-            ephemeral loopback TCP port (<c>127.0.0.1:0</c>), validating full CRUD round-trips,
-            <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.ResiliencePipelines.ApiServiceAgentResiliencePipeline"/> Polly retries against real 503 responses,
-            JWE bearer authentication and token refresh, and <c>ExceptionHandlingHttpMiddleware</c>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.InitializeAsync">
-            <summary>
-            Starts a live Kestrel host bound to <c>http://127.0.0.1:0</c> with real WebApi DI wiring,
-            JWE authentication, exception middleware, CRUD endpoints for <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.StorageEntryMetadataEntity"/>,
-            and deterministic transient-503 / unhandled-exception diagnostic endpoints.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.DisposeAsync">
-            <summary>
-            Stops and disposes the Kestrel host instance and ephemeral TLS certificate cleanly after test execution.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ApiServiceAgent_OverRealKestrelTcp_ShouldExecuteFullCrudLifecycleForStorageEntryMetadataEntityAsync">
-            <summary>
-            Executes the full HTTP CRUD lifecycle (POST, GET by id, GET paged, PUT, DELETE, GET after delete)
-            over real Kestrel TCP sockets using <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.Services.ApiServiceAgent.ApiServiceAgentBase"/> against
-            <c>MapCrud&lt;StorageEntryMetadataEntity, StorageEntryMetadataFilter&gt;</c>.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ApiServiceAgent_WhenServerReturnsTransient503Twice_ShouldRetryViaPollyPipelineAndSucceedOnThirdAttemptAsync">
-            <summary>
-            Verifies that <see cref="T:MelloSilveiraTools.WebApi.Infrastructure.ResiliencePipelines.ApiServiceAgentResiliencePipeline"/> automatically retries twice when the real
-            Kestrel endpoint returns HTTP <c>503 Service Unavailable</c> and succeeds cleanly on the 3rd attempt.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.JweAuthentication_OverRealKestrel_ShouldRejectMissingOrTamperedTokenWith401AndAcceptValidJweTokenAsync">
-            <summary>
-            Verifies encrypted JWE token generation, real Kestrel <c>JwtBearer</c> middleware enforcement
-            (401 on missing/tampered token, 200 on valid JWE token), and token refresh lifecycle.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.HttpsWithSelfSignedCertificate_OverRealKestrel_ShouldEstablishTlsAndServeProtectedJweEndpointAsync">
-            <summary>
-            Establishes a real TLS 1.2/1.3 HTTPS connection over Kestrel using an ephemeral self-signed X.509 certificate
-            and verifies authenticated JWE bearer access over HTTPS.
-            </summary>
-        </member>
-        <member name="M:AcceptanceTests.WebApi.WebApiKestrelClientServerAcceptanceTests.ExceptionHandlingHttpMiddleware_WhenEndpointThrows_ShouldReturnStructured500JsonResultAsync">
-            <summary>
-            Verifies that unhandled exceptions raised inside Kestrel request execution are intercepted by
-            <c>ExceptionHandlingHttpMiddleware</c> and mapped to an HTTP 500 JSON <see cref="T:MelloSilveiraTools.Core.Models.Result"/> response.
+            Central dependency injection container for all acceptance tests. 
+            Created exactly once per application domain (eliminates duplication across generic types).
             </summary>
         </member>
     </members>
