@@ -1,4 +1,9 @@
+using System.Security.Cryptography;
+using MelloSilveiraTools.Legal.Finance.Services;
+using MelloSilveiraTools.Legal.Services;
+using MelloSilveiraTools.WebApi.Authentication;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MelloSilveiraTools.Legal;
 
@@ -8,7 +13,8 @@ namespace MelloSilveiraTools.Legal;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers <see cref="LegalSettings"/> and core legal domain services.
+    /// Registers <see cref="LegalSettings"/>, transactional finance engine, joined query service,
+    /// and signed document download token service.
     /// </summary>
     /// <param name="services">Service collection receiving registrations.</param>
     /// <param name="legalSettings">Optional legal domain configuration settings.</param>
@@ -18,6 +24,24 @@ public static class DependencyInjection
         LegalSettings? legalSettings = null)
     {
         LegalSettings resolvedSettings = legalSettings ?? new LegalSettings();
-        return services.AddSingleton(resolvedSettings);
+        services.AddSingleton(resolvedSettings);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ILegalFinanceService, LegalFinanceService>();
+        services.TryAddSingleton<ILegalQueryService, LegalQueryService>();
+        services.TryAddSingleton<IDocumentDownloadTokenService>(serviceProvider =>
+        {
+            TimeProvider timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
+            string? signingKey = resolvedSettings.DocumentDownloadSigningKey;
+            if (string.IsNullOrWhiteSpace(signingKey))
+                signingKey = serviceProvider.GetService<JwtSettings>()?.SigningKey;
+
+            if (string.IsNullOrWhiteSpace(signingKey))
+                signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+            return new DocumentDownloadTokenService(timeProvider, signingKey, resolvedSettings.DocumentDownloadTokenTtlSeconds);
+        });
+
+        return services;
     }
 }

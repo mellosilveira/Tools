@@ -7,6 +7,8 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Core.Services.Email;
 using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
+using MelloSilveiraTools.Legal;
+using MelloSilveiraTools.Legal.Integrations;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData;
@@ -156,6 +158,16 @@ public sealed record Settings
     /// Gets optional external OAuth/OIDC provider configuration.
     /// </summary>
     public ExternalAuthSettings? ExternalAuth { get; init; }
+
+    /// <summary>
+    /// Gets optional legal domain module settings.
+    /// </summary>
+    public LegalSettings? Legal { get; init; }
+
+    /// <summary>
+    /// Gets optional external legal integrations settings (DataJud, DJEN, BrasilAPI, BCB, and BYOK AI).
+    /// </summary>
+    public LegalIntegrationsSettings? LegalIntegrations { get; init; }
 
     private static readonly HashSet<string> KnownPlaceholderSecrets = new(StringComparer.Ordinal)
     {

@@ -231,6 +231,16 @@
             Gets optional external OAuth/OIDC provider configuration.
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.WebApi.Host.Settings.Legal">
+            <summary>
+            Gets optional legal domain module settings.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.WebApi.Host.Settings.LegalIntegrations">
+            <summary>
+            Gets optional external legal integrations settings (DataJud, DJEN, BrasilAPI, BCB, and BYOK AI).
+            </summary>
+        </member>
         <member name="M:MelloSilveiraTools.WebApi.Host.Settings.Validate(System.Boolean)">
             <summary>
             Validates critical runtime prerequisites eagerly before building the application container.

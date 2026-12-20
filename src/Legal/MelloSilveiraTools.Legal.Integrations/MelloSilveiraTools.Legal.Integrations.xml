@@ -4,6 +4,968 @@
         <name>MelloSilveiraTools.Legal.Integrations</name>
     </assembly>
     <members>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Access.IUserAccessService">
+            <summary>
+            Transactional user access management service ported from the <c>setUserAccess</c> edge function.
+            Coordinates <c>company_memberships</c>, <c>user_access_levels</c>, <c>clients.portal_user_id</c>,
+            and <c>audit_logs</c> inside a single ACID PostgreSQL transaction.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Access.IUserAccessService.SetUserAccessAsync(MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest,System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Updates a user's membership role, status, permissions, confidentiality tiers, and optional
+            <c>ClientPortal</c> client link atomically within a database transaction.
+            </summary>
+            <param name="request">Access update parameters.</param>
+            <param name="actorUserId">Identifier of the administrator performing the change.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Updated access snapshot.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants">
+            <summary>
+            Canonical tenant role and confidentiality-level constants enforced by <c>IUserAccessService</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants.ValidRoles">
+            <summary>Allowed tenant roles matching <c>ck_company_memberships_role</c>.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants.ValidStatuses">
+            <summary>Allowed membership statuses matching <c>ck_company_memberships_status</c>.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants.ValidConfidentialityLevels">
+            <summary>Allowed confidentiality tiers.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest">
+            <summary>
+            Request payload for transactionally updating a user's company membership, confidentiality levels,
+            optional <c>ClientPortal</c> client link, and audit trail.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.CompanyId">
+            <summary>Target company tenant identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.UserId">
+            <summary>Target user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.Role">
+            <summary>Optional tenant role matching <see cref="F:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants.ValidRoles"/>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.AccessLevel">
+            <summary>Optional coarse access level descriptor stored on <c>company_memberships.access_level</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.PermissionsJson">
+            <summary>Optional fine-grained JSON permissions override stored on <c>company_memberships.permissions_json</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.Status">
+            <summary>Optional membership lifecycle status matching <see cref="F:MelloSilveiraTools.Legal.Integrations.Access.UserAccessConstants.ValidStatuses"/>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.IsActive">
+            <summary>Optional active flag for <c>company_memberships.is_active</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.AllowedLevels">
+            <summary>Optional confidentiality levels persisted to <c>user_access_levels.access_levels_json</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.Notes">
+            <summary>Optional administrative notes saved on <c>user_access_levels.notes</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.LinkedClientId">
+            <summary>
+            Optional client identifier (<c>clients.id</c>) to link for <c>ClientPortal</c> access.
+            Supply <c>0</c> to unlink any client previously linked to <see cref="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.UserId"/> in this company.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest.IpAddress">
+            <summary>Optional originating client IP address recorded in <c>audit_logs.ip_address</c>.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessResponse">
+            <summary>
+            Updated membership and access snapshot returned by <c>IUserAccessService.SetUserAccessAsync</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessResponse.#ctor(System.Int64,System.Int64,System.Int64,System.String,System.String,System.String,System.String,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.Nullable{System.Int64})">
+            <summary>
+            Updated membership and access snapshot returned by <c>IUserAccessService.SetUserAccessAsync</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Access.UserAccessService">
+            <summary>
+            Thread-safe, Native AOT-compatible transactional user access service coordinating
+            <c>company_memberships</c>, <c>user_access_levels</c>, <c>clients.portal_user_id</c>, and <c>audit_logs</c>.
+            </summary>
+            <param name="repository">Repository executing validations and single-attempt ACID transactions.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Access.UserAccessService.#ctor(MelloSilveiraTools.Database.Repositories.IRepository,System.TimeProvider)">
+            <summary>
+            Thread-safe, Native AOT-compatible transactional user access service coordinating
+            <c>company_memberships</c>, <c>user_access_levels</c>, <c>clients.portal_user_id</c>, and <c>audit_logs</c>.
+            </summary>
+            <param name="repository">Repository executing validations and single-attempt ACID transactions.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Access.UserAccessService.SetUserAccessAsync(MelloSilveiraTools.Legal.Integrations.Access.SetUserAccessRequest,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants">
+            <summary>
+            Supported AI gateway provider identifiers and task constants.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderOpenAi">
+            <summary>OpenAI provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderGroq">
+            <summary>Groq OpenAI-compatible provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderOpenRouter">
+            <summary>OpenRouter OpenAI-compatible provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderCustomOpenAiCompatible">
+            <summary>Custom OpenAI-compatible server provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderGemini">
+            <summary>Google Gemini provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ProviderAnthropic">
+            <summary>Anthropic Messages provider identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskPublicationAnalysis">
+            <summary>Task identifier for official publication analysis.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskMovementsExplain">
+            <summary>Task identifier for explaining court movements to clients.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskDocumentSummary">
+            <summary>Task identifier for summarizing a vaulted document.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskSimplifyText">
+            <summary>Task identifier for simplifying legal text for clients.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskMinutaReview">
+            <summary>Task identifier for reviewing a draft contract or legal minute.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.TaskMinutaRewrite">
+            <summary>Task identifier for rewriting a draft contract or legal minute.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants.ConfidentialityLevels">
+            <summary>Ordered confidentiality tiers from least sensitive to most restricted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary">
+            <summary>
+            Non-sensitive summary of a tenant's BYOK AI provider configuration.
+            </summary>
+            <param name="Configured">Indicates whether an active provider and API key (tenant or fallback) are available.</param>
+            <param name="Provider">Configured provider identifier.</param>
+            <param name="ModelName">Configured model name.</param>
+            <param name="CustomBaseUrl">Optional custom base URL for OpenAI-compatible servers.</param>
+            <param name="MaxAllowedConfidentiality">Maximum confidentiality tier permitted for external AI transmission.</param>
+            <param name="MaskPiiBeforeSend">Indicates whether CPF, CNPJ, and email values are masked before sending prompts.</param>
+            <param name="Active">Indicates whether the configuration is active.</param>
+            <param name="ApiKeyLast4">Last four characters of the stored tenant API key, when present.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.#ctor(System.Boolean,System.String,System.String,System.String,System.String,System.Boolean,System.Boolean,System.String)">
+            <summary>
+            Non-sensitive summary of a tenant's BYOK AI provider configuration.
+            </summary>
+            <param name="Configured">Indicates whether an active provider and API key (tenant or fallback) are available.</param>
+            <param name="Provider">Configured provider identifier.</param>
+            <param name="ModelName">Configured model name.</param>
+            <param name="CustomBaseUrl">Optional custom base URL for OpenAI-compatible servers.</param>
+            <param name="MaxAllowedConfidentiality">Maximum confidentiality tier permitted for external AI transmission.</param>
+            <param name="MaskPiiBeforeSend">Indicates whether CPF, CNPJ, and email values are masked before sending prompts.</param>
+            <param name="Active">Indicates whether the configuration is active.</param>
+            <param name="ApiKeyLast4">Last four characters of the stored tenant API key, when present.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.Configured">
+            <summary>Indicates whether an active provider and API key (tenant or fallback) are available.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.Provider">
+            <summary>Configured provider identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.ModelName">
+            <summary>Configured model name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.CustomBaseUrl">
+            <summary>Optional custom base URL for OpenAI-compatible servers.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.MaxAllowedConfidentiality">
+            <summary>Maximum confidentiality tier permitted for external AI transmission.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.MaskPiiBeforeSend">
+            <summary>Indicates whether CPF, CNPJ, and email values are masked before sending prompts.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.Active">
+            <summary>Indicates whether the configuration is active.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiProviderConfigSummary.ApiKeyLast4">
+            <summary>Last four characters of the stored tenant API key, when present.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest">
+            <summary>
+            Request payload to create or update a tenant's BYOK AI provider configuration.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.Provider">
+            <summary>Provider identifier (<c>openai</c>, <c>groq</c>, <c>openrouter</c>, <c>custom_openai_compatible</c>, <c>gemini</c>, or <c>anthropic</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.ModelName">
+            <summary>Target model name on the selected provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.CustomBaseUrl">
+            <summary>Optional base URL required only when <see cref="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.Provider"/> is <c>custom_openai_compatible</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.ApiKey">
+            <summary>Optional plaintext API key to encrypt and persist; omitted to preserve an existing key.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.MaxAllowedConfidentiality">
+            <summary>Maximum confidentiality level allowed to be sent to the provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.MaskPiiBeforeSend">
+            <summary>Indicates whether PII masking is enabled prior to transmission.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest.Active">
+            <summary>Indicates whether the provider configuration is active.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest">
+            <summary>
+            Request payload to execute an AI legal assistance task.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.TaskType">
+            <summary>Task type identifier (see <see cref="T:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayConstants"/>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.ResourceId">
+            <summary>Optional database identifier of the resource (publication, case, or document).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.Text">
+            <summary>Optional draft message text used by <c>simplify_text</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.Content">
+            <summary>Optional contract/minute content used by <c>minuta_review</c> and <c>minuta_rewrite</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.Title">
+            <summary>Optional title associated with <see cref="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.Content"/>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest.ConfidentialityLevel">
+            <summary>Optional confidentiality level override for inline draft tasks.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse">
+            <summary>
+            Result payload produced by an AI provider connectivity test.
+            </summary>
+            <param name="Provider">Provider identifier tested.</param>
+            <param name="ModelName">Model name tested.</param>
+            <param name="LatencyMs">Round-trip latency in milliseconds.</param>
+            <param name="Reply">Trimmed snippet of the provider's response.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse.#ctor(System.String,System.String,System.Int64,System.String)">
+            <summary>
+            Result payload produced by an AI provider connectivity test.
+            </summary>
+            <param name="Provider">Provider identifier tested.</param>
+            <param name="ModelName">Model name tested.</param>
+            <param name="LatencyMs">Round-trip latency in milliseconds.</param>
+            <param name="Reply">Trimmed snippet of the provider's response.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse.Provider">
+            <summary>Provider identifier tested.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse.ModelName">
+            <summary>Model name tested.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse.LatencyMs">
+            <summary>Round-trip latency in milliseconds.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiConnectionTestResponse.Reply">
+            <summary>Trimmed snippet of the provider's response.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiQuestionSearchResponse">
+            <summary>
+            Result payload produced by legal question search term expansion.
+            </summary>
+            <param name="Terms">Expanded Portuguese legal terms and synonyms.</param>
+            <param name="Provider">Provider identifier used.</param>
+            <param name="ModelName">Model name used.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiQuestionSearchResponse.#ctor(System.Collections.Generic.IReadOnlyList{System.String},System.String,System.String)">
+            <summary>
+            Result payload produced by legal question search term expansion.
+            </summary>
+            <param name="Terms">Expanded Portuguese legal terms and synonyms.</param>
+            <param name="Provider">Provider identifier used.</param>
+            <param name="ModelName">Model name used.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiQuestionSearchResponse.Terms">
+            <summary>Expanded Portuguese legal terms and synonyms.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiQuestionSearchResponse.Provider">
+            <summary>Provider identifier used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiQuestionSearchResponse.ModelName">
+            <summary>Model name used.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse">
+            <summary>
+            Result payload produced by <c>IAiGatewayService.ExecuteTaskAsync</c>.
+            </summary>
+            <param name="Text">Raw trimmed textual response from the provider.</param>
+            <param name="StructuredJson">Extracted JSON object substring when the response contains valid JSON; otherwise <see langword="null"/>.</param>
+            <param name="Provider">Provider identifier used.</param>
+            <param name="ModelName">Model name used.</param>
+            <param name="LatencyMs">Round-trip latency in milliseconds.</param>
+            <param name="Masked">Indicates whether PII masking was applied before sending the prompt.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.#ctor(System.String,System.String,System.String,System.String,System.Int64,System.Boolean)">
+            <summary>
+            Result payload produced by <c>IAiGatewayService.ExecuteTaskAsync</c>.
+            </summary>
+            <param name="Text">Raw trimmed textual response from the provider.</param>
+            <param name="StructuredJson">Extracted JSON object substring when the response contains valid JSON; otherwise <see langword="null"/>.</param>
+            <param name="Provider">Provider identifier used.</param>
+            <param name="ModelName">Model name used.</param>
+            <param name="LatencyMs">Round-trip latency in milliseconds.</param>
+            <param name="Masked">Indicates whether PII masking was applied before sending the prompt.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.Text">
+            <summary>Raw trimmed textual response from the provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.StructuredJson">
+            <summary>Extracted JSON object substring when the response contains valid JSON; otherwise <see langword="null"/>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.Provider">
+            <summary>Provider identifier used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.ModelName">
+            <summary>Model name used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.LatencyMs">
+            <summary>Round-trip latency in milliseconds.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Ai.AiTaskResponse.Masked">
+            <summary>Indicates whether PII masking was applied before sending the prompt.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService">
+            <summary>
+            Thread-safe, Native AOT-compatible BYOK AI gateway service supporting OpenAI-compatible providers,
+            Google Gemini, Anthropic, PII masking, confidentiality enforcement, Polly v8 resilience, and offline mock mode.
+            </summary>
+            <param name="logger">Logger for diagnostics and audit failure warnings.</param>
+            <param name="repository">Repository used to load tenant configs, legal resources, and persist audit logs.</param>
+            <param name="secretProtector">Reversible AES-256-GCM protector for tenant API keys.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.AiGateway"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and latency measurement.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector,System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Thread-safe, Native AOT-compatible BYOK AI gateway service supporting OpenAI-compatible providers,
+            Google Gemini, Anthropic, PII masking, confidentiality enforcement, Polly v8 resilience, and offline mock mode.
+            </summary>
+            <param name="logger">Logger for diagnostics and audit failure warnings.</param>
+            <param name="repository">Repository used to load tenant configs, legal resources, and persist audit logs.</param>
+            <param name="secretProtector">Reversible AES-256-GCM protector for tenant API keys.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.AiGateway"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and latency measurement.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.GetConfigAsync(System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.SaveConfigAsync(MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest,System.Int64,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.TestConnectionAsync(System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.ExpandQuestionSearchAsync(System.String,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.ExecuteTaskAsync(MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest,System.Int64,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.WhitespaceRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\s+</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match a whitespace character atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.CnpjRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}\\b|\\b\\d{14}\\b</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+                    ○ Match '.'.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.'.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '/'.<br/>
+                    ○ Match a Unicode digit exactly 4 times.<br/>
+                    ○ Match '-'.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+                    ○ Match if at a word boundary.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 14 times.<br/>
+                    ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.CpfRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b|\\b\\d{11}\\b</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.'.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.'.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '-'.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+                    ○ Match if at a word boundary.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 11 times.<br/>
+                    ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.AiGatewayService.EmailRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>[\\w.+-]+@[\\w-]+\\.[\\w.-]+</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match a character in the set [+\-.\w] atomically at least once.<br/>
+            ○ Match '@'.<br/>
+            ○ Match a character in the set [\-\w] atomically at least once.<br/>
+            ○ Match '.'.<br/>
+            ○ Match a character in the set [\-.\w] atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService">
+            <summary>
+            Multi-tenant BYOK AI gateway service ported from the <c>aiGateway</c> edge function.
+            Supports OpenAI, Groq, OpenRouter, custom OpenAI-compatible servers, Google Gemini, and Anthropic.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService.GetConfigAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Returns a non-sensitive summary of the active AI provider configuration for <paramref name="companyId"/>.
+            </summary>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Summary of the tenant's configured AI provider.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService.SaveConfigAsync(MelloSilveiraTools.Legal.Integrations.Ai.SaveAiProviderConfigRequest,System.Int64,System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Validates, encrypts credentials for, and persists a tenant's BYOK AI provider configuration.
+            </summary>
+            <param name="request">Provider configuration details.</param>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="actorUserId">Identifier of the administrator performing the update.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Summary of the saved AI provider configuration.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService.TestConnectionAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Performs a lightweight connectivity check against the tenant's active AI provider.
+            </summary>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Connectivity diagnostic payload including measured latency.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService.ExpandQuestionSearchAsync(System.String,System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Expands a legal study query into related Portuguese legal terms and synonyms.
+            </summary>
+            <param name="query">User search topic.</param>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Expanded search terms list.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Ai.IAiGatewayService.ExecuteTaskAsync(MelloSilveiraTools.Legal.Integrations.Ai.AiTaskRequest,System.Int64,System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Executes a supported legal AI task while enforcing confidentiality tiers, PII masking, and audit logging.
+            </summary>
+            <param name="request">AI task execution request.</param>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="actorUserId">Identifier of the authenticated user invoking AI.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Generated text and optional extracted structured JSON payload.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition">
+            <summary>
+            Supported Banco Central do Brasil SGS economic series metadata.
+            </summary>
+            <param name="Key">Canonical lowercase index key (<c>ipca</c>, <c>igpm</c>, <c>selic</c>, <c>cdi</c>).</param>
+            <param name="Code">Official BCB SGS numeric series code.</param>
+            <param name="Label">Human-readable index name.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition.#ctor(System.String,System.Int32,System.String)">
+            <summary>
+            Supported Banco Central do Brasil SGS economic series metadata.
+            </summary>
+            <param name="Key">Canonical lowercase index key (<c>ipca</c>, <c>igpm</c>, <c>selic</c>, <c>cdi</c>).</param>
+            <param name="Code">Official BCB SGS numeric series code.</param>
+            <param name="Label">Human-readable index name.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition.Key">
+            <summary>Canonical lowercase index key (<c>ipca</c>, <c>igpm</c>, <c>selic</c>, <c>cdi</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition.Code">
+            <summary>Official BCB SGS numeric series code.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition.Label">
+            <summary>Human-readable index name.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesEntry">
+            <summary>
+            A single published observation from a BCB SGS economic index series.
+            </summary>
+            <param name="Date">Observation date in Brazilian format (<c>dd/MM/yyyy</c>).</param>
+            <param name="Value">Published percentage rate.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesEntry.#ctor(System.String,System.Decimal)">
+            <summary>
+            A single published observation from a BCB SGS economic index series.
+            </summary>
+            <param name="Date">Observation date in Brazilian format (<c>dd/MM/yyyy</c>).</param>
+            <param name="Value">Published percentage rate.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesEntry.Date">
+            <summary>Observation date in Brazilian format (<c>dd/MM/yyyy</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesEntry.Value">
+            <summary>Published percentage rate.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary">
+            <summary>
+            Aggregated monthly correction breakdown item.
+            </summary>
+            <param name="Period">Month/year label (<c>MM/yyyy</c>).</param>
+            <param name="Percentage">Compounded variation percentage within the month.</param>
+            <param name="EntriesCount">Number of observations aggregated for the month.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary.#ctor(System.String,System.Decimal,System.Int32)">
+            <summary>
+            Aggregated monthly correction breakdown item.
+            </summary>
+            <param name="Period">Month/year label (<c>MM/yyyy</c>).</param>
+            <param name="Percentage">Compounded variation percentage within the month.</param>
+            <param name="EntriesCount">Number of observations aggregated for the month.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary.Period">
+            <summary>Month/year label (<c>MM/yyyy</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary.Percentage">
+            <summary>Compounded variation percentage within the month.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary.EntriesCount">
+            <summary>Number of observations aggregated for the month.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest">
+            <summary>
+            Request payload for monetary correction calculation using a BCB SGS index series.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.Index">
+            <summary>Index key (<c>ipca</c>, <c>igpm</c>, <c>selic</c>, or <c>cdi</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.OriginalValue">
+            <summary>Original principal value (must be greater than zero).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.StartDate">
+            <summary>Start date of the correction period.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.EndDate">
+            <summary>End date of the correction period (must be strictly after <see cref="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.StartDate"/>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest.MonthlyInterestPercent">
+            <summary>Optional simple monthly interest percentage to apply on the principal.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse">
+            <summary>
+            Complete monetary correction calculation result.
+            </summary>
+            <param name="Index">Normalized index key.</param>
+            <param name="IndexLabel">Human-readable index label.</param>
+            <param name="SeriesCode">Official BCB SGS code.</param>
+            <param name="OriginalValue">Rounded original principal amount.</param>
+            <param name="Factor">Compounded correction factor rounded to 8 decimal places.</param>
+            <param name="Correction">Monetary correction amount added to principal.</param>
+            <param name="CorrectionPercent">Accumulated correction percentage.</param>
+            <param name="Interest">Simple interest amount calculated over the period.</param>
+            <param name="InterestMonths">Approximate duration in 30-day months.</param>
+            <param name="MonthlyInterest">Applied monthly interest rate percentage.</param>
+            <param name="Total">Final updated amount (principal + correction + interest).</param>
+            <param name="EntriesCount">Number of SGS observations used.</param>
+            <param name="FirstEntry">Date of the first observation used.</param>
+            <param name="LastEntry">Date of the last observation used.</param>
+            <param name="Rows">Monthly aggregated variation breakdown.</param>
+            <param name="Source">Data attribution string.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.#ctor(System.String,System.String,System.Int32,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Int32,System.String,System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Bcb.BcbMonthlySummary},System.String)">
+            <summary>
+            Complete monetary correction calculation result.
+            </summary>
+            <param name="Index">Normalized index key.</param>
+            <param name="IndexLabel">Human-readable index label.</param>
+            <param name="SeriesCode">Official BCB SGS code.</param>
+            <param name="OriginalValue">Rounded original principal amount.</param>
+            <param name="Factor">Compounded correction factor rounded to 8 decimal places.</param>
+            <param name="Correction">Monetary correction amount added to principal.</param>
+            <param name="CorrectionPercent">Accumulated correction percentage.</param>
+            <param name="Interest">Simple interest amount calculated over the period.</param>
+            <param name="InterestMonths">Approximate duration in 30-day months.</param>
+            <param name="MonthlyInterest">Applied monthly interest rate percentage.</param>
+            <param name="Total">Final updated amount (principal + correction + interest).</param>
+            <param name="EntriesCount">Number of SGS observations used.</param>
+            <param name="FirstEntry">Date of the first observation used.</param>
+            <param name="LastEntry">Date of the last observation used.</param>
+            <param name="Rows">Monthly aggregated variation breakdown.</param>
+            <param name="Source">Data attribution string.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Index">
+            <summary>Normalized index key.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.IndexLabel">
+            <summary>Human-readable index label.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.SeriesCode">
+            <summary>Official BCB SGS code.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.OriginalValue">
+            <summary>Rounded original principal amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Factor">
+            <summary>Compounded correction factor rounded to 8 decimal places.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Correction">
+            <summary>Monetary correction amount added to principal.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.CorrectionPercent">
+            <summary>Accumulated correction percentage.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Interest">
+            <summary>Simple interest amount calculated over the period.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.InterestMonths">
+            <summary>Approximate duration in 30-day months.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.MonthlyInterest">
+            <summary>Applied monthly interest rate percentage.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Total">
+            <summary>Final updated amount (principal + correction + interest).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.EntriesCount">
+            <summary>Number of SGS observations used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.FirstEntry">
+            <summary>Date of the first observation used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.LastEntry">
+            <summary>Date of the last observation used.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Rows">
+            <summary>Monthly aggregated variation breakdown.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionResponse.Source">
+            <summary>Data attribution string.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbIndicesService">
+            <summary>
+            Thread-safe, Native AOT-compatible Banco Central do Brasil SGS client with L1 caching
+            driven by <see cref="T:System.TimeProvider"/>, Polly v8 resilience, and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="cache">In-memory L1 cache storing fetched SGS series with explicit TTL.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Bcb"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for cache TTL checks.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbIndicesService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Bcb.BcbIndicesService},MelloSilveiraTools.Core.Caching.ISingleLevelCache,System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Thread-safe, Native AOT-compatible Banco Central do Brasil SGS client with L1 caching
+            driven by <see cref="T:System.TimeProvider"/>, Polly v8 resilience, and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="cache">In-memory L1 cache storing fetched SGS series with explicit TTL.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Bcb"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for cache TTL checks.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbIndicesService.GetSeriesAsync(System.String,System.DateOnly,System.DateOnly,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.BcbIndicesService.CalculateMonetaryCorrectionAsync(MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.IBcbIndicesService">
+            <summary>
+            Service querying Banco Central do Brasil SGS economic indices (IPCA, IGP-M, Selic, CDI)
+            with L1 caching and monetary correction calculation.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.IBcbIndicesService.GetSeriesAsync(System.String,System.DateOnly,System.DateOnly,System.Threading.CancellationToken)">
+            <summary>
+            Retrieves raw index observations for the requested BCB SGS series and date interval.
+            </summary>
+            <param name="indexKey">Series key (<c>ipca</c>, <c>igpm</c>, <c>selic</c>, or <c>cdi</c>).</param>
+            <param name="startDate">Inclusive start date.</param>
+            <param name="endDate">Inclusive end date (must be after <paramref name="startDate"/>).</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Ordered list of SGS index observations.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Bcb.IBcbIndicesService.CalculateMonetaryCorrectionAsync(MelloSilveiraTools.Legal.Integrations.Bcb.BcbCorrectionRequest,System.Threading.CancellationToken)">
+            <summary>
+            Calculates compounded monetary correction and optional simple monthly interest using a BCB SGS series.
+            </summary>
+            <param name="request">Correction parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Computed monetary correction summary and monthly breakdown.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiCnpjResponse">
+            <summary>
+            Normalized Brazilian company (CNPJ) registry payload returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiCnpjResponse.#ctor(System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            Normalized Brazilian company (CNPJ) registry payload returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiCepResponse">
+            <summary>
+            Normalized Brazilian postal code (CEP) address payload returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiCepResponse.#ctor(System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Normalized Brazilian postal code (CEP) address payload returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiBankResponse">
+            <summary>
+            Normalized Brazilian bank metadata returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiBankResponse.#ctor(System.String,System.String,System.Nullable{System.Int32},System.String)">
+            <summary>
+            Normalized Brazilian bank metadata returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiHolidayResponse">
+            <summary>
+            Normalized Brazilian national holiday entry returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiHolidayResponse.#ctor(System.String,System.String)">
+            <summary>
+            Normalized Brazilian national holiday entry returned by BrasilAPI.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiStateResponse">
+            <summary>
+            Normalized Brazilian state (UF) metadata returned by BrasilAPI IBGE endpoints.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiStateResponse.#ctor(System.Int32,System.String,System.String,System.String)">
+            <summary>
+            Normalized Brazilian state (UF) metadata returned by BrasilAPI IBGE endpoints.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService">
+            <summary>
+            Thread-safe, Native AOT-compatible BrasilAPI lookup client backed by Polly v8 resilience
+            and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.BrasilApi"/> client.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService},System.Net.Http.IHttpClientFactory,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Thread-safe, Native AOT-compatible BrasilAPI lookup client backed by Polly v8 resilience
+            and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.BrasilApi"/> client.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.LookupCnpjAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.LookupCepAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.GetBanksAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.GetHolidaysAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.BrasilApiService.LookupStateAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService">
+            <summary>
+            Public Brazilian data lookup service backed by BrasilAPI (CNPJ, CEP, banks, national holidays, and UF).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService.LookupCnpjAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Looks up a Brazilian legal entity by its 14-digit CNPJ.
+            </summary>
+            <param name="cnpj">Raw or formatted CNPJ string.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized company registry details.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService.LookupCepAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Looks up a Brazilian postal address by its 8-digit CEP.
+            </summary>
+            <param name="cep">Raw or formatted CEP string.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized postal address.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService.GetBanksAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists Brazilian banks registered in BrasilAPI.
+            </summary>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>List of bank records.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService.GetHolidaysAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Lists Brazilian national holidays for a given calendar year.
+            </summary>
+            <param name="year">Calendar year between 1900 and 2100.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>List of national holidays for <paramref name="year"/>.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.BrasilApi.IBrasilApiService.LookupStateAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Looks up a Brazilian state (UF) metadata record via IBGE endpoint.
+            </summary>
+            <param name="uf">Two-letter state code (e.g. <c>SP</c>, <c>RJ</c>).</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized state metadata.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryRequest">
+            <summary>
+            Request payload for querying a lawsuit on the CNJ DataJud ElasticSearch API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryRequest.CnjNumber">
+            <summary>Unified CNJ lawsuit number (formatted or 20 raw digits).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryRequest.Alias">
+            <summary>Optional manual court index alias override (e.g. <c>tjsp</c> or <c>api_publica_tjsp</c>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudMovementDto">
+            <summary>
+            Normalized lawsuit movement returned by DataJud.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudMovementDto.#ctor(System.String,System.String,System.DateTimeOffset,System.String,System.String)">
+            <summary>
+            Normalized lawsuit movement returned by DataJud.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryResponse">
+            <summary>
+            Result payload returned by <c>IDatajudService.QueryByCnjAsync</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryResponse.#ctor(System.Boolean,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Datajud.DatajudMovementDto},System.String)">
+            <summary>
+            Result payload returned by <c>IDatajudService.QueryByCnjAsync</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudTribunalResolution">
+            <summary>
+            Resolved CNJ court alias and label derived from a 20-digit CNJ lawsuit number.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudTribunalResolution.#ctor(System.String,System.String)">
+            <summary>
+            Resolved CNJ court alias and label derived from a 20-digit CNJ lawsuit number.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudService">
+            <summary>
+            Thread-safe, Native AOT-compatible CNJ DataJud ElasticSearch query client using encrypted per-company
+            API keys from <c>integration_settings</c>, host fallback credentials, Polly v8 resilience, and mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="repository">Repository used to load tenant <see cref="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity"/> records.</param>
+            <param name="secretProtector">AES-256-GCM protector decrypting tenant DataJud API keys.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Datajud"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction used for deterministic mock timestamps.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Datajud.DatajudService},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector,System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Thread-safe, Native AOT-compatible CNJ DataJud ElasticSearch query client using encrypted per-company
+            API keys from <c>integration_settings</c>, host fallback credentials, Polly v8 resilience, and mock mode.
+            </summary>
+            <param name="logger">Logger for upstream failure diagnostics.</param>
+            <param name="repository">Repository used to load tenant <see cref="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity"/> records.</param>
+            <param name="secretProtector">AES-256-GCM protector decrypting tenant DataJud API keys.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Datajud"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction used for deterministic mock timestamps.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudService.ResolveTribunal(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.DatajudService.QueryByCnjAsync(MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryRequest,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Datajud.IDatajudService">
+            <summary>
+            CNJ DataJud ElasticSearch API query service resolving per-company encrypted credentials
+            or host fallback API keys.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.IDatajudService.ResolveTribunal(System.String)">
+            <summary>
+            Resolves the DataJud court alias and display label from a 20-digit CNJ lawsuit number.
+            </summary>
+            <param name="cnjNumber">Formatted or raw CNJ lawsuit number.</param>
+            <returns>The resolved court alias and label, or <see langword="null"/> when unrecognized.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Datajud.IDatajudService.QueryByCnjAsync(MelloSilveiraTools.Legal.Integrations.Datajud.DatajudQueryRequest,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Queries DataJud for lawsuit metadata and up to 400 normalized movements ordered newest first.
+            </summary>
+            <param name="request">Query parameters containing the CNJ number and optional alias override.</param>
+            <param name="companyId">Optional tenant company identifier used to resolve encrypted DataJud credentials.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized lawsuit metadata and movements.</returns>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Integrations.DependencyInjection">
             <summary>
             Provides dependency injection registration extensions for <c>MelloSilveiraTools.Legal.Integrations</c>.
@@ -11,15 +973,661 @@
         </member>
         <member name="M:MelloSilveiraTools.Legal.Integrations.DependencyInjection.AddLegalIntegrationsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
             <summary>
-            Registers <see cref="T:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings"/> and legal external integration services.
+            Registers <see cref="T:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings"/>, resilience pipelines, secret protection,
+            typed HTTP clients, and all six legal integration services.
             </summary>
             <param name="services">Service collection receiving registrations.</param>
             <param name="legalIntegrationsSettings">Optional external integration configuration settings.</param>
             <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest">
+            <summary>
+            Query filters sent to the official CNJ DJEN communications API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.OabNumber">
+            <summary>Optional OAB registration number (digits only or formatted).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.OabUf">
+            <summary>Optional two-letter OAB state section (required when <see cref="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.OabNumber"/> is supplied).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.CnjNumber">
+            <summary>Optional lawsuit CNJ number.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.StartDate">
+            <summary>Optional inclusive availability start date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.EndDate">
+            <summary>Optional inclusive availability end date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.ItemsPerPage">
+            <summary>Optional page size (clamped between 1 and 100).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest.Page">
+            <summary>Optional 1-based page number.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenPublicationItem">
+            <summary>
+            Normalized official publication entry returned by DJEN.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenPublicationItem.#ctor(System.String,System.String,System.String,System.String,System.String,System.Nullable{System.DateOnly},System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Normalized official publication entry returned by DJEN.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryResponse">
+            <summary>
+            Paged response returned by <c>IDjenSyncService.QueryAsync</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryResponse.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Djen.DjenPublicationItem},System.Int32,System.Int32,System.Boolean)">
+            <summary>
+            Paged response returned by <c>IDjenSyncService.QueryAsync</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncSummary">
+            <summary>
+            Synchronization summary produced after syncing one or more monitored OAB registrations.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncSummary.#ctor(System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Synchronization summary produced after syncing one or more monitored OAB registrations.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncBackgroundService">
+            <summary>
+            Periodic background worker synchronizing active monitored OAB registrations with the CNJ DJEN API.
+            Disabled by default; runs only when <see cref="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.EnableDjenBackgroundSync"/> is
+            <see langword="true"/> and <see cref="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.DjenSyncIntervalMinutes"/> is greater than zero.
+            </summary>
+            <param name="logger">Logger for lifecycle and sync summaries.</param>
+            <param name="djenSyncService">DJEN synchronization service.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncBackgroundService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncBackgroundService},MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Periodic background worker synchronizing active monitored OAB registrations with the CNJ DJEN API.
+            Disabled by default; runs only when <see cref="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.EnableDjenBackgroundSync"/> is
+            <see langword="true"/> and <see cref="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.DjenSyncIntervalMinutes"/> is greater than zero.
+            </summary>
+            <param name="logger">Logger for lifecycle and sync summaries.</param>
+            <param name="djenSyncService">DJEN synchronization service.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncBackgroundService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService">
+            <summary>
+            Thread-safe, Native AOT-compatible CNJ DJEN synchronization service with per-company deduplication,
+            cursor tracking via <see cref="T:System.TimeProvider"/>, Polly v8 resilience, and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for diagnostics and per-OAB error isolation.</param>
+            <param name="repository">Repository used to persist publications and update OAB sync cursors.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Djen"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for sync timestamps and default lookback windows.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService},MelloSilveiraTools.Database.Repositories.IRepository,System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Thread-safe, Native AOT-compatible CNJ DJEN synchronization service with per-company deduplication,
+            cursor tracking via <see cref="T:System.TimeProvider"/>, Polly v8 resilience, and deterministic offline mock mode.
+            </summary>
+            <param name="logger">Logger for diagnostics and per-OAB error isolation.</param>
+            <param name="repository">Repository used to persist publications and update OAB sync cursors.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Djen"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction for sync timestamps and default lookback windows.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService.QueryAsync(MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService.SyncMonitoredOabAsync(MelloSilveiraTools.Legal.Entities.MonitoredOabEntity,System.Nullable{System.DateOnly},System.Nullable{System.DateOnly},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService.SyncCompanyOabsAsync(System.Int64,System.Nullable{System.DateOnly},System.Nullable{System.DateOnly},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.DjenSyncService.SyncAllActiveOabsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService">
+            <summary>
+            Service querying CNJ DJEN official communications and synchronizing monitored OABs
+            into deduplicated <see cref="T:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity"/> records.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService.QueryAsync(MelloSilveiraTools.Legal.Integrations.Djen.DjenQueryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Queries the official DJEN communications API with the supplied filter criteria.
+            </summary>
+            <param name="request">Query filter payload.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized page of DJEN publications.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService.SyncMonitoredOabAsync(MelloSilveiraTools.Legal.Entities.MonitoredOabEntity,System.Nullable{System.DateOnly},System.Nullable{System.DateOnly},System.Threading.CancellationToken)">
+            <summary>
+            Synchronizes a single monitored OAB registration, deduplicates publications, matches existing cases,
+            and updates <see cref="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.LastSyncedAt"/>.
+            </summary>
+            <param name="oab">Monitored OAB record to synchronize.</param>
+            <param name="startDate">Optional availability start date override.</param>
+            <param name="endDate">Optional availability end date override.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Synchronization statistics for this OAB.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService.SyncCompanyOabsAsync(System.Int64,System.Nullable{System.DateOnly},System.Nullable{System.DateOnly},System.Threading.CancellationToken)">
+            <summary>
+            Synchronizes all active monitored OAB registrations belonging to <paramref name="companyId"/>.
+            </summary>
+            <param name="companyId">Tenant company identifier.</param>
+            <param name="startDate">Optional availability start date override.</param>
+            <param name="endDate">Optional availability end date override.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Aggregated synchronization statistics for the company.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Djen.IDjenSyncService.SyncAllActiveOabsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Synchronizes all active monitored OAB registrations across every tenant.
+            </summary>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Aggregated synchronization statistics across all processed OABs.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto">
+            <summary>
+            Non-sensitive projection of <see cref="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity"/> exposing <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto.HasApiKey"/> instead of ciphertext or plaintext keys.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto.#ctor(System.Int64,System.DateTimeOffset,System.Int64,System.String,System.String,System.Boolean,System.String,System.String,System.String,System.Boolean,System.Boolean,System.DateTimeOffset,System.Nullable{System.Int64})">
+            <summary>
+            Non-sensitive projection of <see cref="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity"/> exposing <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto.HasApiKey"/> instead of ciphertext or plaintext keys.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest">
+            <summary>
+            Request payload for creating or updating an AI provider configuration with optional plaintext <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.ApiKey"/> encryption.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.Provider">
+            <summary>Provider identifier (<c>gemini</c>, <c>groq</c>, <c>openrouter</c>, <c>openai</c>, <c>anthropic</c>, or <c>custom_openai_compatible</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.ModelName">
+            <summary>Selected model name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.ApiKey">
+            <summary>Optional plaintext API key to encrypt via <see cref="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector"/>. Omitted preserves existing key on update.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.CustomBaseUrl">
+            <summary>Optional custom base URL for OpenAI-compatible servers.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.MaxAllowedConfidentiality">
+            <summary>Maximum confidentiality tier allowed for prompts sent to this provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.MaskPiiBeforeSend">
+            <summary>Indicates whether PII should be masked before sending prompts.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertAiProviderConfigRequest.Active">
+            <summary>Indicates whether this provider configuration is active.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.IntegrationSettingDto">
+            <summary>
+            Non-sensitive projection of <see cref="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity"/> exposing <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.IntegrationSettingDto.HasDatajudApiKey"/> instead of ciphertext or plaintext keys.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Endpoints.IntegrationSettingDto.#ctor(System.Int64,System.DateTimeOffset,System.Int64,System.Boolean,System.DateTimeOffset,System.Nullable{System.Int64})">
+            <summary>
+            Non-sensitive projection of <see cref="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity"/> exposing <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.IntegrationSettingDto.HasDatajudApiKey"/> instead of ciphertext or plaintext keys.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertIntegrationSettingRequest">
+            <summary>
+            Request payload for creating or updating tenant integration settings with optional plaintext DataJud key encryption.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.UpsertIntegrationSettingRequest.DatajudApiKey">
+            <summary>Optional plaintext DataJud API key to encrypt via <see cref="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector"/>. Omitted preserves existing key on update.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.TriggerDjenSyncRequest">
+            <summary>
+            Optional request body for manually triggering company DJEN publication synchronization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.TriggerDjenSyncRequest.StartDate">
+            <summary>Optional inclusive start date override.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.TriggerDjenSyncRequest.EndDate">
+            <summary>Optional inclusive end date override.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.ExpandQuestionSearchRequest">
+            <summary>
+            Request payload for expanding a legal study question search query into related terms via AI.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Endpoints.ExpandQuestionSearchRequest.Query">
+            <summary>User search topic to expand into related Portuguese legal terms and synonyms.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.LegalIntegrationsEndpoints">
+            <summary>
+            Maps secret-safe tenant integration config endpoints (<c>/api/v1/legal/ai-configs</c>,
+            <c>/api/v1/legal/integration-settings</c>) and all external integration routes under
+            <c>/api/v1/legal/integrations/...</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Endpoints.LegalIntegrationsEndpoints.MapLegalIntegrationsEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all Legal integration, secret-protected config, and administrative access endpoints.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector">
+            <summary>
+            Provides reversible authenticated encryption (AES-256-GCM) for tenant-level integration secrets
+            such as BYOK AI provider API keys and DataJud API keys.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector.Encrypt(System.String)">
+            <summary>
+            Encrypts the supplied plaintext secret into a Base64-encoded AES-256-GCM envelope.
+            </summary>
+            <param name="plaintext">Secret plaintext to protect.</param>
+            <returns>Base64-encoded ciphertext envelope containing nonce, authentication tag, and ciphertext.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector.Decrypt(System.String)">
+            <summary>
+            Decrypts a Base64-encoded AES-256-GCM envelope produced by <see cref="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector.Encrypt(System.String)"/>.
+            </summary>
+            <param name="encryptedPayload">Base64-encoded ciphertext envelope.</param>
+            <returns>Recovered plaintext secret.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames">
+            <summary>
+            Named <see cref="T:System.Net.Http.HttpClient"/> identifiers registered by <c>MelloSilveiraTools.Legal.Integrations</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.AiGateway">
+            <summary>
+            Named client for BYOK AI provider calls.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Bcb">
+            <summary>
+            Named client for Banco Central do Brasil SGS API calls.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.BrasilApi">
+            <summary>
+            Named client for BrasilAPI calls.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Datajud">
+            <summary>
+            Named client for CNJ DataJud ElasticSearch API calls.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.Djen">
+            <summary>
+            Named client for CNJ DJEN communications API calls.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline">
+            <summary>
+            Dedicated Polly v8 resilience pipeline for outbound legal HTTP integrations
+            (DataJud, DJEN, BrasilAPI, BCB SGS, and BYOK AI providers).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline},MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings)">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline"/>.
+            </summary>
+            <param name="logger">Logger capturing retry, circuit-breaker, and rate-limiter events.</param>
+            <param name="settings">Optional resilience settings; sensible transient-HTTP settings are used when omitted.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline.ExecuteAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{System.Net.Http.HttpResponseMessage}},System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Executes an outbound HTTP operation through the resilience pipeline.
+            </summary>
+            <param name="operation">Delegate performing the HTTP call.</param>
+            <param name="callerMemberName">Automatically populated caller member name for diagnostics.</param>
+            <param name="callerFilePath">Automatically populated caller source path for diagnostics.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>The <see cref="T:System.Net.Http.HttpResponseMessage"/> produced by <paramref name="operation"/>.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext">
+            <summary>
+            Source-generated <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> covering all wire payloads and internal JSON blobs
+            used by <c>MelloSilveiraTools.Legal.Integrations</c> for full Native AOT compatibility.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Double">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AiDocumentSummaryPayload">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AiMinutaReviewPayload">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AiPublicationAnalysisPayload">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AiQuestionTermsPayload">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AnthropicContentBlock">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AnthropicMessagesRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.AnthropicMessagesResponse">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiCandidate">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiContent">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiGenerateRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiGenerateResponse">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiGenerationConfig">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeminiPart">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OpenAiChatRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OpenAiChatResponse">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OpenAiChoice">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OpenAiMessage">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BcbRawRow">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawBank">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawCep">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawCnpj">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawHoliday">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawPartner">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawRegion">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BrasilApiRawState">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.DatajudMatchQuery">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.DatajudNumeroProcessoMatch">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.DatajudSearchRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.UserAccessAuditDetails">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListAnthropicContentBlock">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListGeminiCandidate">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListGeminiContent">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListGeminiPart">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListOpenAiChoice">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListOpenAiMessage">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListBrasilApiRawPartner">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.IReadOnlyListString">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.ListBcbRawRow">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.ListBrasilApiRawBank">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.ListBrasilApiRawHoliday">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.ListString">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.JsonElement">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Int32">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.NullableInt32">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Int64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.NullableInt64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.String">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Default">
+            <summary>
+            The default <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> associated with a default <see cref="T:System.Text.Json.JsonSerializerOptions"/> instance.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GeneratedSerializerOptions">
+            <summary>
+            The source-generated options associated with this context.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.#ctor">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.#ctor(System.Text.Json.JsonSerializerOptions)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.GetTypeInfo(System.Type)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails">
+            <summary>
+            Internal audit details payload persisted to <c>audit_logs.details_json</c> during user access updates.
+            </summary>
+            <param name="TargetUserId">Target user identifier updated.</param>
+            <param name="Role">Assigned tenant role.</param>
+            <param name="AccessLevel">Assigned coarse access level.</param>
+            <param name="Status">Assigned membership status.</param>
+            <param name="AllowedLevels">Assigned confidentiality levels.</param>
+            <param name="LinkedClientId">Optional linked client identifier for <c>ClientPortal</c>.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.#ctor(System.Int64,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Nullable{System.Int64})">
+            <summary>
+            Internal audit details payload persisted to <c>audit_logs.details_json</c> during user access updates.
+            </summary>
+            <param name="TargetUserId">Target user identifier updated.</param>
+            <param name="Role">Assigned tenant role.</param>
+            <param name="AccessLevel">Assigned coarse access level.</param>
+            <param name="Status">Assigned membership status.</param>
+            <param name="AllowedLevels">Assigned confidentiality levels.</param>
+            <param name="LinkedClientId">Optional linked client identifier for <c>ClientPortal</c>.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.TargetUserId">
+            <summary>Target user identifier updated.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.Role">
+            <summary>Assigned tenant role.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.AccessLevel">
+            <summary>Assigned coarse access level.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.Status">
+            <summary>Assigned membership status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.AllowedLevels">
+            <summary>Assigned confidentiality levels.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.UserAccessAuditDetails.LinkedClientId">
+            <summary>Optional linked client identifier for <c>ClientPortal</c>.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalSecretProtector">
+            <summary>
+            Thread-safe, Native AOT-compatible AES-256-GCM secret protector deriving its 256-bit key via HKDF-SHA256.
+            Mirrors the envelope layout used by <c>TotpService</c> (<c>[nonce:12][tag:16][ciphertext:*]</c>).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalSecretProtector.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalSecretProtector"/>.
+            </summary>
+            <param name="masterKey">
+            Optional master key material used to derive the AES-256-GCM key via HKDF-SHA256.
+            When <see langword="null"/> or whitespace, cryptographic calls throw <see cref="T:System.InvalidOperationException"/>.
+            </param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalSecretProtector.Encrypt(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalSecretProtector.Decrypt(System.String)">
+            <inheritdoc/>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings">
             <summary>
-            Configuration settings for external legal integrations (DataJud, DJEN, and fallback AI providers).
+            Configuration settings for external legal integrations (DataJud, DJEN, BrasilAPI, BCB, and AI providers).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.UseMockIntegrations">
@@ -47,6 +1655,237 @@
             <summary>
             Optional override base URL for the official DJEN communications API.
             </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.BrasilApiBaseUrl">
+            <summary>
+            Optional override base URL for the BrasilAPI service.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.BcbBaseUrl">
+            <summary>
+            Optional override base URL for the Banco Central do Brasil SGS API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.OpenAiBaseUrl">
+            <summary>
+            Optional override base URL for the OpenAI API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.GroqBaseUrl">
+            <summary>
+            Optional override base URL for the Groq OpenAI-compatible API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.OpenRouterBaseUrl">
+            <summary>
+            Optional override base URL for the OpenRouter OpenAI-compatible API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.GeminiBaseUrl">
+            <summary>
+            Optional override base URL for the Google Gemini API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.AnthropicBaseUrl">
+            <summary>
+            Optional override base URL for the Anthropic Messages API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.EncryptionKey">
+            <summary>
+            Optional master encryption key used by <c>ILegalSecretProtector</c> to derive the AES-256-GCM key via HKDF.
+            When omitted, the DI registration falls back to <c>JwtSettings.EncryptionKey</c> if registered.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.HttpTimeoutSeconds">
+            <summary>
+            Optional HTTP timeout override in seconds for public legal APIs (DataJud, DJEN, BrasilAPI, BCB).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.BcbCacheTtlMinutes">
+            <summary>
+            Optional cache TTL in minutes for Banco Central SGS index series entries.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.EnableDjenBackgroundSync">
+            <summary>
+            Enables the periodic background worker that synchronizes monitored OABs with the DJEN API.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.DjenSyncIntervalMinutes">
+            <summary>
+            Optional polling interval in minutes for <c>DjenSyncBackgroundService</c>. Must be greater than zero when enabled.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.ResiliencePipeline">
+            <summary>
+            Optional Polly v8 resilience pipeline settings dedicated to outbound legal HTTP integrations.
+            </summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WhitespaceRegex_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WhitespaceRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WhitespaceRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CnpjRegex_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CnpjRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CnpjRegex_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CnpjRegex_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CnpjRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfRegex_2">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CpfRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CpfRegex_2.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfRegex_2.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfRegex_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.EmailRegex_3">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the EmailRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.EmailRegex_3.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.EmailRegex_3.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.EmailRegex_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IndexOfAnyDecimalDigitNumberDecimalDigitNumber(System.ReadOnlySpan{System.Char})">
+            <summary>Finds the next index of any character that matches a character in the set [\d\d].</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsBoundaryWordChar(System.Char)">
+            <summary>Determines whether the specified index is a boundary word character.</summary>
+            <remarks>This is the same as \w plus U+200C ZERO WIDTH NON-JOINER and U+200D ZERO WIDTH JOINER.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsPostWordCharBoundary(System.ReadOnlySpan{System.Char},System.Int32)">
+            <summary>Determines whether the specified index is a boundary.</summary>
+            <remarks>This variant is only employed when the previous character has already been validated as a word character.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsPreWordCharBoundary(System.ReadOnlySpan{System.Char},System.Int32)">
+            <summary>Determines whether the specified index is a boundary.</summary>
+            <remarks>This variant is only employed when the subsequent character will separately be validated as a word character.</remarks>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.WordCategoriesMask">
+            <summary>Provides a mask of Unicode categories that combine to form [\w].</summary>
+        </member>
+        <member name="P:System.Text.RegularExpressions.Generated.Utilities.WordCharBitmap">
+            <summary>Gets a bitmap for whether each character 0 through 127 is in [\w]</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiExceptDigits">
+            <summary>Supports searching for characters in or not in "\0\u0001\u0002\u0003\u0004\u0005\u0006\a\b\t\n\v\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&amp;'()*+,-./:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u007f".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_whitespace">
+            <summary>Supports searching for characters in or not in "\t\n\v\f\r \u0085             \u2028\u2029  　".</summary>
         </member>
     </members>
 </doc>

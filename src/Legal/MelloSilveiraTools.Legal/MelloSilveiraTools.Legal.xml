@@ -11,11 +11,81 @@
         </member>
         <member name="M:MelloSilveiraTools.Legal.DependencyInjection.AddLegalServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Legal.LegalSettings)">
             <summary>
-            Registers <see cref="T:MelloSilveiraTools.Legal.LegalSettings"/> and core legal domain services.
+            Registers <see cref="T:MelloSilveiraTools.Legal.LegalSettings"/>, transactional finance engine, joined query service,
+            and signed document download token service.
             </summary>
             <param name="services">Service collection receiving registrations.</param>
             <param name="legalSettings">Optional legal domain configuration settings.</param>
             <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Endpoints.LegalCoreEndpoints">
+            <summary>
+            Maps Core, CRM, deadlines, holidays, OAB monitoring, publications, access levels, and dashboard KPI endpoints
+            under <c>/api/v1/legal/...</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalCoreEndpoints.MapLegalCoreEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all Core/CRM and dashboard summary endpoints for <c>MelloSilveiraTools.Legal</c>.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Endpoints.LegalDocumentsEndpoints">
+            <summary>
+            Maps document templates, CLM contracts, vaulted documents (with signed short-lived downloads),
+            document comments, and document request endpoints under <c>/api/v1/legal/...</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalDocumentsEndpoints.MapLegalDocumentsEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all document and contract endpoints for <c>MelloSilveiraTools.Legal</c>.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Endpoints.LegalEndpointRouteExtensions">
+            <summary>
+            Shared minimal-API mapping helpers for <c>MelloSilveiraTools.Legal</c> CRUD groups supporting
+            authorization policies, soft deletion, and optional custom joined <c>GET /</c> projections.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalEndpointRouteExtensions.MapLegalCrud``2(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.String,System.String,System.String,System.Boolean)">
+            <summary>
+            Maps standard authenticated CRUD endpoints (add, get by id, paged list, update, delete, stream)
+            for a non-soft-deletable legal entity.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalEndpointRouteExtensions.MapLegalSoftDeleteCrud``2(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.String,System.String,System.String,System.Boolean)">
+            <summary>
+            Maps CRUD endpoints for a soft-deletable legal entity where <c>DELETE /{id}</c> sets
+            <c>is_deleted = TRUE</c> and <c>deleted_at = now</c> instead of issuing a physical <c>DELETE</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Endpoints.LegalFinanceEndpoints">
+            <summary>
+            Maps legal finance CRUD and transactional engine endpoints under <c>/api/v1/legal/finance/...</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalFinanceEndpoints.MapLegalFinanceEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all fee agreements, financial transactions, timesheet, billing, summary, CSV export, and BI report routes.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Endpoints.LegalTrainingEndpoints">
+            <summary>
+            Maps optional legal exam training and study endpoints under <c>/api/v1/legal/training/...</c>.
+            Registered strictly when <c>enableTraining</c> is <see langword="true"/>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Endpoints.LegalTrainingEndpoints.MapLegalTrainingEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all exam training CRUD, bulk import, leaderboard, and server-evaluated session answer endpoints.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity">
             <summary>
@@ -2030,6 +2100,543 @@
         <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.DeletedAt">
             <summary>UTC soft-deletion timestamp when deleted.</summary>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService">
+            <summary>
+            Transactional legal finance engine providing ACID fee agreement generation, settlement with automatic
+            reimbursement creation, client-safe timesheet billing, SQL aggregates, CSV export, and BI reports.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.CreateAgreementWithInstallmentsAsync(MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest,System.Threading.CancellationToken)">
+            <summary>
+            Creates a fee agreement and all generated installment transactions inside a single ACID database transaction.
+            </summary>
+            <param name="request">Fee agreement and installment schedule parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>The created agreement identifier and generated installment identifiers.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.SettleTransactionAsync(System.Int64,MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest,System.Threading.CancellationToken)">
+            <summary>
+            Settles a financial transaction inside a single ACID transaction, creating a linked +30-day receivable
+            when the expense is reimbursable and optionally splitting partial payments.
+            </summary>
+            <param name="transactionId">Identifier of the transaction to settle.</param>
+            <param name="request">Settlement parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Settlement outcome including optional reimbursement and remaining-balance transaction IDs.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.BillTimeEntriesAsync(MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest,System.Threading.CancellationToken)">
+            <summary>
+            Atomically bills unbilled timesheet entries partitioned strictly by client (and optionally by case),
+            ensuring entries belonging to different clients are never mixed into the same receivable transaction.
+            </summary>
+            <param name="request">Timesheet billing request.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Summary of generated transactions and billed entries.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.GetFinanceSummaryAsync(System.Threading.CancellationToken)">
+            <summary>
+            Computes aggregated financial KPIs and a 6-month cashflow series via SQL aggregates.
+            </summary>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Aggregated finance summary snapshot.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.ExportTransactionsCsvAsync(System.IO.Stream,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Streams an RFC-4180 semicolon-delimited UTF-8 CSV export of non-deleted financial transactions directly to <paramref name="destination"/>.
+            </summary>
+            <param name="destination">Writable output stream.</param>
+            <param name="status">Optional status filter.</param>
+            <param name="transactionType">Optional transaction type filter.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService.GetReportsSummaryAsync(System.Threading.CancellationToken)">
+            <summary>
+            Computes aggregated portfolio, productivity, and profitability BI report metrics via SQL.
+            </summary>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Aggregated BI report payload.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest">
+            <summary>
+            Request payload for atomically creating a <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity"/> together with its scheduled
+            <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity"/> installments.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.ClientId">
+            <summary>Owning client identifier (<c>clients.id</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.CaseId">
+            <summary>Optional associated legal case identifier (<c>legal_cases.id</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.Title">
+            <summary>Agreement display title.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.BillingModel">
+            <summary>Billing model (<c>fixo_parcelado</c>, <c>partido_mensal</c>, <c>exito_quota_litis</c>, <c>hora_timesheet</c>, or <c>hibrido</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.TotalValue">
+            <summary>Total contracted value (or monthly installment value for <c>partido_mensal</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.SuccessFeePercent">
+            <summary>Optional contingency/success fee percentage.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.HourlyRate">
+            <summary>Optional hourly billing rate.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.InstallmentsCount">
+            <summary>Optional number of scheduled installments. Defaults to 12 for <c>partido_mensal</c> and 1 otherwise.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.FirstDueDate">
+            <summary>Optional due date for the first installment.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.Status">
+            <summary>Agreement status (<c>ativo</c>, <c>quitado</c>, <c>inadimplente</c>, or <c>encerrado</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.ContractDocumentId">
+            <summary>Optional linked CLM contract document identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.Notes">
+            <summary>Optional free-form notes.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.Category">
+            <summary>Optional accounting sub-category for generated installments.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest.PaymentMethod">
+            <summary>Optional payment method applied to generated installments.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse">
+            <summary>
+            Result returned after creating a fee agreement and its generated installment transactions.
+            </summary>
+            <param name="AgreementId">Identifier of the created fee agreement.</param>
+            <param name="InstallmentIds">Identifiers of generated installment transactions.</param>
+            <param name="InstallmentCount">Number of generated installments.</param>
+            <param name="TotalScheduledAmount">Sum of all scheduled installment amounts.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse.#ctor(System.Int64,System.Collections.Generic.IReadOnlyList{System.Int64},System.Int32,System.Decimal)">
+            <summary>
+            Result returned after creating a fee agreement and its generated installment transactions.
+            </summary>
+            <param name="AgreementId">Identifier of the created fee agreement.</param>
+            <param name="InstallmentIds">Identifiers of generated installment transactions.</param>
+            <param name="InstallmentCount">Number of generated installments.</param>
+            <param name="TotalScheduledAmount">Sum of all scheduled installment amounts.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse.AgreementId">
+            <summary>Identifier of the created fee agreement.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse.InstallmentIds">
+            <summary>Identifiers of generated installment transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse.InstallmentCount">
+            <summary>Number of generated installments.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsResponse.TotalScheduledAmount">
+            <summary>Sum of all scheduled installment amounts.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest">
+            <summary>
+            Request payload for settling (fully or partially) a <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest.PaidAt">
+            <summary>Optional UTC timestamp when payment was settled. Defaults to current UTC time.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest.PaidAmount">
+            <summary>Optional settlement amount. When less than the transaction amount, creates a pending balance entry.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest.PaymentMethod">
+            <summary>Optional payment method (<c>pix</c>, <c>boleto</c>, <c>transferencia</c>, <c>cartao</c>, <c>dinheiro</c>, or <c>outro</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest.ReceiptStorageEntryId">
+            <summary>Optional storage entry metadata identifier holding the payment receipt.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest.ReceiptDocumentId">
+            <summary>Optional vault document identifier holding the payment receipt.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse">
+            <summary>
+            Result returned after settling a financial transaction.
+            </summary>
+            <param name="TransactionId">Identifier of the settled transaction.</param>
+            <param name="Status">Final status of the settled transaction.</param>
+            <param name="PaidAt">UTC settlement timestamp.</param>
+            <param name="PaidAmount">Amount settled.</param>
+            <param name="ReimbursementTransactionId">Identifier of the linked +30-day reimbursement receivable when <c>is_reimbursable</c> was <see langword="true"/>.</param>
+            <param name="RemainingTransactionId">Identifier of the remaining balance receivable/payable when partially settled.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.#ctor(System.Int64,System.String,System.DateTimeOffset,System.Decimal,System.Nullable{System.Int64},System.Nullable{System.Int64})">
+            <summary>
+            Result returned after settling a financial transaction.
+            </summary>
+            <param name="TransactionId">Identifier of the settled transaction.</param>
+            <param name="Status">Final status of the settled transaction.</param>
+            <param name="PaidAt">UTC settlement timestamp.</param>
+            <param name="PaidAmount">Amount settled.</param>
+            <param name="ReimbursementTransactionId">Identifier of the linked +30-day reimbursement receivable when <c>is_reimbursable</c> was <see langword="true"/>.</param>
+            <param name="RemainingTransactionId">Identifier of the remaining balance receivable/payable when partially settled.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.TransactionId">
+            <summary>Identifier of the settled transaction.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.Status">
+            <summary>Final status of the settled transaction.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.PaidAt">
+            <summary>UTC settlement timestamp.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.PaidAmount">
+            <summary>Amount settled.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.ReimbursementTransactionId">
+            <summary>Identifier of the linked +30-day reimbursement receivable when <c>is_reimbursable</c> was <see langword="true"/>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.SettleTransactionResponse.RemainingTransactionId">
+            <summary>Identifier of the remaining balance receivable/payable when partially settled.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest">
+            <summary>
+            Request payload for atomically billing one or more unbilled <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity"/> rows.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest.TimeEntryIds">
+            <summary>Identifiers of timesheet entries to bill.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest.GroupByCase">
+            <summary>
+            When <see langword="true"/>, groups entries by <c>(ClientId, CaseId)</c>.
+            When <see langword="false"/>, groups entries by <c>ClientId</c> only (never mixing different clients).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest.DueDate">
+            <summary>Optional due date for generated receivable transactions. Defaults to today + 15 days.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest.DescriptionTemplate">
+            <summary>
+            Optional description template supporting placeholders <c>{count}</c>, <c>{case}</c>, and <c>{client}</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest.PaymentMethod">
+            <summary>Optional payment method applied to generated receivable transactions.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary">
+            <summary>
+            Summary of a single receivable transaction created by billing a homogeneous client partition of time entries.
+            </summary>
+            <param name="TransactionId">Created financial transaction identifier.</param>
+            <param name="ClientId">Partition client identifier.</param>
+            <param name="CaseId">Shared case identifier, or <see langword="null"/> when multiple cases of the same client were merged.</param>
+            <param name="Amount">Exact rounded monetary amount billed.</param>
+            <param name="EntryCount">Number of time entries linked to this transaction.</param>
+            <param name="TimeEntryIds">Identifiers of time entries billed into this transaction.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.#ctor(System.Int64,System.Int64,System.Nullable{System.Int64},System.Decimal,System.Int32,System.Collections.Generic.IReadOnlyList{System.Int64})">
+            <summary>
+            Summary of a single receivable transaction created by billing a homogeneous client partition of time entries.
+            </summary>
+            <param name="TransactionId">Created financial transaction identifier.</param>
+            <param name="ClientId">Partition client identifier.</param>
+            <param name="CaseId">Shared case identifier, or <see langword="null"/> when multiple cases of the same client were merged.</param>
+            <param name="Amount">Exact rounded monetary amount billed.</param>
+            <param name="EntryCount">Number of time entries linked to this transaction.</param>
+            <param name="TimeEntryIds">Identifiers of time entries billed into this transaction.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.TransactionId">
+            <summary>Created financial transaction identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.ClientId">
+            <summary>Partition client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.CaseId">
+            <summary>Shared case identifier, or <see langword="null"/> when multiple cases of the same client were merged.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.Amount">
+            <summary>Exact rounded monetary amount billed.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.EntryCount">
+            <summary>Number of time entries linked to this transaction.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary.TimeEntryIds">
+            <summary>Identifiers of time entries billed into this transaction.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesResponse">
+            <summary>
+            Result returned after atomically billing time entries.
+            </summary>
+            <param name="Transactions">Generated receivable transactions partitioned by client (and optionally case).</param>
+            <param name="TotalAmount">Total billed amount across all generated transactions.</param>
+            <param name="TotalEntriesBilled">Total number of time entries marked as billed.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesResponse.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.BilledTransactionSummary},System.Decimal,System.Int32)">
+            <summary>
+            Result returned after atomically billing time entries.
+            </summary>
+            <param name="Transactions">Generated receivable transactions partitioned by client (and optionally case).</param>
+            <param name="TotalAmount">Total billed amount across all generated transactions.</param>
+            <param name="TotalEntriesBilled">Total number of time entries marked as billed.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesResponse.Transactions">
+            <summary>Generated receivable transactions partitioned by client (and optionally case).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesResponse.TotalAmount">
+            <summary>Total billed amount across all generated transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesResponse.TotalEntriesBilled">
+            <summary>Total number of time entries marked as billed.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint">
+            <summary>
+            Monthly aggregated cashflow series point.
+            </summary>
+            <param name="MonthKey">Year-month key formatted as <c>yyyy-MM</c>.</param>
+            <param name="Revenue">Total settled or scheduled revenue for the month.</param>
+            <param name="Expense">Total settled or scheduled expense for the month.</param>
+            <param name="Net">Net balance (<paramref name="Revenue"/> minus <paramref name="Expense"/>).</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint.#ctor(System.String,System.Decimal,System.Decimal,System.Decimal)">
+            <summary>
+            Monthly aggregated cashflow series point.
+            </summary>
+            <param name="MonthKey">Year-month key formatted as <c>yyyy-MM</c>.</param>
+            <param name="Revenue">Total settled or scheduled revenue for the month.</param>
+            <param name="Expense">Total settled or scheduled expense for the month.</param>
+            <param name="Net">Net balance (<paramref name="Revenue"/> minus <paramref name="Expense"/>).</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint.MonthKey">
+            <summary>Year-month key formatted as <c>yyyy-MM</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint.Revenue">
+            <summary>Total settled or scheduled revenue for the month.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint.Expense">
+            <summary>Total settled or scheduled expense for the month.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint.Net">
+            <summary>Net balance (<paramref name="Revenue"/> minus <paramref name="Expense"/>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse">
+            <summary>
+            Aggregated KPI snapshot for the legal finance dashboard.
+            </summary>
+            <param name="TotalReceivable">Sum of open revenue transactions.</param>
+            <param name="TotalReceived">Sum of paid revenue transactions.</param>
+            <param name="TotalPayable">Sum of open expense transactions.</param>
+            <param name="TotalPaid">Sum of paid expense transactions.</param>
+            <param name="TotalOverdue">Sum of open transactions whose due date is before today.</param>
+            <param name="UnbilledHours">Sum of billable unbilled timesheet hours.</param>
+            <param name="UnbilledAmount">Estimated monetary amount of billable unbilled timesheet entries.</param>
+            <param name="OverdueCount">Count of open overdue transactions.</param>
+            <param name="MonthlyCashflow">Six-month cashflow series ordered oldest to newest.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.#ctor(System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Int32,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.MonthlyCashflowPoint})">
+            <summary>
+            Aggregated KPI snapshot for the legal finance dashboard.
+            </summary>
+            <param name="TotalReceivable">Sum of open revenue transactions.</param>
+            <param name="TotalReceived">Sum of paid revenue transactions.</param>
+            <param name="TotalPayable">Sum of open expense transactions.</param>
+            <param name="TotalPaid">Sum of paid expense transactions.</param>
+            <param name="TotalOverdue">Sum of open transactions whose due date is before today.</param>
+            <param name="UnbilledHours">Sum of billable unbilled timesheet hours.</param>
+            <param name="UnbilledAmount">Estimated monetary amount of billable unbilled timesheet entries.</param>
+            <param name="OverdueCount">Count of open overdue transactions.</param>
+            <param name="MonthlyCashflow">Six-month cashflow series ordered oldest to newest.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.TotalReceivable">
+            <summary>Sum of open revenue transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.TotalReceived">
+            <summary>Sum of paid revenue transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.TotalPayable">
+            <summary>Sum of open expense transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.TotalPaid">
+            <summary>Sum of paid expense transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.TotalOverdue">
+            <summary>Sum of open transactions whose due date is before today.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.UnbilledHours">
+            <summary>Sum of billable unbilled timesheet hours.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.UnbilledAmount">
+            <summary>Estimated monetary amount of billable unbilled timesheet entries.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.OverdueCount">
+            <summary>Count of open overdue transactions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.FinanceSummaryResponse.MonthlyCashflow">
+            <summary>Six-month cashflow series ordered oldest to newest.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat">
+            <summary>
+            Generic label/count/amount breakdown bucket used in BI reports.
+            </summary>
+            <param name="Label">Grouping label (practice area, status, etc.).</param>
+            <param name="Count">Record count inside the bucket.</param>
+            <param name="TotalValue">Aggregated monetary value inside the bucket.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat.#ctor(System.String,System.Int32,System.Decimal)">
+            <summary>
+            Generic label/count/amount breakdown bucket used in BI reports.
+            </summary>
+            <param name="Label">Grouping label (practice area, status, etc.).</param>
+            <param name="Count">Record count inside the bucket.</param>
+            <param name="TotalValue">Aggregated monetary value inside the bucket.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat.Label">
+            <summary>Grouping label (practice area, status, etc.).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat.Count">
+            <summary>Record count inside the bucket.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat.TotalValue">
+            <summary>Aggregated monetary value inside the bucket.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat">
+            <summary>
+            User productivity metric aggregated from <c>time_entries</c>.
+            </summary>
+            <param name="UserId">Timekeeper user identifier.</param>
+            <param name="UserName">Display name of the user.</param>
+            <param name="TotalHours">Total logged hours.</param>
+            <param name="BillableHours">Billable logged hours.</param>
+            <param name="BilledAmount">Total monetary amount already billed.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.#ctor(System.Int64,System.String,System.Decimal,System.Decimal,System.Decimal)">
+            <summary>
+            User productivity metric aggregated from <c>time_entries</c>.
+            </summary>
+            <param name="UserId">Timekeeper user identifier.</param>
+            <param name="UserName">Display name of the user.</param>
+            <param name="TotalHours">Total logged hours.</param>
+            <param name="BillableHours">Billable logged hours.</param>
+            <param name="BilledAmount">Total monetary amount already billed.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.UserId">
+            <summary>Timekeeper user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.UserName">
+            <summary>Display name of the user.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.TotalHours">
+            <summary>Total logged hours.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.BillableHours">
+            <summary>Billable logged hours.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat.BilledAmount">
+            <summary>Total monetary amount already billed.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat">
+            <summary>
+            Client profitability metric aggregated from <c>financial_transactions</c> and <c>time_entries</c>.
+            </summary>
+            <param name="ClientId">Client identifier.</param>
+            <param name="ClientName">Display name of the client.</param>
+            <param name="Revenue">Total non-deleted revenue linked to the client.</param>
+            <param name="Expenses">Total non-deleted expenses linked to the client.</param>
+            <param name="Margin">Net margin (<paramref name="Revenue"/> minus <paramref name="Expenses"/>).</param>
+            <param name="LoggedHours">Total non-deleted hours logged for the client.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.#ctor(System.Int64,System.String,System.Decimal,System.Decimal,System.Decimal,System.Decimal)">
+            <summary>
+            Client profitability metric aggregated from <c>financial_transactions</c> and <c>time_entries</c>.
+            </summary>
+            <param name="ClientId">Client identifier.</param>
+            <param name="ClientName">Display name of the client.</param>
+            <param name="Revenue">Total non-deleted revenue linked to the client.</param>
+            <param name="Expenses">Total non-deleted expenses linked to the client.</param>
+            <param name="Margin">Net margin (<paramref name="Revenue"/> minus <paramref name="Expenses"/>).</param>
+            <param name="LoggedHours">Total non-deleted hours logged for the client.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.ClientId">
+            <summary>Client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.ClientName">
+            <summary>Display name of the client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.Revenue">
+            <summary>Total non-deleted revenue linked to the client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.Expenses">
+            <summary>Total non-deleted expenses linked to the client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.Margin">
+            <summary>Net margin (<paramref name="Revenue"/> minus <paramref name="Expenses"/>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat.LoggedHours">
+            <summary>Total non-deleted hours logged for the client.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse">
+            <summary>
+            Aggregated BI report payload for <c>RelatoriosBI</c>.
+            </summary>
+            <param name="PortfolioByArea">Active case portfolio grouped by practice area.</param>
+            <param name="PortfolioByStatus">Case portfolio grouped by status.</param>
+            <param name="ProductivityByUser">Logged and billed hours grouped by user.</param>
+            <param name="ProfitabilityByClient">Revenue, expenses, margin, and hours grouped by client.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.CategoryAmountStat},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.UserProductivityStat},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Finance.Services.ClientProfitabilityStat})">
+            <summary>
+            Aggregated BI report payload for <c>RelatoriosBI</c>.
+            </summary>
+            <param name="PortfolioByArea">Active case portfolio grouped by practice area.</param>
+            <param name="PortfolioByStatus">Case portfolio grouped by status.</param>
+            <param name="ProductivityByUser">Logged and billed hours grouped by user.</param>
+            <param name="ProfitabilityByClient">Revenue, expenses, margin, and hours grouped by client.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse.PortfolioByArea">
+            <summary>Active case portfolio grouped by practice area.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse.PortfolioByStatus">
+            <summary>Case portfolio grouped by status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse.ProductivityByUser">
+            <summary>Logged and billed hours grouped by user.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Services.ReportsSummaryResponse.ProfitabilityByClient">
+            <summary>Revenue, expenses, margin, and hours grouped by client.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService">
+            <summary>
+            Thread-safe, Native AOT-compatible transactional legal finance engine implementing
+            <see cref="T:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService"/> over pure Npgsql SQL and <see cref="M:MelloSilveiraTools.Database.Repositories.IRepository.ExecuteInTransactionAsync``1(System.Func{Npgsql.NpgsqlConnection,Npgsql.NpgsqlTransaction,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="logger">Structured logger.</param>
+            <param name="repository">Repository providing RLS-scoped ACID transactions.</param>
+            <param name="currentUserProvider">Provider resolving the authenticated user and active company tenant.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and overdue calculations.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Security.ICurrentUserProvider,System.TimeProvider)">
+            <summary>
+            Thread-safe, Native AOT-compatible transactional legal finance engine implementing
+            <see cref="T:MelloSilveiraTools.Legal.Finance.Services.ILegalFinanceService"/> over pure Npgsql SQL and <see cref="M:MelloSilveiraTools.Database.Repositories.IRepository.ExecuteInTransactionAsync``1(System.Func{Npgsql.NpgsqlConnection,Npgsql.NpgsqlTransaction,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="logger">Structured logger.</param>
+            <param name="repository">Repository providing RLS-scoped ACID transactions.</param>
+            <param name="currentUserProvider">Provider resolving the authenticated user and active company tenant.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and overdue calculations.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.CreateAgreementWithInstallmentsAsync(MelloSilveiraTools.Legal.Finance.Services.CreateAgreementWithInstallmentsRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.SettleTransactionAsync(System.Int64,MelloSilveiraTools.Legal.Finance.Services.SettleTransactionRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.BillTimeEntriesAsync(MelloSilveiraTools.Legal.Finance.Services.BillTimeEntriesRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.GetFinanceSummaryAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.ExportTransactionsCsvAsync(System.IO.Stream,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Services.LegalFinanceService.GetReportsSummaryAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.LegalSettings">
             <summary>
             Configuration settings controlling optional features in <c>MelloSilveiraTools.Legal</c>.
@@ -2038,6 +2645,17 @@
         <member name="P:MelloSilveiraTools.Legal.LegalSettings.EnableTraining">
             <summary>
             Enables optional legal exam training and study module registrations. Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.LegalSettings.DocumentDownloadSigningKey">
+            <summary>
+            Optional HMAC-SHA256 signing key used for short-lived document download tokens.
+            When omitted, DI falls back to <c>JwtSettings.SigningKey</c> if registered.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.LegalSettings.DocumentDownloadTokenTtlSeconds">
+            <summary>
+            Optional lifetime in seconds for signed document download tokens.
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Models.DocumentReadDto">
@@ -2190,6 +2808,329 @@
         </member>
         <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.DeletedAt">
             <summary>UTC soft-deletion timestamp when deleted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload">
+            <summary>
+            Parsed scope contained in a validated signed document download token.
+            </summary>
+            <param name="CompanyId">Tenant company identifier.</param>
+            <param name="DocumentId">Target vaulted document identifier.</param>
+            <param name="UserId">User identifier authorized to download the document.</param>
+            <param name="ExpiresAtUtc">UTC expiration timestamp of the token.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload.#ctor(System.Int64,System.Int64,System.Int64,System.DateTimeOffset)">
+            <summary>
+            Parsed scope contained in a validated signed document download token.
+            </summary>
+            <param name="CompanyId">Tenant company identifier.</param>
+            <param name="DocumentId">Target vaulted document identifier.</param>
+            <param name="UserId">User identifier authorized to download the document.</param>
+            <param name="ExpiresAtUtc">UTC expiration timestamp of the token.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload.CompanyId">
+            <summary>Tenant company identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload.DocumentId">
+            <summary>Target vaulted document identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload.UserId">
+            <summary>User identifier authorized to download the document.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload.ExpiresAtUtc">
+            <summary>UTC expiration timestamp of the token.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.IDocumentDownloadTokenService">
+            <summary>
+            Generates and validates short-lived HMAC-SHA256 signed download tokens scoped to
+            <c>(company_id, document_id, user_id, expires_at)</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.IDocumentDownloadTokenService.CreateToken(System.Int64,System.Int64,System.Int64)">
+            <summary>
+            Creates a signed download token valid for the configured TTL.
+            </summary>
+            <param name="companyId">Owning company identifier.</param>
+            <param name="documentId">Target document identifier.</param>
+            <param name="userId">Requesting user identifier.</param>
+            <returns>The signed URL-safe token and its UTC expiration timestamp.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.IDocumentDownloadTokenService.TryValidateToken(System.String,MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload@)">
+            <summary>
+            Validates the signature and expiration of <paramref name="token"/> and returns its scoped payload.
+            </summary>
+            <param name="token">Signed token string.</param>
+            <param name="payload">Extracted payload when valid.</param>
+            <returns><see langword="true"/> when the signature matches and the token has not expired; otherwise <see langword="false"/>.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenService">
+            <summary>
+            Thread-safe HMAC-SHA256 implementation of <see cref="T:MelloSilveiraTools.Legal.Services.IDocumentDownloadTokenService"/>.
+            </summary>
+            <param name="timeProvider">Mandatory clock abstraction used for issuance and expiration checks.</param>
+            <param name="signingKey">Secret HMAC-SHA256 signing key (falls back to derived machine-independent error if missing).</param>
+            <param name="tokenTtlSeconds">Optional token lifetime in seconds; defaults to 300 seconds when omitted.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenService.#ctor(System.TimeProvider,System.String,System.Nullable{System.Int32})">
+            <summary>
+            Thread-safe HMAC-SHA256 implementation of <see cref="T:MelloSilveiraTools.Legal.Services.IDocumentDownloadTokenService"/>.
+            </summary>
+            <param name="timeProvider">Mandatory clock abstraction used for issuance and expiration checks.</param>
+            <param name="signingKey">Secret HMAC-SHA256 signing key (falls back to derived machine-independent error if missing).</param>
+            <param name="tokenTtlSeconds">Optional token lifetime in seconds; defaults to 300 seconds when omitted.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenService.CreateToken(System.Int64,System.Int64,System.Int64)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.DocumentDownloadTokenService.TryValidateToken(System.String,MelloSilveiraTools.Legal.Services.DocumentDownloadTokenPayload@)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.ILegalQueryService">
+            <summary>
+            Provides RLS-preserving parameterized SQL <c>JOIN</c> read queries, dashboard aggregates,
+            and transactional training session operations for <c>MelloSilveiraTools.Legal</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetCasesAsync(System.String,System.Nullable{System.Int64},System.String,System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <summary>Queries paginated <see cref="T:MelloSilveiraTools.Legal.Models.LegalCaseReadDto"/> rows with client and responsible user names.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetDocumentsAsync(System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <summary>Queries paginated <see cref="T:MelloSilveiraTools.Legal.Models.DocumentReadDto"/> rows with client name and case title.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetFinancialTransactionsAsync(System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <summary>Queries paginated <see cref="T:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto"/> rows with client, case, and agreement titles.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetTimeEntriesAsync(System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <summary>Queries paginated <see cref="T:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto"/> rows with client, case, and user display names.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetQuestionsAsync(System.String,System.String,System.Nullable{System.Int64},System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <summary>Queries paginated <see cref="T:MelloSilveiraTools.Legal.Services.QuestionWithOptionsDto"/> rows joined with contest names and ordered options.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetDashboardSummaryAsync(System.Threading.CancellationToken)">
+            <summary>Returns aggregated dashboard KPIs for <c>Dashboard.jsx</c> in a single database transaction.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.GetTrainingLeaderboardAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>Returns the top training users ordered by XP descending.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.SubmitTrainingAnswerAsync(MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest,System.Threading.CancellationToken)">
+            <summary>Evaluates a training answer server-side and records <c>question_answers</c> + <c>user_progress</c> atomically.</summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.ILegalQueryService.ImportQuestionsAsync(MelloSilveiraTools.Legal.Services.BulkImportQuestionsRequest,System.Threading.CancellationToken)">
+            <summary>Imports a batch of training questions, options, and optional rubrics inside a single transaction.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.LegalDashboardSummaryDto">
+            <summary>
+            Single-round-trip KPI summary payload powering <c>Dashboard.jsx</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalDashboardSummaryDto.#ctor(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Decimal,System.Decimal)">
+            <summary>
+            Single-round-trip KPI summary payload powering <c>Dashboard.jsx</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.QuestionOptionDto">
+            <summary>
+            Option projection returned alongside <see cref="T:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto"/> without leaking <c>is_correct</c> when undesired.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.QuestionOptionDto.#ctor(System.Int64,System.Int64,System.String,System.String,System.Boolean)">
+            <summary>
+            Option projection returned alongside <see cref="T:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto"/> without leaking <c>is_correct</c> when undesired.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.QuestionWithOptionsDto">
+            <summary>
+            Joined question read DTO including its exam contest title and ordered options.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.QuestionWithOptionsDto.#ctor(MelloSilveiraTools.Legal.Training.Models.QuestionReadDto,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Services.QuestionOptionDto})">
+            <summary>
+            Joined question read DTO including its exam contest title and ordered options.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.TrainingLeaderboardEntryDto">
+            <summary>
+            Training leaderboard row aggregated from <c>user_progress</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.TrainingLeaderboardEntryDto.#ctor(System.Int64,System.String,System.Int32,System.Int32,System.Int32,System.Decimal,System.Int32)">
+            <summary>
+            Training leaderboard row aggregated from <c>user_progress</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest">
+            <summary>
+            Request payload for server-side evaluation of a training session answer.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest.QuestionId">
+            <summary>Target question identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest.SelectedOptionId">
+            <summary>Selected option identifier for objective questions.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest.TextAnswer">
+            <summary>Optional discursive answer text.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest.ExamContestId">
+            <summary>Optional parent exam contest identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest.TimeSpentSeconds">
+            <summary>Optional time spent answering the question, in seconds.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerResponse">
+            <summary>
+            Server-evaluated training answer outcome persisted to <c>question_answers</c> and <c>user_progress</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerResponse.#ctor(System.Int64,System.Int64,System.Int64,System.Boolean,System.Nullable{System.Int64},System.String,System.Int32)">
+            <summary>
+            Server-evaluated training answer outcome persisted to <c>question_answers</c> and <c>user_progress</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.BulkImportOptionItem">
+            <summary>
+            Single question option item inside a bulk question import payload.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportOptionItem.Letter">
+            <summary>Option letter (<c>A</c>–<c>E</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportOptionItem.Text">
+            <summary>Option text.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportOptionItem.IsCorrect">
+            <summary>Indicates whether this option is the correct answer.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem">
+            <summary>
+            Single question item inside a bulk JSON import payload.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.ExamContestId">
+            <summary>Optional parent exam contest identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Banca">
+            <summary>Optional examining board (banca).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Year">
+            <summary>Optional exam year.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Subject">
+            <summary>Primary legal subject.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Topic">
+            <summary>Optional topic.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.QuestionType">
+            <summary>Question type (<c>objetiva</c> or <c>discursiva</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Statement">
+            <summary>Question statement prompt.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Difficulty">
+            <summary>Difficulty tier (<c>fácil</c>, <c>médio</c>, or <c>difícil</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Explanation">
+            <summary>Optional answer explanation.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.Options">
+            <summary>Optional objective options.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.ExpectedAnswer">
+            <summary>Optional discursive expected answer rubric.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionItem.KeywordsJson">
+            <summary>Optional JSON array of keywords for discursive rubrics.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.BulkImportQuestionsRequest">
+            <summary>
+            Request payload for bulk importing exam training questions and their options in a single transaction.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionsRequest.Questions">
+            <summary>List of questions to import.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.BulkImportQuestionsRequest.SharedCatalog">
+            <summary>When <see langword="true"/> and caller is superuser, inserts as shared catalog (<c>company_id = NULL</c>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.BulkImportQuestionsResponse">
+            <summary>
+            Summary returned by bulk question import.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.BulkImportQuestionsResponse.#ctor(System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.Int64})">
+            <summary>
+            Summary returned by bulk question import.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.DocumentDownloadUrlResponse">
+            <summary>
+            Response payload returned by <c>GET /api/v1/legal/documents/{id}/download-url</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.DocumentDownloadUrlResponse.#ctor(System.Int64,System.String,System.DateTimeOffset,System.String)">
+            <summary>
+            Response payload returned by <c>GET /api/v1/legal/documents/{id}/download-url</c>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.LegalTrainingDefaults">
+            <summary>
+            Helper type alias documentation reference.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Services.LegalTrainingDefaults.CorrectAnswerXp">
+            <summary>XP awarded for a correct objective answer.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Services.LegalTrainingDefaults.ParticipationXp">
+            <summary>XP awarded for participating on an answered question.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Services.LegalTrainingDefaults.DefaultDifficulty">
+            <summary>Ensures <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity"/> namespace reference remains discoverable.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Services.LegalQueryService">
+            <summary>
+            Thread-safe, Native AOT-compatible implementation of <see cref="T:MelloSilveiraTools.Legal.Services.ILegalQueryService"/> executing
+            parameterized SQL <c>JOIN</c> and aggregate queries inside RLS-scoped transactions.
+            </summary>
+            <param name="repository">Repository providing RLS-scoped transaction execution.</param>
+            <param name="currentUserProvider">Provider resolving the authenticated user and active company tenant.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and overdue comparisons.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.#ctor(MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Security.ICurrentUserProvider,System.TimeProvider)">
+            <summary>
+            Thread-safe, Native AOT-compatible implementation of <see cref="T:MelloSilveiraTools.Legal.Services.ILegalQueryService"/> executing
+            parameterized SQL <c>JOIN</c> and aggregate queries inside RLS-scoped transactions.
+            </summary>
+            <param name="repository">Repository providing RLS-scoped transaction execution.</param>
+            <param name="currentUserProvider">Provider resolving the authenticated user and active company tenant.</param>
+            <param name="timeProvider">Mandatory clock abstraction for timestamps and overdue comparisons.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetCasesAsync(System.String,System.Nullable{System.Int64},System.String,System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetDocumentsAsync(System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetFinancialTransactionsAsync(System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetTimeEntriesAsync(System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetQuestionsAsync(System.String,System.String,System.Nullable{System.Int64},System.String,System.Boolean,MelloSilveiraTools.Database.RelationalDatabase.Models.Filters.Pagination,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetDashboardSummaryAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.GetTrainingLeaderboardAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.SubmitTrainingAnswerAsync(MelloSilveiraTools.Legal.Services.SubmitTrainingAnswerRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Services.LegalQueryService.ImportQuestionsAsync(MelloSilveiraTools.Legal.Services.BulkImportQuestionsRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity">
             <summary>

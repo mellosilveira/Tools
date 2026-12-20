@@ -1,5 +1,9 @@
 using MelloSilveiraTools;
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.Legal;
+using MelloSilveiraTools.Legal.Endpoints;
+using MelloSilveiraTools.Legal.Integrations;
+using MelloSilveiraTools.Legal.Integrations.Endpoints;
 using MelloSilveiraTools.MechanicsOfMaterials.Endpoints;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Endpoints;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Endpoints;
@@ -26,6 +30,32 @@ if (!settingsValidation.Success)
 long maxRequestBodySizeBytes = Math.Max(settings.ExperimentalData.MaxCsvSizeBytes * 2, settings.Plugins.MaxPluginSizeBytes);
 builder.ConfigureRequestBodyLimits(maxRequestBodySizeBytes);
 
+LegalSettings? effectiveLegalSettings = null;
+LegalIntegrationsSettings? effectiveLegalIntegrationsSettings = null;
+if (settings.Modules.EnableLegal)
+{
+    LegalSettings configuredLegal = settings.Legal ?? new LegalSettings();
+    effectiveLegalSettings = configuredLegal with
+    {
+        EnableTraining = settings.Modules.EnableTraining,
+        DocumentDownloadSigningKey = !string.IsNullOrWhiteSpace(configuredLegal.DocumentDownloadSigningKey)
+            ? configuredLegal.DocumentDownloadSigningKey
+            : settings.Jwt.SigningKey
+    };
+
+    LegalIntegrationsSettings configuredIntegrations = settings.LegalIntegrations ?? new LegalIntegrationsSettings
+    {
+        UseMockIntegrations = true,
+        EnableDjenBackgroundSync = false
+    };
+    effectiveLegalIntegrationsSettings = configuredIntegrations with
+    {
+        EncryptionKey = !string.IsNullOrWhiteSpace(configuredIntegrations.EncryptionKey)
+            ? configuredIntegrations.EncryptionKey
+            : settings.Jwt.EncryptionKey
+    };
+}
+
 builder.Services.AddSingleton(settings);
 builder.Services.AddToolsServices(
     defaultResiliencePipelineSettings: settings.DefaultResiliencePipeline,
@@ -40,7 +70,10 @@ builder.Services.AddToolsServices(
     parametricSweepSettings: settings.ParametricSweep,
     pipelineProgressNotifierSettings: settings.PipelineProgressNotifier,
     mathematicsSettings: settings.Mathematics,
-    addMechanicalModels: settings.AddMechanicalModels);
+    addMechanicalModels: settings.AddMechanicalModels,
+    addLegal: settings.Modules.EnableLegal,
+    legalSettings: effectiveLegalSettings,
+    legalIntegrationsSettings: effectiveLegalIntegrationsSettings);
 
 builder.Services.AddWebApiHealthChecks(settings.Database);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -103,6 +136,16 @@ if (settings.Modules.EnableEngineering)
     app.MapPipelineProgressEndpoints();
     app.MapOptimizationsCrudEndpoints(requireAuthForMutations: true);
     app.MapMechanicsOfMaterialsEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
+}
+
+if (settings.Modules.EnableLegal)
+{
+    app.MapLegalCoreEndpoints();
+    app.MapLegalDocumentsEndpoints();
+    app.MapLegalFinanceEndpoints();
+    app.MapLegalIntegrationsEndpoints();
+    if (settings.Modules.EnableTraining)
+        app.MapLegalTrainingEndpoints();
 }
 
 app.MapFallbackToFile("index.html").AllowAnonymous();
