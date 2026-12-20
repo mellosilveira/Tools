@@ -24,7 +24,7 @@ concurrency:
 env:
   CONFIGURATION: Release
   DOTNET_VERSION: 10.x
-  LAUNCHER_PROJECT: src/MelloSilveiraTools.Launcher/MelloSilveiraTools.Launcher.csproj
+  LAUNCHER_PROJECT: src/Hosts/MelloSilveiraTools.Launcher/MelloSilveiraTools.Launcher.csproj
 
 jobs:
   resolve-version:

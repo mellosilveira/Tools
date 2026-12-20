@@ -11,12 +11,12 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\MelloSilveiraTools.Core\MelloSilveiraTools.Core.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.Database\MelloSilveiraTools.Database.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.Mathematics\MelloSilveiraTools.Mathematics.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.MechanicsOfMaterials.Optimizations\MelloSilveiraTools.MechanicsOfMaterials.Optimizations.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.MechanicsOfMaterials\MelloSilveiraTools.MechanicsOfMaterials.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.Plugins\MelloSilveiraTools.Plugins.csproj" />
-    <ProjectReference Include="..\MelloSilveiraTools.WebApi\MelloSilveiraTools.WebApi.csproj" />
+    <ProjectReference Include="..\Common\MelloSilveiraTools.Core\MelloSilveiraTools.Core.csproj" />
+    <ProjectReference Include="..\Common\MelloSilveiraTools.Database\MelloSilveiraTools.Database.csproj" />
+    <ProjectReference Include="..\Engineering\MelloSilveiraTools.Mathematics\MelloSilveiraTools.Mathematics.csproj" />
+    <ProjectReference Include="..\Engineering\MelloSilveiraTools.MechanicsOfMaterials.Optimizations\MelloSilveiraTools.MechanicsOfMaterials.Optimizations.csproj" />
+    <ProjectReference Include="..\Engineering\MelloSilveiraTools.MechanicsOfMaterials\MelloSilveiraTools.MechanicsOfMaterials.csproj" />
+    <ProjectReference Include="..\Common\MelloSilveiraTools.Plugins\MelloSilveiraTools.Plugins.csproj" />
+    <ProjectReference Include="..\Common\MelloSilveiraTools.WebApi\MelloSilveiraTools.WebApi.csproj" />
   </ItemGroup>
 </Project>

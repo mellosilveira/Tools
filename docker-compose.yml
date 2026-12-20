@@ -20,7 +20,7 @@ services:
   migrator:
     build:
       context: .
-      dockerfile: src/MelloSilveiraTools.Database.Migrator/Dockerfile
+      dockerfile: src/Common/MelloSilveiraTools.Database.Migrator/Dockerfile
     container_name: tools_migrator
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -39,7 +39,7 @@ services:
   webapi:
     build:
       context: .
-      dockerfile: src/MelloSilveiraTools.WebApi.Host/Dockerfile
+      dockerfile: src/Hosts/MelloSilveiraTools.WebApi.Host/Dockerfile
     container_name: tools_webapi
     extra_hosts:
       - "host.docker.internal:host-gateway"

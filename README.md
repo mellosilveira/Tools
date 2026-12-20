@@ -86,11 +86,11 @@ dotnet add package MelloSilveiraTools.Database
 
 ## 5. Web API Usage (`MelloSilveiraTools.WebApi.Host`)
 
-A turnkey ASP.NET Core Web API host (`src/MelloSilveiraTools.WebApi.Host`) exposes the computational engine via JWE-secured REST endpoints, Swagger UI (`/swagger`), and real-time NDJSON progress streaming.
+A turnkey ASP.NET Core Web API host (`src/Hosts/MelloSilveiraTools.WebApi.Host`) exposes the computational engine via JWE-secured REST endpoints, Swagger UI (`/swagger`), and real-time NDJSON progress streaming.
 
 ### Quickstart via Cross-Platform Launcher
 ```bash
-dotnet run --project src/MelloSilveiraTools.Launcher/
+dotnet run --project src/Hosts/MelloSilveiraTools.Launcher/
 ```
 The launcher validates Docker / PostgreSQL availability, runs idempotent DbUp migrations (`MelloSilveiraTools.Database.Migrator`), starts `WebApi.Host` at `http://localhost:5080`, and opens the browser automatically.
 
@@ -115,7 +115,7 @@ docker compose up --build
 
 ## 6. Frontend Usage (`MelloSilveiraTools.WebUi`)
 
-An interactive **Blazor WebAssembly (.NET 10)** workbench (`src/MelloSilveiraTools.WebUi`, served directly by `MelloSilveiraTools.WebApi.Host` at `http://localhost:5080` locally or `http://localhost:24263` via Docker Compose) using Canvas-accelerated **Apache ECharts** provides:
+An interactive **Blazor WebAssembly (.NET 10)** workbench (`src/Hosts/MelloSilveiraTools.WebUi`, served directly by `MelloSilveiraTools.WebApi.Host` at `http://localhost:5080` locally or `http://localhost:24263` via Docker Compose) using Canvas-accelerated **Apache ECharts** provides:
 - **JWE Session Management:** User registration, login, JWE token refresh, and live session/role inspection.
 - **Sample & CSV Ingestion:** Instant selection of bundled knee ligament samples or browser CSV pair upload.
 - **Live NDJSON Telemetry:** Step-by-step progress table (`Pending`, `Started`, `Completed`) during pipeline execution.
@@ -129,14 +129,14 @@ An interactive **Blazor WebAssembly (.NET 10)** workbench (`src/MelloSilveiraToo
 For in-depth architectural notes, class references, and specialized usage guides, please refer to the dedicated `README.md` file located inside each project directory:
 
 - [**`src/MelloSilveiraTools/README.md`**](src/MelloSilveiraTools/README.md) — Meta-package overview and unified DI setup.
-- [**`src/MelloSilveiraTools.Core/README.md`**](src/MelloSilveiraTools.Core/README.md) — Pipelines (TPL Dataflow/Fluent), resilience, caching, and storage.
-- [**`src/MelloSilveiraTools.Database/README.md`**](src/MelloSilveiraTools.Database/README.md) — PostgreSQL repositories, SQL generators, and filtering.
-- [**`src/MelloSilveiraTools.Database.Migrator/README.md`**](src/MelloSilveiraTools.Database.Migrator/README.md) — Contextual DDL schema migrations powered by DbUp.
-- [**`src/MelloSilveiraTools.Mathematics/README.md`**](src/MelloSilveiraTools.Mathematics/README.md) — Functions, expressions, numerical integration, differentiation, and ODE solvers.
-- [**`src/MelloSilveiraTools.MechanicsOfMaterials/README.md`**](src/MelloSilveiraTools.MechanicsOfMaterials/README.md) — Viscoelastic constitutive equations, fatigue, and load-sharing models.
-- [**`src/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md`**](src/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md) — Curve fitting, phase segmentation, and parametric sweeps.
-- [**`src/MelloSilveiraTools.Plugins/README.md`**](src/MelloSilveiraTools.Plugins/README.md) — Dynamic plugin loader, collectible contexts, and caching.
-- [**`src/MelloSilveiraTools.WebApi/README.md`**](src/MelloSilveiraTools.WebApi/README.md) — Minimal APIs, generic CRUD controllers, NDJSON streaming, and authentication.
+- [**`src/Common/MelloSilveiraTools.Core/README.md`**](src/Common/MelloSilveiraTools.Core/README.md) — Pipelines (TPL Dataflow/Fluent), resilience, caching, and storage.
+- [**`src/Common/MelloSilveiraTools.Database/README.md`**](src/Common/MelloSilveiraTools.Database/README.md) — PostgreSQL repositories, SQL generators, and filtering.
+- [**`src/Common/MelloSilveiraTools.Database.Migrator/README.md`**](src/Common/MelloSilveiraTools.Database.Migrator/README.md) — Contextual DDL schema migrations powered by DbUp.
+- [**`src/Engineering/MelloSilveiraTools.Mathematics/README.md`**](src/Engineering/MelloSilveiraTools.Mathematics/README.md) — Functions, expressions, numerical integration, differentiation, and ODE solvers.
+- [**`src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/README.md`**](src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/README.md) — Viscoelastic constitutive equations, fatigue, and load-sharing models.
+- [**`src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md`**](src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md) — Curve fitting, phase segmentation, and parametric sweeps.
+- [**`src/Common/MelloSilveiraTools.Plugins/README.md`**](src/Common/MelloSilveiraTools.Plugins/README.md) — Dynamic plugin loader, collectible contexts, and caching.
+- [**`src/Common/MelloSilveiraTools.WebApi/README.md`**](src/Common/MelloSilveiraTools.WebApi/README.md) — Minimal APIs, generic CRUD controllers, NDJSON streaming, and authentication.
 
 ---
 

@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="MechanicalOfMaterials.Optimizations\CurveFitterSteps\TestData\**\*">
+    <None Update="Engineering\MechanicalOfMaterials.Optimizations\CurveFitterSteps\TestData\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MelloSilveiraTools\MelloSilveiraTools.csproj" />
-    <ProjectReference Include="..\..\src\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj" />
+    <ProjectReference Include="..\..\src\Common\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj" />
   </ItemGroup>
 
 </Project>
