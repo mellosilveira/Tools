@@ -100,6 +100,8 @@ public sealed class WebApiHostStep(
             return false;
         }
 
+        CopyLegalWebUiDistIfPresent(publishDir);
+
         (bool certOk, string? _, string? certPassword) = await httpsCertificateStep
             .PrepareCertificateInDirectoryAsync(publishDir, allowDockerSdkFallback: false, cancellationToken)
             .ConfigureAwait(false);
@@ -194,6 +196,35 @@ public sealed class WebApiHostStep(
         {
             await TerminateHostProcessAsync().ConfigureAwait(false);
         }
+    }
+
+    private void CopyLegalWebUiDistIfPresent(string publishDir)
+    {
+        string legalDistDir = Path.Combine(repositoryRoot, "src", "Hosts", "MelloSilveiraTools.Legal.WebUi", "dist");
+        if (!Directory.Exists(legalDistDir))
+        {
+            logger.LogInformation("Legal.WebUi dist folder not found at '{LegalDistDir}'; skipping static copy (Node build not required).", legalDistDir);
+            return;
+        }
+
+        string targetDir = Path.Combine(publishDir, "wwwroot", "legal");
+        if (Directory.Exists(targetDir))
+            Directory.Delete(targetDir, recursive: true);
+
+        int copiedCount = 0;
+        foreach (string sourceFile in Directory.EnumerateFiles(legalDistDir, "*", SearchOption.AllDirectories))
+        {
+            string relativePath = Path.GetRelativePath(legalDistDir, sourceFile);
+            string destinationFile = Path.Combine(targetDir, relativePath);
+            string? destinationDirectory = Path.GetDirectoryName(destinationFile);
+            if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
+
+            File.Copy(sourceFile, destinationFile, overwrite: true);
+            copiedCount++;
+        }
+
+        logger.LogInformation("Copied {CopiedCount} Legal.WebUi asset(s) from '{LegalDistDir}' to '{TargetDir}'.", copiedCount, legalDistDir, targetDir);
     }
 
     private bool CheckHostExitedEarly()

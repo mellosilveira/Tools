@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <StaticWebAssetBasePath>engineering</StaticWebAssetBasePath>
   </PropertyGroup>
 
   <ItemGroup>

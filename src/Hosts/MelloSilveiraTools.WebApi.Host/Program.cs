@@ -18,6 +18,7 @@ using MelloSilveiraTools.WebApi.Host.Commands;
 using MelloSilveiraTools.WebApi.Host.Endpoints;
 using MelloSilveiraTools.WebApi.Host.Services;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.FileProviders;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -102,8 +103,40 @@ app.UseForwardedHeaders();
 app.UseCustomMiddlewares();
 app.UseSwaggerDocs();
 app.UseCors();
-app.UseBlazorFrameworkFiles();
+app.Use(async (HttpContext context, RequestDelegate next) =>
+{
+    string? path = context.Request.Path.Value;
+    if (settings.Modules.EnableLegal && string.Equals(path, "/legal", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Redirect("/legal/", permanent: false);
+        return;
+    }
+
+    if (settings.Modules.EnableEngineering && string.Equals(path, "/engineering", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Redirect("/engineering/", permanent: false);
+        return;
+    }
+
+    await next(context).ConfigureAwait(false);
+});
+app.UseBlazorFrameworkFiles("/engineering");
 app.UseStaticFiles();
+
+string webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+string legalWebRootPath = Path.Combine(webRootPath, "legal");
+bool hasLegalStaticAssets = Directory.Exists(legalWebRootPath);
+if (hasLegalStaticAssets)
+{
+    PhysicalFileProvider legalFileProvider = new(legalWebRootPath);
+    app.Lifetime.ApplicationStopped.Register(legalFileProvider.Dispose);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = legalFileProvider,
+        RequestPath = "/legal"
+    });
+}
+
 app.UseWebApiSecurityPipeline();
 
 app.MapHealthEndpoint();
@@ -148,6 +181,87 @@ if (settings.Modules.EnableLegal)
         app.MapLegalTrainingEndpoints();
 }
 
-app.MapFallbackToFile("index.html").AllowAnonymous();
+if (settings.Modules.EnableLegal)
+{
+    if (hasLegalStaticAssets)
+    {
+        app.MapFallbackToFile("/legal/{*path:nonfile}", "legal/index.html").AllowAnonymous();
+    }
+    else
+    {
+        app.MapGet("/legal/{*path:nonfile}", () => Results.Problem(
+            title: "Legal WebUI not built",
+            detail: "Static assets were not found under 'wwwroot/legal'. Build 'src/Hosts/MelloSilveiraTools.Legal.WebUi' or run via Docker.",
+            statusCode: StatusCodes.Status404NotFound))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
+    }
+}
+
+if (settings.Modules.EnableEngineering)
+    app.MapFallbackToFile("/engineering/{*path:nonfile}", "engineering/index.html").AllowAnonymous();
+
+app.MapGet("/", () =>
+{
+    if (settings.Modules.EnableLegal && settings.Modules.EnableEngineering)
+    {
+        const string portalHtml = """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <title>MelloSilveiraTools — Application Portal</title>
+                <style>
+                    :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+                    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: #f8fafc; padding: 1.5rem; }
+                    main { width: 100%; max-width: 720px; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 2rem; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); }
+                    h1 { margin: 0 0 0.5rem; font-size: 1.75rem; }
+                    p { margin: 0 0 1.5rem; color: #cbd5e1; }
+                    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+                    a.card { display: block; text-decoration: none; color: inherit; background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 1.25rem; transition: border-color 0.15s ease, transform 0.15s ease; }
+                    a.card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+                    a.card strong { display: block; font-size: 1.1rem; margin-bottom: 0.35rem; color: #38bdf8; }
+                    a.card span { font-size: 0.9rem; color: #94a3b8; }
+                    footer { margin-top: 1.5rem; display: flex; gap: 1rem; font-size: 0.875rem; }
+                    footer a { color: #93c5fd; text-decoration: none; }
+                    footer a:hover { text-decoration: underline; }
+                </style>
+            </head>
+            <body>
+                <main>
+                    <h1>MelloSilveiraTools</h1>
+                    <p>Select a module workbench hosted on this instance.</p>
+                    <div class="grid">
+                        <a class="card" href="/legal/">
+                            <strong>Legal Workbench</strong>
+                            <span>Multi-tenant law office management, cases, documents, finance, and integrations.</span>
+                        </a>
+                        <a class="card" href="/engineering/">
+                            <strong>Engineering Workbench</strong>
+                            <span>Viscoelastic constitutive modeling, curve fitting, and parametric sweeps.</span>
+                        </a>
+                    </div>
+                    <footer>
+                        <a href="/swagger">Swagger API Docs</a>
+                        <a href="/api/health">API Health</a>
+                    </footer>
+                </main>
+            </body>
+            </html>
+            """;
+        return Results.Content(portalHtml, "text/html; charset=utf-8");
+    }
+
+    if (settings.Modules.EnableLegal)
+        return Results.Redirect("/legal/", permanent: false);
+
+    if (settings.Modules.EnableEngineering)
+        return Results.Redirect("/engineering/", permanent: false);
+
+    return Results.Redirect("/swagger", permanent: false);
+})
+    .AllowAnonymous()
+    .ExcludeFromDescription();
 
 await app.RunAsync();
