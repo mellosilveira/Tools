@@ -183,9 +183,14 @@ if (settings.Modules.EnableLegal)
 
 if (settings.Modules.EnableLegal)
 {
-    if (hasLegalStaticAssets)
+    string legalIndexFilePath = Path.Combine(legalWebRootPath, "index.html");
+    if (File.Exists(legalIndexFilePath))
     {
-        app.MapFallbackToFile("/legal/{*path:nonfile}", "legal/index.html").AllowAnonymous();
+        app.MapGet("/legal/", () => Results.File(legalIndexFilePath, "text/html; charset=utf-8"))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
+        app.MapFallback("/legal/{*path:nonfile}", () => Results.File(legalIndexFilePath, "text/html; charset=utf-8"))
+            .AllowAnonymous();
     }
     else
     {

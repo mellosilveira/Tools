@@ -1,0 +1,170 @@
+import {
+  LayoutDashboard, Scale, Users, FileText, Upload, Search, Archive,
+  ClipboardCheck, ShieldAlert, Shield, ShieldCheck, Settings, CalendarClock,
+  BookOpen, Trophy, Route, RotateCcw, TrendingUp, ClipboardList,
+} from 'lucide-react';
+
+export const ABOUT_SECTIONS = [
+  {
+    id: 'operacao',
+    requires: 'professional',
+    title: 'Operação do escritório',
+    description: 'Clientes, processos e documentos organizados em uma única hierarquia.',
+    icon: Scale,
+    items: [
+      {
+        path: '/',
+        icon: LayoutDashboard,
+        title: 'Dashboard',
+        description: 'KPIs do escritório: clientes ativos, casos ativos por área, documentos no cofre, vencimentos e atividade recente.',
+      },
+      {
+        path: '/cases',
+        icon: Scale,
+        title: 'Processos e Casos',
+        description: 'Contencioso, consultivo e contratos com número CNJ, área de atuação, parte contrária, valor da causa e confidencialidade.',
+      },
+      {
+        path: '/deadlines',
+        icon: CalendarClock,
+        title: 'Prazos e Audiências',
+        description: 'Controladoria jurídica: prazos fatais, audiências e diligências com contagem assistida, calendário, kanban e alertas de urgência.',
+      },
+      {
+        path: '/clients',
+        icon: Users,
+        title: 'Clientes',
+        description: 'Cadastro de pessoas físicas e jurídicas com CPF/CNPJ, contatos, responsável e histórico de processos e documentos.',
+      },
+      {
+        path: '/documents',
+        icon: FileText,
+        title: 'Cofre de Documentos',
+        description: 'Acervo seguro com os quatro níveis de confidencialidade, filtros por categoria, status e vínculo a clientes e casos.',
+      },
+      {
+        path: '/upload',
+        icon: Upload,
+        title: 'Enviar Documento',
+        description: 'Envio de arquivos com seleção de cliente e processo, categoria, prazo de validade, tags e responsável.',
+        permission: 'canCreateDocument',
+      },
+      {
+        path: '/search',
+        icon: Search,
+        title: 'Busca',
+        description: 'Localize documentos por título, cliente, processo, tags ou categoria.',
+      },
+      {
+        path: '/archived',
+        icon: Archive,
+        title: 'Arquivados',
+        description: 'Documentos arquivados ou expirados, prontos para restauração.',
+      },
+    ],
+  },
+  {
+    id: 'governanca',
+    requires: 'professional',
+    title: 'Governança e segurança',
+    description: 'Controle de acessos, aprovações e rastreabilidade de cada consulta.',
+    icon: Shield,
+    items: [
+      {
+        path: '/approvals',
+        icon: ClipboardCheck,
+        title: 'Aprovações',
+        description: 'Fila de documentos aguardando revisão antes da publicação no cofre.',
+        permission: 'canManageProfessionalContent',
+      },
+      {
+        path: '/access',
+        icon: ShieldAlert,
+        title: 'Controle de Acesso',
+        description: 'Defina quais níveis de confidencialidade cada usuário do escritório pode visualizar.',
+        permission: 'canManageProfessionalContent',
+      },
+      {
+        path: '/audit',
+        icon: Shield,
+        title: 'Auditoria',
+        description: 'Registro de visualizações e downloads de documentos sensíveis, por usuário e empresa.',
+        permission: 'canManageProfessionalContent',
+      },
+      {
+        path: '/roles',
+        icon: ShieldCheck,
+        title: 'Permissões',
+        description: 'Escritórios, usuários e perfis jurídicos: Sócio, Controladoria, Coordenador, Advogado, Paralegal e Cliente.',
+        permission: 'canManageUsers',
+      },
+    ],
+  },
+  {
+    id: 'estudos',
+    requires: 'study',
+    title: 'Estudos & Jogos',
+    description: 'Academia completa: treino por prova, Show do Milhão, trilhas e ranking.',
+    icon: BookOpen,
+    items: [
+      {
+        path: '/training',
+        icon: BookOpen,
+        title: 'Hub de Treino',
+        description: 'Provas, concursos e simulados com busca, filtros e estatísticas de XP e acerto.',
+      },
+      {
+        path: '/training/session',
+        icon: Trophy,
+        title: 'Show do Milhão',
+        description: 'Modo gamificado com escada de prêmios, ajudas e questões de provas reais.',
+      },
+      {
+        path: '/training/trails',
+        icon: Route,
+        title: 'Trilhas de Estudo',
+        description: 'Sequências guiadas por disciplina, tópico e dificuldade.',
+      },
+      {
+        path: '/training/review',
+        icon: RotateCcw,
+        title: 'Revisar Erros',
+        description: 'Todas as questões respondidas incorretamente, prontas para um novo treino.',
+      },
+      {
+        path: '/training/dashboard',
+        icon: TrendingUp,
+        title: 'Resultados e Progresso',
+        description: 'Desempenho por sessão, XP acumulado e evolução por disciplina.',
+      },
+      {
+        path: '/training/leaderboard',
+        icon: Trophy,
+        title: 'Ranking',
+        description: 'Classificação global e por turma entre os estudantes.',
+      },
+      {
+        path: '/training/admin',
+        icon: ClipboardList,
+        title: 'Painel de Conteúdo',
+        description: 'Provas, questões objetivas e discursivas, trilhas e importação em JSON.',
+        permission: 'canManageStudyContent',
+      },
+    ],
+  },
+  {
+    id: 'conta',
+    requires: null,
+    title: 'Conta',
+    description: 'Preferências pessoais de uso da plataforma.',
+    icon: Settings,
+    items: [
+      {
+        path: '/settings',
+        icon: Settings,
+        title: 'Configurações',
+        description: 'Ajuste o tema claro, escuro ou do sistema e revise os dados do seu perfil.',
+      },
+    ],
+  },
+];
