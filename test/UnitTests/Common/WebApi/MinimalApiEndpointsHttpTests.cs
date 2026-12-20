@@ -466,7 +466,7 @@ public sealed class MinimalApiEndpointsHttpTests
             using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
 
             // MechanicsOfMaterials endpoints
-            HttpResponseMessage modelsResp = await client.GetAsync("/api/v1/mechanics/models");
+            HttpResponseMessage modelsResp = await client.GetAsync("/api/v1/engineering/mechanics/models");
             Assert.Equal(HttpStatusCode.OK, modelsResp.StatusCode);
 
             FatigueInput fatigueInput = new()
@@ -483,10 +483,10 @@ public sealed class MinimalApiEndpointsHttpTests
                 Temperature = 25.0,
                 Profile = new CircularProfile { Diameter = 25.0 }
             };
-            HttpResponseMessage fatigueResp = await client.PostAsJsonAsync("/api/v1/mechanics/fatigue/calculate", fatigueInput, _jsonOptions);
+            HttpResponseMessage fatigueResp = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/fatigue/calculate", fatigueInput, _jsonOptions);
             Assert.Equal(HttpStatusCode.OK, fatigueResp.StatusCode);
 
-            HttpResponseMessage seResp = await client.PostAsJsonAsync("/api/v1/mechanics/fatigue/calculate/endurance-limit", fatigueInput, _jsonOptions);
+            HttpResponseMessage seResp = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/fatigue/calculate/endurance-limit", fatigueInput, _jsonOptions);
             Assert.Equal(HttpStatusCode.OK, seResp.StatusCode);
 
             using JsonDocument elasticDoc = JsonDocument.Parse("""{"youngModulus": 100.0}""");
@@ -507,14 +507,14 @@ public sealed class MinimalApiEndpointsHttpTests
                 FinalTime = 1.0,
                 ConstitutiveParameters = elasticDoc.RootElement.Clone()
             };
-            HttpResponseMessage specResp = await client.PostAsJsonAsync("/api/v1/mechanics/specimen-analysis/execute", specimenRequest, _jsonOptions);
+            HttpResponseMessage specResp = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/specimen-analysis/execute", specimenRequest, _jsonOptions);
             Assert.Equal(HttpStatusCode.OK, specResp.StatusCode);
 
             // ExperimentalData endpoints (upload redacts Location for anonymous and includes it when authenticated, process validation, batch validation)
             using MultipartFormDataContent uploadGoodAnon = new();
             uploadGoodAnon.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.csv");
             uploadGoodAnon.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");
-            HttpResponseMessage uploadGoodAnonResp = await client.PostAsync("/api/v1/experimental-data/upload", uploadGoodAnon);
+            HttpResponseMessage uploadGoodAnonResp = await client.PostAsync("/api/v1/engineering/experimental-data/upload", uploadGoodAnon);
             Assert.Equal(HttpStatusCode.OK, uploadGoodAnonResp.StatusCode);
             using (JsonDocument uploadAnonDoc = JsonDocument.Parse(await uploadGoodAnonResp.Content.ReadAsStringAsync()))
             {
@@ -527,7 +527,7 @@ public sealed class MinimalApiEndpointsHttpTests
             using MultipartFormDataContent uploadGoodAuth = new();
             uploadGoodAuth.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.csv");
             uploadGoodAuth.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");
-            HttpResponseMessage uploadGoodAuthResp = await client.PostAsync("/api/v1/experimental-data/upload", uploadGoodAuth);
+            HttpResponseMessage uploadGoodAuthResp = await client.PostAsync("/api/v1/engineering/experimental-data/upload", uploadGoodAuth);
             Assert.Equal(HttpStatusCode.OK, uploadGoodAuthResp.StatusCode);
             using (JsonDocument uploadAuthDoc = JsonDocument.Parse(await uploadGoodAuthResp.Content.ReadAsStringAsync()))
             {
@@ -543,10 +543,10 @@ public sealed class MinimalApiEndpointsHttpTests
             using MultipartFormDataContent uploadForm = new();
             uploadForm.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Strain\n0,0\n")), "strainFile", "strain.txt");
             uploadForm.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Time,Stress\n0,0\n")), "stressFile", "stress.csv");
-            HttpResponseMessage uploadBadResp = await client.PostAsync("/api/v1/experimental-data/upload", uploadForm);
+            HttpResponseMessage uploadBadResp = await client.PostAsync("/api/v1/engineering/experimental-data/upload", uploadForm);
             Assert.Equal(HttpStatusCode.BadRequest, uploadBadResp.StatusCode);
 
-            HttpResponseMessage processBadResp = await client.PostAsJsonAsync("/api/v1/experimental-data/process", new ExecuteExperimentalDataPipelineRequest
+            HttpResponseMessage processBadResp = await client.PostAsJsonAsync("/api/v1/engineering/experimental-data/process", new ExecuteExperimentalDataPipelineRequest
             {
                 MechanicalModelName = "",
                 TargetSegments = [],
@@ -554,7 +554,7 @@ public sealed class MinimalApiEndpointsHttpTests
             }, _jsonOptions);
             Assert.Equal(HttpStatusCode.BadRequest, processBadResp.StatusCode);
 
-            HttpResponseMessage batchBadResp = await client.PostAsJsonAsync("/api/v1/experimental-data/process/batch", new ExecuteBatchExperimentalDataPipelineRequest
+            HttpResponseMessage batchBadResp = await client.PostAsJsonAsync("/api/v1/engineering/experimental-data/process/batch", new ExecuteBatchExperimentalDataPipelineRequest
             {
                 MechanicalModelName = "",
                 TargetSegments = [],
@@ -563,7 +563,7 @@ public sealed class MinimalApiEndpointsHttpTests
             Assert.Equal(HttpStatusCode.BadRequest, batchBadResp.StatusCode);
 
             // ParametricSweep endpoints (process validation & experimental-data validation)
-            HttpResponseMessage sweepBadResp = await client.PostAsJsonAsync("/api/v1/parametric-sweeps/process", new ExecuteParametricSweepPipelineRequest
+            HttpResponseMessage sweepBadResp = await client.PostAsJsonAsync("/api/v1/engineering/parametric-sweeps/process", new ExecuteParametricSweepPipelineRequest
             {
                 MechanicalModelName = "",
                 Baseline = new MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity.ElasticConstitutiveParameters { YoungModulus = 100.0 },
@@ -577,7 +577,7 @@ public sealed class MinimalApiEndpointsHttpTests
             }, _jsonOptions);
             Assert.Equal(HttpStatusCode.BadRequest, sweepBadResp.StatusCode);
 
-            HttpResponseMessage sweepFromExpBadResp = await client.PostAsJsonAsync("/api/v1/parametric-sweeps/process/experimental-data", new ExecuteParametricSweepFromExperimentalDataRequest
+            HttpResponseMessage sweepFromExpBadResp = await client.PostAsJsonAsync("/api/v1/engineering/parametric-sweeps/process/experimental-data", new ExecuteParametricSweepFromExperimentalDataRequest
             {
                 ExperimentalDataIdentifier = "",
                 MechanicalModelName = "",
@@ -606,7 +606,7 @@ public sealed class MinimalApiEndpointsHttpTests
             });
             notifier.TryComplete(pipelineId);
 
-            HttpResponseMessage progressResp = await client.GetAsync($"/api/v1/pipelines/{pipelineId}/progress");
+            HttpResponseMessage progressResp = await client.GetAsync($"/api/v1/engineering/pipelines/{pipelineId}/progress");
             Assert.Equal(HttpStatusCode.OK, progressResp.StatusCode);
             string progressBody = await progressResp.Content.ReadAsStringAsync();
             Assert.Contains("UnitTestStep", progressBody);

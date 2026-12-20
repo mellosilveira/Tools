@@ -178,6 +178,7 @@ CREATE POLICY legal_cases_select ON legal_cases FOR SELECT USING (
                 public.current_app_is_portal_client(client_id)
                 AND visible_in_portal = TRUE
                 AND is_deleted = FALSE
+                AND confidentiality_level IN ('público', 'publico', 'interno')
             )
         )
     )

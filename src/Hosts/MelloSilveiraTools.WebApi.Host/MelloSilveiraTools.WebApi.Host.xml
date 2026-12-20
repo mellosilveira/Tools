@@ -57,7 +57,7 @@
             Maps the bundled sample dataset listing endpoint under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/samples"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/samples"</c>.</param>
             <returns>The created <see cref="T:Microsoft.AspNetCore.Routing.RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
         </member>
         <member name="T:MelloSilveiraTools.WebApi.Host.Services.SampleDatasetsStartupSeeder">

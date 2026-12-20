@@ -16,7 +16,7 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnaly
 /// File artifact queries and downloads are centralized in <see cref="StorageEntryMetadataController"/>.
 /// </summary>
 [ApiController]
-[Route("api/v1/parametric-sweeps")]
+[Route("api/v1/engineering/parametric-sweeps")]
 public class ParametricSweepController(ILogger<ParametricSweepController> logger) : ControllerBase
 {
     [HttpGet("models")]

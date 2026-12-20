@@ -21,11 +21,11 @@ public static class MechanicsOfMaterialsEndpoints
     /// Registers all Mechanics of Materials Minimal API endpoints under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/mechanics"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/mechanics"</c>.</param>
     /// <returns>The configured <see cref="RouteGroupBuilder"/>.</returns>
     public static RouteGroupBuilder MapMechanicsOfMaterialsEndpoints(
         this IEndpointRouteBuilder builder,
-        string pattern = "/api/v1/mechanics")
+        string pattern = "/api/v1/engineering/mechanics")
     {
         RouteGroupBuilder group = builder
             .MapGroup(pattern)

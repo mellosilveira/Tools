@@ -221,13 +221,13 @@ public sealed class WebApiHostExtensionsTests
         Assert.NotNull(inferredTags);
         Assert.Contains("StorageEntryMetadata", inferredTags.Tags);
 
-        RouteEndpoint curveFitGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/curve-fit-outputs/{id:long}");
+        RouteEndpoint curveFitGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/engineering/curve-fit-outputs/{id:long}");
         Assert.Contains("CurveFitOutputs", curveFitGet.Metadata.GetMetadata<ITagsMetadata>()!.Tags);
 
-        RouteEndpoint simGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/mechanical-model-simulations/{id:long}");
+        RouteEndpoint simGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/engineering/mechanical-model-simulations/{id:long}");
         Assert.Contains("MechanicalModelSimulations", simGet.Metadata.GetMetadata<ITagsMetadata>()!.Tags);
 
-        RouteEndpoint sweepGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/parametric-sweeps/{id:long}");
+        RouteEndpoint sweepGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/engineering/parametric-sweeps/{id:long}");
         Assert.Contains("ParametricSweeps", sweepGet.Metadata.GetMetadata<ITagsMetadata>()!.Tags);
 
         RouteEndpoint pluginsGet = endpoints.First(e => e.RoutePattern.RawText == "/api/v1/plugins/");

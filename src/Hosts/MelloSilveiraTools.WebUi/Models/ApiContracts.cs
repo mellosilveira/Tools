@@ -99,7 +99,7 @@ public sealed record StorageEntryMetadataInfoDto
 }
 
 /// <summary>
-/// Storage entry wrapper returned by <c>GET /api/v1/samples</c> and <c>GET /api/v1/storage-entry-metadata</c>.
+/// Storage entry wrapper returned by <c>GET /api/v1/engineering/samples</c> and <c>GET /api/v1/storage-entry-metadata</c>.
 /// </summary>
 public sealed record StorageEntryResultDto
 {
@@ -114,7 +114,7 @@ public sealed record StorageEntryResultDto
 }
 
 /// <summary>
-/// Paired knee ligament sample dataset constructed from <c>GET /api/v1/samples</c> storage entries.
+/// Paired knee ligament sample dataset constructed from <c>GET /api/v1/engineering/samples</c> storage entries.
 /// </summary>
 public sealed record SampleDatasetDto
 {
@@ -464,7 +464,7 @@ public sealed record RangeParametersDto
 }
 
 /// <summary>
-/// Parametric sweep model metadata returned by <c>GET /api/v1/parametric-sweeps/models</c>.
+/// Parametric sweep model metadata returned by <c>GET /api/v1/engineering/parametric-sweeps/models</c>.
 /// </summary>
 public sealed record ParametricSweepModelMetadataDto
 {
@@ -488,7 +488,7 @@ public sealed record ParametricSweepModelMetadataDto
 public sealed record RootFindingInputDto(double InitialPoint, double FinalPoint, double Tolerance, int MaxIterations);
 
 /// <summary>
-/// Request payload for <c>POST /api/v1/parametric-sweeps/process</c> using explicit baseline parameters.
+/// Request payload for <c>POST /api/v1/engineering/parametric-sweeps/process</c> using explicit baseline parameters.
 /// </summary>
 public sealed record ExecuteDirectParametricSweepRequestDto
 {
@@ -536,7 +536,7 @@ public sealed record ExecuteDirectParametricSweepRequestDto
 }
 
 /// <summary>
-/// Request payload for <c>POST /api/v1/parametric-sweeps/process/experimental-data</c>.
+/// Request payload for <c>POST /api/v1/engineering/parametric-sweeps/process/experimental-data</c>.
 /// </summary>
 public sealed record ExecuteParametricSweepFromExperimentalDataRequestDto
 {
@@ -587,7 +587,7 @@ public sealed record ExecuteParametricSweepFromExperimentalDataRequestDto
 }
 
 /// <summary>
-/// Registered constitutive model metadata returned by <c>GET /api/v1/mechanics/models</c>.
+/// Registered constitutive model metadata returned by <c>GET /api/v1/engineering/mechanics/models</c>.
 /// </summary>
 public sealed record MechanicalModelMetadataDto
 {
@@ -626,7 +626,7 @@ public sealed record AnalysisParameterDto
 }
 
 /// <summary>
-/// Request payload for <c>POST /api/v1/mechanics/specimen-analysis/execute</c>.
+/// Request payload for <c>POST /api/v1/engineering/mechanics/specimen-analysis/execute</c>.
 /// </summary>
 public sealed record ExecuteSpecimenAnalysisRequestDto
 {
@@ -665,7 +665,7 @@ public sealed record ExecuteSpecimenAnalysisRequestDto
 }
 
 /// <summary>
-/// Result payload returned by <c>POST /api/v1/mechanics/specimen-analysis/execute</c>.
+/// Result payload returned by <c>POST /api/v1/engineering/mechanics/specimen-analysis/execute</c>.
 /// </summary>
 public sealed record ExecuteSpecimenAnalysisResultDto
 {
@@ -706,7 +706,7 @@ public sealed record FatigueProfileDto
 }
 
 /// <summary>
-/// Request payload for <c>POST /api/v1/mechanics/fatigue/calculate</c> and <c>/endurance-limit</c>.
+/// Request payload for <c>POST /api/v1/engineering/mechanics/fatigue/calculate</c> and <c>/endurance-limit</c>.
 /// </summary>
 public sealed record FatigueInputDto
 {
@@ -745,7 +745,7 @@ public sealed record FatigueInputDto
 }
 
 /// <summary>
-/// Output payload returned by <c>POST /api/v1/mechanics/fatigue/calculate</c>.
+/// Output payload returned by <c>POST /api/v1/engineering/mechanics/fatigue/calculate</c>.
 /// </summary>
 public sealed record FatigueOutputDto
 {

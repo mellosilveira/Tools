@@ -19,11 +19,11 @@ public static class PipelineProgressEndpoints
     /// Maps pipeline progress streaming endpoints under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/pipelines"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/pipelines"</c>.</param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
     public static RouteGroupBuilder MapPipelineProgressEndpoints(
         this IEndpointRouteBuilder builder,
-        string pattern = "/api/v1/pipelines")
+        string pattern = "/api/v1/engineering/pipelines")
     {
         RouteGroupBuilder group = builder.MapGroup(pattern).WithTags("Pipelines");
 

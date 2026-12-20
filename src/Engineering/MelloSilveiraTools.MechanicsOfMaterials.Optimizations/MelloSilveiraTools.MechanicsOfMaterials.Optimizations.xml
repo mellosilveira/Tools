@@ -509,7 +509,7 @@
             under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/curve-fit-outputs"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/curve-fit-outputs"</c>.</param>
             <param name="requireAuthForMutations">
             When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
             </param>
@@ -521,7 +521,7 @@
             under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/mechanical-model-simulations"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/mechanical-model-simulations"</c>.</param>
             <param name="requireAuthForMutations">
             When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
             </param>
@@ -533,7 +533,7 @@
             under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/parametric-sweeps"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/parametric-sweeps"</c>.</param>
             <param name="requireAuthForMutations">
             When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
             </param>
@@ -562,7 +562,7 @@
             Maps pipeline progress streaming endpoints under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/pipelines"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/pipelines"</c>.</param>
             <returns>The created <see cref="T:Microsoft.AspNetCore.Routing.RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch.ExecuteBatchExperimentalDataPipeline">
@@ -904,7 +904,7 @@
             Maps all experimental data endpoints under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/experimental-data"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/experimental-data"</c>.</param>
             <returns>The created <see cref="T:Microsoft.AspNetCore.Routing.RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings">
@@ -2649,7 +2649,7 @@
             Maps all Parametric Sweep endpoints under <paramref name="pattern"/>.
             </summary>
             <param name="builder">Endpoint route builder used to register the endpoints.</param>
-            <param name="pattern">Route prefix; defaults to <c>"/api/v1/parametric-sweeps"</c>.</param>
+            <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/parametric-sweeps"</c>.</param>
             <returns>The created <see cref="T:Microsoft.AspNetCore.Routing.RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings">

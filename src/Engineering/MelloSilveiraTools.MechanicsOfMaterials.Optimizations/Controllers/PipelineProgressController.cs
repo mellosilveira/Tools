@@ -12,7 +12,7 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Controllers;
 /// </summary>
 /// <param name="logger">Structured logger instance for telemetry.</param>
 [ApiController]
-[Route("api/v1/pipelines")]
+[Route("api/v1/engineering/pipelines")]
 public class PipelineProgressController(ILogger<PipelineProgressController> logger) : ControllerBase
 {
     /// <summary>

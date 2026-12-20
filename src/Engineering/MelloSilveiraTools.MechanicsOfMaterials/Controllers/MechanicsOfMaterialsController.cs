@@ -15,7 +15,7 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Controllers;
 /// providing full parity with <see cref="MechanicsOfMaterialsEndpoints"/>.
 /// </summary>
 [ApiController]
-[Route("api/v1/mechanics")]
+[Route("api/v1/engineering/mechanics")]
 public class MechanicsOfMaterialsController : ControllerBase
 {
     /// <summary>

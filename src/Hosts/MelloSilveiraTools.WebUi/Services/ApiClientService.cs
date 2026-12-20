@@ -187,12 +187,12 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
     }
 
     /// <summary>
-    /// Retrieves pre-bundled knee ligament sample files from <c>GET /api/v1/samples</c>
+    /// Retrieves pre-bundled knee ligament sample files from <c>GET /api/v1/engineering/samples</c>
     /// and pairs matching <c>*_strain.csv</c> / <c>*_stress.csv</c> entries.
     /// </summary>
     public async Task<List<SampleDatasetDto>> GetSamplesAsync(CancellationToken cancellationToken = default)
     {
-        ApiResultDto<List<StorageEntryResultDto>> result = await GetApiResultAsync<List<StorageEntryResultDto>>("/api/v1/samples", cancellationToken).ConfigureAwait(false);
+        ApiResultDto<List<StorageEntryResultDto>> result = await GetApiResultAsync<List<StorageEntryResultDto>>("/api/v1/engineering/samples", cancellationToken).ConfigureAwait(false);
         if (!result.Success || result.Data is null || result.Data.Count == 0)
             return [];
 
@@ -240,7 +240,7 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return datasets;
     }
 
-    /// <summary>Uploads raw <c>strain.csv</c> and <c>stress.csv</c> files via <c>POST /api/v1/experimental-data/upload</c>.</summary>
+    /// <summary>Uploads raw <c>strain.csv</c> and <c>stress.csv</c> files via <c>POST /api/v1/engineering/experimental-data/upload</c>.</summary>
     public async Task<ApiResultDto<ExperimentalUploadResponseDto>> UploadExperimentalCsvAsync(
         IBrowserFile strainFile,
         IBrowserFile stressFile,
@@ -258,28 +258,28 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         stressContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
         formData.Add(stressContent, "stressFile", stressFile.Name);
 
-        using HttpResponseMessage response = await httpClient.PostAsync("/api/v1/experimental-data/upload", formData, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.PostAsync("/api/v1/engineering/experimental-data/upload", formData, cancellationToken).ConfigureAwait(false);
         return await ReadApiResultSafeAsync<ExperimentalUploadResponseDto>(response, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Starts a single experimental fitting pipeline via <c>POST /api/v1/experimental-data/process</c>.</summary>
+    /// <summary>Starts a single experimental fitting pipeline via <c>POST /api/v1/engineering/experimental-data/process</c>.</summary>
     public Task<ApiResultDto<string>> StartExperimentalPipelineAsync(
         ExecuteExperimentalDataRequestDto request,
         CancellationToken cancellationToken = default) =>
-        PostJsonAsync<ExecuteExperimentalDataRequestDto, string>("/api/v1/experimental-data/process", request, cancellationToken);
+        PostJsonAsync<ExecuteExperimentalDataRequestDto, string>("/api/v1/engineering/experimental-data/process", request, cancellationToken);
 
-    /// <summary>Starts a batch of experimental fitting pipelines via <c>POST /api/v1/experimental-data/process/batch</c> and collects streamed pipeline IDs.</summary>
+    /// <summary>Starts a batch of experimental fitting pipelines via <c>POST /api/v1/engineering/experimental-data/process/batch</c> and collects streamed pipeline IDs.</summary>
     public Task<List<string>> StartExperimentalBatchPipelineAsync(
         ExecuteBatchExperimentalDataRequestDto request,
         CancellationToken cancellationToken = default) =>
-        PostNdjsonStringsAsync("/api/v1/experimental-data/process/batch", request, cancellationToken);
+        PostNdjsonStringsAsync("/api/v1/engineering/experimental-data/process/batch", request, cancellationToken);
 
-    /// <summary>Streams real-time NDJSON progress events from <c>GET /api/v1/pipelines/{pipelineId}/progress</c>.</summary>
+    /// <summary>Streams real-time NDJSON progress events from <c>GET /api/v1/engineering/pipelines/{pipelineId}/progress</c>.</summary>
     public async IAsyncEnumerable<PipelineProgressEventDto> StreamPipelineProgressAsync(
         string pipelineId,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, $"/api/v1/pipelines/{Uri.EscapeDataString(pipelineId)}/progress");
+        using HttpRequestMessage request = new(HttpMethod.Get, $"/api/v1/engineering/pipelines/{Uri.EscapeDataString(pipelineId)}/progress");
         using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
@@ -301,10 +301,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         }
     }
 
-    /// <summary>Queries calibrated curve fits via <c>GET /api/v1/curve-fit-outputs</c>.</summary>
+    /// <summary>Queries calibrated curve fits via <c>GET /api/v1/engineering/curve-fit-outputs</c>.</summary>
     public async Task<List<MechanicalModelCurveFitOutputDto>> GetCurveFitsAsync(string? externalIdentifier = null, CancellationToken cancellationToken = default)
     {
-        string url = BuildQueryUrl("/api/v1/curve-fit-outputs", [
+        string url = BuildQueryUrl("/api/v1/engineering/curve-fit-outputs", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
             ("PageSize", "100")
@@ -313,10 +313,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return result.Data;
     }
 
-    /// <summary>Queries mechanical model simulations via <c>GET /api/v1/mechanical-model-simulations</c>.</summary>
+    /// <summary>Queries mechanical model simulations via <c>GET /api/v1/engineering/mechanical-model-simulations</c>.</summary>
     public async Task<List<MechanicalModelSimulationDto>> GetSimulationsAsync(string? externalIdentifier = null, CancellationToken cancellationToken = default)
     {
-        string url = BuildQueryUrl("/api/v1/mechanical-model-simulations", [
+        string url = BuildQueryUrl("/api/v1/engineering/mechanical-model-simulations", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
             ("PageSize", "100")
@@ -325,10 +325,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return result.Data;
     }
 
-    /// <summary>Queries parametric sweeps via <c>GET /api/v1/parametric-sweeps</c>.</summary>
+    /// <summary>Queries parametric sweeps via <c>GET /api/v1/engineering/parametric-sweeps</c>.</summary>
     public async Task<List<ParametricSweepDto>> GetParametricSweepsAsync(string? externalIdentifier = null, CancellationToken cancellationToken = default)
     {
-        string url = BuildQueryUrl("/api/v1/parametric-sweeps", [
+        string url = BuildQueryUrl("/api/v1/engineering/parametric-sweeps", [
             ("ExternalIdentifier", externalIdentifier),
             ("PageNumber", "1"),
             ("PageSize", "100")
@@ -344,22 +344,22 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return await ReadApiResultSafeAsync<object>(response, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Starts a direct OAAT parametric sweep via <c>POST /api/v1/parametric-sweeps/process</c>.</summary>
+    /// <summary>Starts a direct OAAT parametric sweep via <c>POST /api/v1/engineering/parametric-sweeps/process</c>.</summary>
     public Task<ApiResultDto<string>> StartDirectParametricSweepAsync(
         ExecuteDirectParametricSweepRequestDto request,
         CancellationToken cancellationToken = default) =>
-        PostJsonAsync<ExecuteDirectParametricSweepRequestDto, string>("/api/v1/parametric-sweeps/process", request, cancellationToken);
+        PostJsonAsync<ExecuteDirectParametricSweepRequestDto, string>("/api/v1/engineering/parametric-sweeps/process", request, cancellationToken);
 
-    /// <summary>Dispatches OAAT sweeps from experimental curve fits via <c>POST /api/v1/parametric-sweeps/process/experimental-data</c>.</summary>
+    /// <summary>Dispatches OAAT sweeps from experimental curve fits via <c>POST /api/v1/engineering/parametric-sweeps/process/experimental-data</c>.</summary>
     public Task<List<string>> StartParametricSweepFromExperimentalDataAsync(
         ExecuteParametricSweepFromExperimentalDataRequestDto request,
         CancellationToken cancellationToken = default) =>
-        PostNdjsonStringsAsync("/api/v1/parametric-sweeps/process/experimental-data", request, cancellationToken);
+        PostNdjsonStringsAsync("/api/v1/engineering/parametric-sweeps/process/experimental-data", request, cancellationToken);
 
-    /// <summary>Lists parametric sweep supported models and their ConstantVariables/ArrayVariables keys via <c>GET /api/v1/parametric-sweeps/models</c>.</summary>
+    /// <summary>Lists parametric sweep supported models and their ConstantVariables/ArrayVariables keys via <c>GET /api/v1/engineering/parametric-sweeps/models</c>.</summary>
     public async Task<List<ParametricSweepModelMetadataDto>> GetParametricSweepModelsAsync(CancellationToken cancellationToken = default)
     {
-        ApiResultDto<List<ParametricSweepModelMetadataDto>> result = await GetApiResultAsync<List<ParametricSweepModelMetadataDto>>("/api/v1/parametric-sweeps/models", cancellationToken).ConfigureAwait(false);
+        ApiResultDto<List<ParametricSweepModelMetadataDto>> result = await GetApiResultAsync<List<ParametricSweepModelMetadataDto>>("/api/v1/engineering/parametric-sweeps/models", cancellationToken).ConfigureAwait(false);
         if (!result.Success)
             throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to load parametric sweep models." : result.JoinedMessages);
 
@@ -367,10 +367,10 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return data;
     }
 
-    /// <summary>Lists all registered mechanical constitutive models and their JSON Schemas via <c>GET /api/v1/mechanics/models</c>.</summary>
+    /// <summary>Lists all registered mechanical constitutive models and their JSON Schemas via <c>GET /api/v1/engineering/mechanics/models</c>.</summary>
     public async Task<List<MechanicalModelMetadataDto>> GetMechanicalModelsAsync(CancellationToken cancellationToken = default)
     {
-        ApiResultDto<List<MechanicalModelMetadataDto>> result = await GetApiResultAsync<List<MechanicalModelMetadataDto>>("/api/v1/mechanics/models", cancellationToken).ConfigureAwait(false);
+        ApiResultDto<List<MechanicalModelMetadataDto>> result = await GetApiResultAsync<List<MechanicalModelMetadataDto>>("/api/v1/engineering/mechanics/models", cancellationToken).ConfigureAwait(false);
         if (!result.Success)
             throw new HttpRequestException(string.IsNullOrWhiteSpace(result.JoinedMessages) ? "Failed to load mechanical models." : result.JoinedMessages);
 
@@ -378,23 +378,23 @@ public sealed class ApiClientService(IJSRuntime jsRuntime, TimeProvider timeProv
         return data;
     }
 
-    /// <summary>Executes a deterministic specimen analysis via <c>POST /api/v1/mechanics/specimen-analysis/execute</c>.</summary>
+    /// <summary>Executes a deterministic specimen analysis via <c>POST /api/v1/engineering/mechanics/specimen-analysis/execute</c>.</summary>
     public Task<ApiResultDto<ExecuteSpecimenAnalysisResultDto>> ExecuteSpecimenAnalysisAsync(
         ExecuteSpecimenAnalysisRequestDto request,
         CancellationToken cancellationToken = default) =>
-        PostJsonAsync<ExecuteSpecimenAnalysisRequestDto, ExecuteSpecimenAnalysisResultDto>("/api/v1/mechanics/specimen-analysis/execute", request, cancellationToken);
+        PostJsonAsync<ExecuteSpecimenAnalysisRequestDto, ExecuteSpecimenAnalysisResultDto>("/api/v1/engineering/mechanics/specimen-analysis/execute", request, cancellationToken);
 
-    /// <summary>Executes a full Goodman/Marin fatigue analysis via <c>POST /api/v1/mechanics/fatigue/calculate</c>.</summary>
+    /// <summary>Executes a full Goodman/Marin fatigue analysis via <c>POST /api/v1/engineering/mechanics/fatigue/calculate</c>.</summary>
     public Task<ApiResultDto<FatigueOutputDto>> CalculateFatigueAsync(
         FatigueInputDto request,
         CancellationToken cancellationToken = default) =>
-        PostJsonAsync<FatigueInputDto, FatigueOutputDto>("/api/v1/mechanics/fatigue/calculate", request, cancellationToken);
+        PostJsonAsync<FatigueInputDto, FatigueOutputDto>("/api/v1/engineering/mechanics/fatigue/calculate", request, cancellationToken);
 
-    /// <summary>Calculates the Marin-corrected endurance limit Se (MPa) via <c>POST /api/v1/mechanics/fatigue/calculate/endurance-limit</c>.</summary>
+    /// <summary>Calculates the Marin-corrected endurance limit Se (MPa) via <c>POST /api/v1/engineering/mechanics/fatigue/calculate/endurance-limit</c>.</summary>
     public Task<ApiResultDto<double>> CalculateEnduranceLimitAsync(
         FatigueInputDto request,
         CancellationToken cancellationToken = default) =>
-        PostJsonAsync<FatigueInputDto, double>("/api/v1/mechanics/fatigue/calculate/endurance-limit", request, cancellationToken);
+        PostJsonAsync<FatigueInputDto, double>("/api/v1/engineering/mechanics/fatigue/calculate/endurance-limit", request, cancellationToken);
 
     /// <summary>Queries stored file metadata entries via <c>GET /api/v1/storage-entry-metadata</c>.</summary>
     public async Task<List<StorageEntryResultDto>> GetStorageEntriesAsync(

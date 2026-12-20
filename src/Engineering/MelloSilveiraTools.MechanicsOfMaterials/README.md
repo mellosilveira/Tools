@@ -78,7 +78,7 @@ double predictedStress = calculator.CalculateStress(input);
 
 ## 4. Dependency Injection & Technical Invariants
 
-- **DI Entry Points:** `DependencyInjection.AddMechanicsOfMaterialsServices(addMechanicalModels)` and `AddMechanicalModels()`, plus `MechanicsOfMaterialsEndpoints.MapMechanicsOfMaterialsEndpoints("/api/v1/mechanics")` and `MechanicsOfMaterialsController` (`GET /models`, `POST /specimen-analysis/execute`, `POST /fatigue/calculate`, `POST /fatigue/calculate/endurance-limit`).
+- **DI Entry Points:** `DependencyInjection.AddMechanicsOfMaterialsServices(addMechanicalModels)` and `AddMechanicalModels()`, plus `MechanicsOfMaterialsEndpoints.MapMechanicsOfMaterialsEndpoints("/api/v1/engineering/mechanics")` and `MechanicsOfMaterialsController` (`GET /models`, `POST /specimen-analysis/execute`, `POST /fatigue/calculate`, `POST /fatigue/calculate/endurance-limit`).
   - **Singletons (thread-safe):** Model calculators (`Elastic`, `Maxwell`, `Fung`, `SimplifiedFung`, `Schapery`, `ModifiedSuperposition`), `IMechanicalParameterConverter`, `IConstitutiveEquationsCalculator`, `IFatigueCalculator`, `IGeometricPropertyCalculator<>`, `IMechanicalModelTypeCache`, `IMechanicalModelCalculatorFactory`, `GetMechanicalModelsCommand`, `ExecuteSpecimenAnalysisCommand` (+ `ExecuteSpecimenAnalysisValidator`); keyed: `IMechanicalModelTypeResolver`.
 - **Contracts & Hierarchy:**
   - All physical parameter records inherit `ConstitutiveParameters` (`*ConstitutiveParameters` suffix) and wrap execution via `MechanicalModelInput<T>`.

@@ -16,5 +16,5 @@ services.AddLegalServices(new LegalSettings { EnableTraining = true });
 
 ## Notes
 
-- Total: **27 entities** mapped 1:1 to `Database.Migrator/Scripts/Legal/0001..0004`.
+- Total: **27 entities** mapped 1:1 to `Database.Migrator/Scripts/Legal/0001..0004`, with grants, `SECURITY DEFINER` ClientPortal helpers, and forced multi-tenant RLS policies defined in `0005_enable_legal_rls_policies.sql`.
 - Tables whose SQL `company_id` column is nullable (`court_holidays`, `exam_contests`, `questions`, `question_options`, `question_answers`, `study_trails`) inherit `EntityBase` with `long? CompanyId` so global/shared rows persist as SQL `NULL` without `CompanyScopedEntityBase` enforcement overriding them.

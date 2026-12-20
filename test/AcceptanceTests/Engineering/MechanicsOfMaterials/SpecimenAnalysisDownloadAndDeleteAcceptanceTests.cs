@@ -34,7 +34,7 @@ using System.Text.Json.Serialization;
 namespace AcceptanceTests.MechanicsOfMaterials;
 
 /// <summary>
-/// End-to-end Kestrel + physical disk acceptance tests verifying that <c>POST /api/v1/mechanics/specimen-analysis/execute</c>
+/// End-to-end Kestrel + physical disk acceptance tests verifying that <c>POST /api/v1/engineering/mechanics/specimen-analysis/execute</c>
 /// computes and persists the generated CSV file and metadata record, streams the persisted CSV through
 /// <c>GET /api/v1/storage-entry-metadata/{fileId}/download</c>, and cleanly deletes both metadata and physical file
 /// via <c>DELETE /api/v1/storage-entry-metadata/{fileId}</c>.
@@ -66,7 +66,7 @@ public sealed class SpecimenAnalysisDownloadAndDeleteAcceptanceTests
             using JsonDocument constitutiveJson = JsonDocument.Parse("""{"youngModulus": 120.0}""");
             ExecuteSpecimenAnalysisRequest request = CreateElasticRequest("accept-download-1", constitutiveJson.RootElement.Clone());
 
-            using HttpResponseMessage executeResponse = await client.PostAsJsonAsync("/api/v1/mechanics/specimen-analysis/execute", request, _jsonOptions);
+            using HttpResponseMessage executeResponse = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/specimen-analysis/execute", request, _jsonOptions);
             Assert.Equal(HttpStatusCode.OK, executeResponse.StatusCode);
 
             Result<ExecuteSpecimenAnalysisResultData>? executePayload = await executeResponse.Content.ReadFromJsonAsync<Result<ExecuteSpecimenAnalysisResultData>>(_jsonOptions);
@@ -127,14 +127,14 @@ public sealed class SpecimenAnalysisDownloadAndDeleteAcceptanceTests
                 LoadResponseRelationship = LoadResponseRelationship.ForceDisplacement,
                 Specimen = null
             };
-            using HttpResponseMessage badRequestResponse = await client.PostAsJsonAsync("/api/v1/mechanics/specimen-analysis/execute", missingSpecimenRequest, _jsonOptions);
+            using HttpResponseMessage badRequestResponse = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/specimen-analysis/execute", missingSpecimenRequest, _jsonOptions);
             Assert.Equal(HttpStatusCode.BadRequest, badRequestResponse.StatusCode);
 
             ExecuteSpecimenAnalysisRequest unknownModelRequest = CreateElasticRequest("accept-unknown-1", constitutiveJson.RootElement.Clone()) with
             {
                 MechanicalModelName = "NonExistentConstitutiveModel"
             };
-            using HttpResponseMessage notFoundResponse = await client.PostAsJsonAsync("/api/v1/mechanics/specimen-analysis/execute", unknownModelRequest, _jsonOptions);
+            using HttpResponseMessage notFoundResponse = await client.PostAsJsonAsync("/api/v1/engineering/mechanics/specimen-analysis/execute", unknownModelRequest, _jsonOptions);
             Assert.Equal(HttpStatusCode.NotFound, notFoundResponse.StatusCode);
 
             string[] filesOnDisk = Directory.GetFiles(tempStorageDir, "*.csv", SearchOption.AllDirectories);

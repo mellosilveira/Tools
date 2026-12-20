@@ -622,22 +622,22 @@ public class WebApiHostAndQuickstartTests
         Assert.Contains("/api/v1/auth/validate", routes);
         Assert.Contains("/api/v1/auth/me", routes);
         Assert.Contains("/api/v1/storage-entry-metadata/{fileId:long}/download", routes);
-        Assert.Contains("/api/v1/samples/", routes);
-        Assert.Contains("/api/v1/experimental-data/upload", routes);
-        Assert.Contains("/api/v1/experimental-data/process", routes);
-        Assert.Contains("/api/v1/experimental-data/process/batch", routes);
-        Assert.Contains("/api/v1/parametric-sweeps/process", routes);
-        Assert.Contains("/api/v1/parametric-sweeps/process/experimental-data", routes);
-        Assert.Contains("/api/v1/pipelines/{pipelineId}/progress", routes);
-        Assert.Contains("/api/v1/curve-fit-outputs/", routes);
-        Assert.Contains("/api/v1/mechanical-model-simulations/", routes);
-        Assert.Contains("/api/v1/parametric-sweeps/", routes);
+        Assert.Contains("/api/v1/engineering/samples/", routes);
+        Assert.Contains("/api/v1/engineering/experimental-data/upload", routes);
+        Assert.Contains("/api/v1/engineering/experimental-data/process", routes);
+        Assert.Contains("/api/v1/engineering/experimental-data/process/batch", routes);
+        Assert.Contains("/api/v1/engineering/parametric-sweeps/process", routes);
+        Assert.Contains("/api/v1/engineering/parametric-sweeps/process/experimental-data", routes);
+        Assert.Contains("/api/v1/engineering/pipelines/{pipelineId}/progress", routes);
+        Assert.Contains("/api/v1/engineering/curve-fit-outputs/", routes);
+        Assert.Contains("/api/v1/engineering/mechanical-model-simulations/", routes);
+        Assert.Contains("/api/v1/engineering/parametric-sweeps/", routes);
         Assert.Contains("/api/v1/plugins/submissions", routes);
         Assert.Contains("/api/v1/plugins/upload", routes);
-        Assert.Contains("/api/v1/mechanics/models", routes);
-        Assert.Contains("/api/v1/mechanics/specimen-analysis/execute", routes);
-        Assert.Contains("/api/v1/mechanics/fatigue/calculate", routes);
-        Assert.Contains("/api/v1/mechanics/fatigue/calculate/endurance-limit", routes);
+        Assert.Contains("/api/v1/engineering/mechanics/models", routes);
+        Assert.Contains("/api/v1/engineering/mechanics/specimen-analysis/execute", routes);
+        Assert.Contains("/api/v1/engineering/mechanics/fatigue/calculate", routes);
+        Assert.Contains("/api/v1/engineering/mechanics/fatigue/calculate/endurance-limit", routes);
     }
 
     [Fact]

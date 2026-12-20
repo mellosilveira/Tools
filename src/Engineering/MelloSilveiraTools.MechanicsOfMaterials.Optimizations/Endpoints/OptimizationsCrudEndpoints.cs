@@ -17,12 +17,12 @@ public static class OptimizationsCrudEndpoints
     /// under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/curve-fit-outputs"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/curve-fit-outputs"</c>.</param>
     /// <param name="requireAuthForMutations">
     /// When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
     /// </param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> for additional metadata chaining.</returns>
-    public static RouteGroupBuilder MapCurveFitOutputEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/curve-fit-outputs", bool requireAuthForMutations = true)
+    public static RouteGroupBuilder MapCurveFitOutputEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/engineering/curve-fit-outputs", bool requireAuthForMutations = true)
         => builder.MapCrud<MechanicalModelCurveFitOutputEntity, MechanicalModelCurveFitOutputFilter>(pattern, "Curve fit output", requireAuthForMutations, tag: "CurveFitOutputs");
 
     /// <summary>
@@ -30,12 +30,12 @@ public static class OptimizationsCrudEndpoints
     /// under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/mechanical-model-simulations"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/mechanical-model-simulations"</c>.</param>
     /// <param name="requireAuthForMutations">
     /// When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
     /// </param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> for additional metadata chaining.</returns>
-    public static RouteGroupBuilder MapMechanicalModelSimulationEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/mechanical-model-simulations", bool requireAuthForMutations = true)
+    public static RouteGroupBuilder MapMechanicalModelSimulationEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/engineering/mechanical-model-simulations", bool requireAuthForMutations = true)
         => builder.MapCrud<MechanicalModelSimulationEntity, MechanicalModelSimulationFilter>(pattern, "Mechanical model simulation", requireAuthForMutations, tag: "MechanicalModelSimulations");
 
     /// <summary>
@@ -43,12 +43,12 @@ public static class OptimizationsCrudEndpoints
     /// under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/parametric-sweeps"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/parametric-sweeps"</c>.</param>
     /// <param name="requireAuthForMutations">
     /// When <see langword="true"/> (default), requires authentication on <c>PUT</c> and <c>DELETE</c> routes.
     /// </param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> for additional metadata chaining.</returns>
-    public static RouteGroupBuilder MapParametricSweepCrudEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/parametric-sweeps", bool requireAuthForMutations = true)
+    public static RouteGroupBuilder MapParametricSweepCrudEndpoints(this IEndpointRouteBuilder builder, string pattern = "/api/v1/engineering/parametric-sweeps", bool requireAuthForMutations = true)
         => builder.MapCrud<ParametricSweepEntity, ParametricSweepFilter>(pattern, "Parametric sweep", requireAuthForMutations, tag: "ParametricSweeps");
 
     /// <summary>

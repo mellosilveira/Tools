@@ -10,7 +10,7 @@ namespace MelloSilveiraTools.WebApi.Host.Controllers;
 /// Exposes pre-bundled knee ligament experimental datasets stored in the application.
 /// </summary>
 [ApiController]
-[Route("api/v1/samples")]
+[Route("api/v1/engineering/samples")]
 public class SamplesController : ControllerBase
 {
     /// <summary>

@@ -16,11 +16,11 @@ public static class SamplesEndpoints
     /// Maps the bundled sample dataset listing endpoint under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/samples"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/samples"</c>.</param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
     public static RouteGroupBuilder MapSamplesEndpoints(
         this IEndpointRouteBuilder builder,
-        string pattern = "/api/v1/samples")
+        string pattern = "/api/v1/engineering/samples")
     {
         RouteGroupBuilder group = builder.MapGroup(pattern).WithTags("Samples");
 

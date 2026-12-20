@@ -22,11 +22,11 @@ public static class ParametricSweepEndpoints
     /// Maps all Parametric Sweep endpoints under <paramref name="pattern"/>.
     /// </summary>
     /// <param name="builder">Endpoint route builder used to register the endpoints.</param>
-    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/parametric-sweeps"</c>.</param>
+    /// <param name="pattern">Route prefix; defaults to <c>"/api/v1/engineering/parametric-sweeps"</c>.</param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> so callers can chain authorization or tags.</returns>
     public static RouteGroupBuilder MapParametricSweepEndpoints(
         this IEndpointRouteBuilder builder,
-        string pattern = "/api/v1/parametric-sweeps")
+        string pattern = "/api/v1/engineering/parametric-sweeps")
     {
         RouteGroupBuilder group = builder.MapGroup(pattern).WithTags("ParametricSweeps");
 

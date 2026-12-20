@@ -16,7 +16,7 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// executing batch analyses across multiple groups, and streaming real-time NDJSON progress notifications.
 /// </summary>
 [ApiController]
-[Route("api/v1/experimental-data")]
+[Route("api/v1/engineering/experimental-data")]
 public class ExperimentalDataController(ILogger<ExperimentalDataController> logger) : ControllerBase
 {
     /// <summary>

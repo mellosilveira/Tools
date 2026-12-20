@@ -93,13 +93,17 @@ app.MapGet("/api/v1/auth/public-config", (Settings hostSettings, IExternalAuthSe
     .WithName("AuthPublicConfig")
     .WithSummary("Returns host module flags and enabled external authentication providers.");
 app.MapStorageEntryMetadataEndpoints(requireAuthForMutations: true).RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
-app.MapSamplesEndpoints();
-app.MapExperimentalDataEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
-app.MapParametricSweepEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
-app.MapPipelineProgressEndpoints();
-app.MapOptimizationsCrudEndpoints(requireAuthForMutations: true);
 app.MapPluginEndpoints(uploadRateLimitPolicy: RateLimitPolicies.PluginUpload);
-app.MapMechanicsOfMaterialsEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
+
+if (settings.Modules.EnableEngineering)
+{
+    app.MapSamplesEndpoints();
+    app.MapExperimentalDataEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
+    app.MapParametricSweepEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
+    app.MapPipelineProgressEndpoints();
+    app.MapOptimizationsCrudEndpoints(requireAuthForMutations: true);
+    app.MapMechanicsOfMaterialsEndpoints().RequireRateLimiting(RateLimitPolicies.AnonymousCompute);
+}
 
 app.MapFallbackToFile("index.html").AllowAnonymous();
 

@@ -88,7 +88,7 @@
                                     }
                                     @if (IsAuthenticated)
                                     {
-                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/curve-fit-outputs", item.Id)))" disabled="@IsBusy">Delete</button>
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/engineering/curve-fit-outputs", item.Id)))" disabled="@IsBusy">Delete</button>
                                     }
                                 </div>
                             </td>
@@ -130,7 +130,7 @@
                                     <button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => OnPlotSimulation.InvokeAsync(sim))" disabled="@IsBusy">Plot</button>
                                     @if (IsAuthenticated)
                                     {
-                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/mechanical-model-simulations", sim.Id)))" disabled="@IsBusy">Delete</button>
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/engineering/mechanical-model-simulations", sim.Id)))" disabled="@IsBusy">Delete</button>
                                     }
                                 </div>
                             </td>
@@ -175,7 +175,7 @@
                                     }
                                     @if (IsAuthenticated)
                                     {
-                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/parametric-sweeps", sweep.Id)))" disabled="@IsBusy">Delete</button>
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="@(() => OnDeleteItem.InvokeAsync(("/api/v1/engineering/parametric-sweeps", sweep.Id)))" disabled="@IsBusy">Delete</button>
                                     }
                                 </div>
                             </td>

@@ -52,14 +52,14 @@ public static class Program
             {
                 if (i + 1 >= args.Length)
                 {
-                    logger.LogError("Missing value for {Option}. Valid options are: All, Common, Optimizations, Plugins.", arg);
+                    logger.LogError("Missing value for {Option}. Valid options are: All, Common, Optimizations, Plugins, Legal.", arg);
                     return 1;
                 }
 
                 string contextValue = args[++i];
                 if (!Enum.TryParse(contextValue, ignoreCase: true, out MigrationContext parsedContext))
                 {
-                    logger.LogError("Invalid context '{Context}'. Valid options are: All, Common, Optimizations, Plugins.", contextValue);
+                    logger.LogError("Invalid context '{Context}'. Valid options are: All, Common, Optimizations, Plugins, Legal.", contextValue);
                     return 1;
                 }
 
@@ -117,7 +117,7 @@ public static class Program
         Console.WriteLine("Usage: dotnet run --project src/Common/MelloSilveiraTools.Database.Migrator -- [options]");
         Console.WriteLine();
         Console.WriteLine("Options:");
-        Console.WriteLine("  -c, --context <Context>            Target migration context: All (default), Common, Optimizations, Plugins.");
+        Console.WriteLine("  -c, --context <Context>            Target migration context: All (default), Common, Optimizations, Plugins, Legal.");
         Console.WriteLine("  -s, --connection-string <String>   PostgreSQL connection string (default: Host=localhost;Port=5432;Database=tools_db;Username=postgres;Password=********;).");
         Console.WriteLine("  -t, --timeout <Seconds>            Command timeout in seconds (default: 60).");
         Console.WriteLine("  -h, --help                         Show this help message.");
