@@ -48,6 +48,8 @@ public static class DictionaryExtensions
                     propertyValue = new DateTimeOffset(dt);
                 else if (underlyingType == typeof(DateTimeOffset))
                     propertyValue = (DateTimeOffset)fieldValue;
+                else if (underlyingType == typeof(DateOnly) && fieldValue is DateTime dtDate)
+                    propertyValue = DateOnly.FromDateTime(dtDate);
                 else if (underlyingType.IsEnum)
                     propertyValue = Enum.ToObject(underlyingType, fieldValue);
                 else if (underlyingType.IsInstanceOfType(fieldValue))

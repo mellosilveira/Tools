@@ -7,6 +7,8 @@ using MelloSilveiraTools.Core.Services.Email;
 using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
+using MelloSilveiraTools.Legal;
+using MelloSilveiraTools.Legal.Integrations;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations;
@@ -44,6 +46,9 @@ public static class DependencyInjection
     /// <param name="pipelineProgressNotifierSettings">Optional configuration settings for real-time progress notifications.</param>
     /// <param name="mathematicsSettings">Optional configuration settings for default root-finding and differential equation solvers.</param>
     /// <param name="addMechanicalModels">Indicates whether to register mechanical model calculators. Defaults to true.</param>
+    /// <param name="addLegal">Indicates whether to register legal domain services when <paramref name="legalSettings"/> is omitted. Defaults to false.</param>
+    /// <param name="legalSettings">Optional legal domain configuration settings. Supplying a non-null instance registers <c>MelloSilveiraTools.Legal</c>.</param>
+    /// <param name="legalIntegrationsSettings">Optional legal external integration settings. Supplying a non-null instance registers <c>MelloSilveiraTools.Legal.Integrations</c>.</param>
     /// <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
     public static IServiceCollection AddToolsServices(this IServiceCollection services,
         ResiliencePipelineSettings defaultResiliencePipelineSettings,
@@ -58,13 +63,22 @@ public static class DependencyInjection
         ParametricSweepSettings? parametricSweepSettings = null,
         PipelineProgressNotifierSettings? pipelineProgressNotifierSettings = null,
         MathematicsSettings? mathematicsSettings = null,
-        bool addMechanicalModels = true)
+        bool addMechanicalModels = true,
+        bool addLegal = false,
+        LegalSettings? legalSettings = null,
+        LegalIntegrationsSettings? legalIntegrationsSettings = null)
     {
         if (databaseSettings is not null)
             services.AddDatabaseServices(defaultResiliencePipelineSettings, databaseSettings);
 
         if (pluginSettings is not null)
             services.AddPluginServices(pluginSettings);
+
+        if (addLegal || legalSettings is not null)
+            services.AddLegalServices(legalSettings);
+
+        if (legalIntegrationsSettings is not null)
+            services.AddLegalIntegrationsServices(legalIntegrationsSettings);
 
         return services
             .AddSingleton(defaultResiliencePipelineSettings)

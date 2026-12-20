@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>MelloSilveiraTools.Legal.Integrations</name>
+    </assembly>
+    <members>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.DependencyInjection">
+            <summary>
+            Provides dependency injection registration extensions for <c>MelloSilveiraTools.Legal.Integrations</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.DependencyInjection.AddLegalIntegrationsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Registers <see cref="T:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings"/> and legal external integration services.
+            </summary>
+            <param name="services">Service collection receiving registrations.</param>
+            <param name="legalIntegrationsSettings">Optional external integration configuration settings.</param>
+            <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings">
+            <summary>
+            Configuration settings for external legal integrations (DataJud, DJEN, and fallback AI providers).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.UseMockIntegrations">
+            <summary>
+            Enables deterministic mock integration implementations for local development and testing.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.FallbackAiApiKey">
+            <summary>
+            Optional fallback API key used when a tenant has not configured its own BYOK AI provider credential.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.FallbackDatajudApiKey">
+            <summary>
+            Optional fallback DataJud API key used when a tenant has not configured its own DataJud credential.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.DatajudBaseUrl">
+            <summary>
+            Optional override base URL for the DataJud API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.DjenBaseUrl">
+            <summary>
+            Optional override base URL for the official DJEN communications API.
+            </summary>
+        </member>
+    </members>
+</doc>

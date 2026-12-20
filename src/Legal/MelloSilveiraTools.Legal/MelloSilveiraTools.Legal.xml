@@ -1,0 +1,2677 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>MelloSilveiraTools.Legal</name>
+    </assembly>
+    <members>
+        <member name="T:MelloSilveiraTools.Legal.DependencyInjection">
+            <summary>
+            Provides dependency injection registration extensions for <c>MelloSilveiraTools.Legal</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.DependencyInjection.AddLegalServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Legal.LegalSettings)">
+            <summary>
+            Registers <see cref="T:MelloSilveiraTools.Legal.LegalSettings"/> and core legal domain services.
+            </summary>
+            <param name="services">Service collection receiving registrations.</param>
+            <param name="legalSettings">Optional legal domain configuration settings.</param>
+            <returns>The same <paramref name="services"/> instance to allow call chaining.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity">
+            <summary>
+            Represents a tenant BYOK AI provider configuration persisted in the <c>ai_provider_configs</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.Provider">
+            <summary>
+            Provider identifier (<c>gemini</c>, <c>groq</c>, <c>openrouter</c>, <c>openai</c>, <c>anthropic</c>, or <c>custom_openai_compatible</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.ModelName">
+            <summary>
+            Selected model name for this provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.ApiKeyEncrypted">
+            <summary>
+            Optional encrypted API key ciphertext.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.ApiKeyLast4">
+            <summary>
+            Optional last four characters of the configured API key for UI display.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.CustomBaseUrl">
+            <summary>
+            Optional custom base URL for OpenAI-compatible endpoints.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.MaxAllowedConfidentiality">
+            <summary>
+            Maximum confidentiality tier allowed to be transmitted to this provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.MaskPiiBeforeSend">
+            <summary>
+            Indicates whether personally identifiable information should be masked before sending prompts.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.Active">
+            <summary>
+            Indicates whether this provider configuration is active.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.UpdatedAt">
+            <summary>
+            UTC timestamp of the last update.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity.UpdatedByUserId">
+            <summary>
+            Optional identifier of the user who last updated this configuration.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.CaseCommentEntity">
+            <summary>
+            Represents an internal comment attached to a legal case in the <c>case_comments</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.CaseCommentEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.CaseCommentEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseCommentEntity.CaseId">
+            <summary>
+            Associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseCommentEntity.Text">
+            <summary>
+            Comment body text.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseCommentEntity.UserId">
+            <summary>
+            Author user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.CaseMovementEntity">
+            <summary>
+            Represents a timeline movement entry for a legal case persisted in the <c>case_movements</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.CaseMovementEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.CaseId">
+            <summary>
+            Associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.MovementCode">
+            <summary>
+            Optional court/CNJ movement code.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.MovementName">
+            <summary>
+            Movement headline or description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.MovementDate">
+            <summary>
+            UTC timestamp when the court movement occurred.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.ComplementsText">
+            <summary>
+            Optional complementary movement details.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.Source">
+            <summary>
+            Origin source (<c>datajud</c> or <c>manual</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.ExternalHash">
+            <summary>
+            Optional external deduplication hash.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.VisibleInPortal">
+            <summary>
+            Indicates whether the movement is visible in the client portal.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseMovementEntity.ClientFriendlyText">
+            <summary>
+            Optional plain-language text displayed in the client portal.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.CaseTaskEntity">
+            <summary>
+            Represents an operational task persisted in the <c>case_tasks</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.CaseTaskEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.ClientId">
+            <summary>
+            Optional associated client identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.Title">
+            <summary>
+            Task title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.Description">
+            <summary>
+            Optional task instructions or description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.TaskType">
+            <summary>
+            Task category (<c>peticao</c>, <c>pesquisa</c>, <c>diligencia</c>, <c>revisao</c>, <c>atendimento</c>, or <c>administrativo</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.Priority">
+            <summary>
+            Priority level (<c>baixa</c>, <c>media</c>, <c>alta</c>, or <c>critica</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.Status">
+            <summary>
+            Workflow status (<c>a_fazer</c>, <c>em_andamento</c>, <c>em_revisao</c>, or <c>concluida</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.DueDate">
+            <summary>
+            Optional target due date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.AssignedUserId">
+            <summary>
+            Optional assigned user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.ConfidentialityLevel">
+            <summary>
+            Confidentiality tier (<c>público</c>, <c>interno</c>, <c>confidencial</c>, or <c>restrito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.CompletedAt">
+            <summary>
+            Optional UTC completion timestamp.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CaseTaskEntity.CompletedByUserId">
+            <summary>
+            Optional identifier of the user who completed the task.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.ClientEntity">
+            <summary>
+            Represents a law-office client persisted in the <c>clients</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.ClientEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.ClientEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.PortalUserId">
+            <summary>
+            Optional portal user identifier linked to this client.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.PersonType">
+            <summary>
+            Legal person category (<c>PF</c> or <c>PJ</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Name">
+            <summary>
+            Full legal name of the client.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.TradeName">
+            <summary>
+            Optional trade name (nome fantasia).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.RegistrationStatus">
+            <summary>
+            Optional tax/registry standing status.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.DocumentNumber">
+            <summary>
+            Optional CPF, CNPJ, or equivalent identification document number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Email">
+            <summary>
+            Optional primary contact email address.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Phone">
+            <summary>
+            Optional primary contact telephone number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.ZipCode">
+            <summary>
+            Optional postal/ZIP code (CEP).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Street">
+            <summary>
+            Optional street address.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.AddressNumber">
+            <summary>
+            Optional street address number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Neighborhood">
+            <summary>
+            Optional neighborhood or district.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.City">
+            <summary>
+            Optional city name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.State">
+            <summary>
+            Optional state/UF code.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Status">
+            <summary>
+            Relationship lifecycle status (<c>ativo</c>, <c>prospect</c>, or <c>inativo</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.ResponsibleUserId">
+            <summary>
+            Optional identifier of the responsible staff user.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ClientEntity.Notes">
+            <summary>
+            Optional free-form notes about the client.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity">
+            <summary>
+            Represents a contract lifecycle management (CLM) document persisted in the <c>contract_documents</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.TemplateId">
+            <summary>
+            Optional source document template identifier (<c>document_templates.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ClientId">
+            <summary>
+            Owning client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.Title">
+            <summary>
+            Contract document title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.DocType">
+            <summary>
+            Document kind constrained by <c>ck_contract_documents_doc_type</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.RenderedContent">
+            <summary>
+            Optional rendered HTML/text content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ClausesJson">
+            <summary>
+            Optional JSON structure storing contract clauses.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.VersionNumber">
+            <summary>
+            Sequential document version number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.LifecycleStatus">
+            <summary>
+            CLM lifecycle status (<c>rascunho</c>, <c>em_revisao</c>, <c>aguardando_assinatura</c>, <c>assinado_vigente</c>, or <c>encerrado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ConfidentialityLevel">
+            <summary>
+            Confidentiality tier (<c>público</c>, <c>interno</c>, <c>confidencial</c>, or <c>restrito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.SignatureMethod">
+            <summary>
+            Signature workflow method (<c>govbr_gratuito</c>, <c>icp_brasil</c>, <c>link_externo</c>, or <c>fisica</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ExternalSignatureUrl">
+            <summary>
+            Optional external e-signature URL.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.StartDate">
+            <summary>
+            Optional effective start date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ExpirationDate">
+            <summary>
+            Optional contract expiration date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.AutoRenew">
+            <summary>
+            Indicates whether the contract renews automatically.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ReadjustmentIndex">
+            <summary>
+            Inflation readjustment index (<c>IPCA</c>, <c>IGPM</c>, <c>SELIC</c>, or <c>nenhum</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.FinalVaultDocumentId">
+            <summary>
+            Optional finalized vault document identifier (<c>documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.ResponsibleUserId">
+            <summary>
+            Optional responsible user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.VisibleInPortal">
+            <summary>
+            Indicates whether the contract is visible in the client portal.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity.UpdatedAt">
+            <summary>
+            UTC timestamp of the last update.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity">
+            <summary>
+            Represents a court holiday persisted in the <c>court_holidays</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.CompanyId"/> is nullable (<see langword="null"/> denotes a global holiday).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared global holidays.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.Date">
+            <summary>
+            Calendar date of the holiday.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.Name">
+            <summary>
+            Display name of the holiday.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.Scope">
+            <summary>
+            Applicability scope (<c>nacional</c>, <c>estadual</c>, <c>municipal</c>, or <c>tribunal</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.CourtName">
+            <summary>
+            Optional court or tribunal name when <see cref="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.Scope"/> is <c>tribunal</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity.Recurring">
+            <summary>
+            Indicates whether the holiday recurs annually.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity">
+            <summary>
+            Represents a comment attached to a vaulted document persisted in the <c>document_comments</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity.DocumentId">
+            <summary>
+            Associated document identifier (<c>documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity.Text">
+            <summary>
+            Comment body text.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity.UserId">
+            <summary>
+            Author user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.DocumentEntity">
+            <summary>
+            Represents a vaulted legal document persisted in the <c>documents</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.DocumentEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.Title">
+            <summary>
+            Document title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.Description">
+            <summary>
+            Optional document description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.Category">
+            <summary>
+            Document category constrained by <c>ck_documents_category</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.Confidentiality">
+            <summary>
+            Confidentiality tier (<c>público</c>, <c>interno</c>, <c>confidencial</c>, or <c>restrito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.Status">
+            <summary>
+            Review/lifecycle status (<c>rascunho</c>, <c>em_revisão</c>, <c>aprovado</c>, <c>arquivado</c>, or <c>expirado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.ClientId">
+            <summary>
+            Optional associated client identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.StorageEntryId">
+            <summary>
+            Optional backing storage entry metadata identifier (<c>storage_entry_metadata.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.FileUrl">
+            <summary>
+            Optional direct file URL.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.FileName">
+            <summary>
+            Optional original file name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.TagsJson">
+            <summary>
+            Optional JSON array of string tags.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.ExpiryDate">
+            <summary>
+            Optional expiration date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.ResponsibleUserId">
+            <summary>
+            Optional responsible user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.CreatedByUserId">
+            <summary>
+            Optional creator user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.VisibleInPortal">
+            <summary>
+            Indicates whether the document is visible in the client portal.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentEntity.UploadedByClient">
+            <summary>
+            Indicates whether the document was uploaded by a client.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity">
+            <summary>
+            Represents a document upload request sent to a client persisted in the <c>document_requests</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.ClientId">
+            <summary>
+            Target client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.Title">
+            <summary>
+            Requested document title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.Instructions">
+            <summary>
+            Optional upload instructions shown to the client.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.DueDate">
+            <summary>
+            Optional target submission date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.Status">
+            <summary>
+            Request workflow status (<c>pendente</c>, <c>enviado_cliente</c>, <c>aprovado</c>, or <c>recusado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.UploadedDocumentId">
+            <summary>
+            Optional vault document identifier created by the client upload (<c>documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.UploadedFileName">
+            <summary>
+            Optional original file name uploaded by the client.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.ReviewNotes">
+            <summary>
+            Optional staff review notes.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity.CreatedByUserId">
+            <summary>
+            Optional creator user identifier.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity">
+            <summary>
+            Represents a reusable legal document template persisted in the <c>document_templates</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.Title">
+            <summary>
+            Template display title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.Category">
+            <summary>
+            Template category constrained by <c>ck_document_templates_category</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.PracticeArea">
+            <summary>
+            Optional legal practice area.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.Content">
+            <summary>
+            Template body markup/content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.Version">
+            <summary>
+            Sequential template version number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.Active">
+            <summary>
+            Indicates whether the template is active for new documents.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.CreatedByUserId">
+            <summary>
+            Optional author user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity.UpdatedAt">
+            <summary>
+            UTC timestamp of the last update.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity">
+            <summary>
+            Represents tenant-level external integration credentials persisted in the <c>integration_settings</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity.DatajudApiKeyEncrypted">
+            <summary>
+            Optional encrypted DataJud API key ciphertext.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity.UpdatedAt">
+            <summary>
+            UTC timestamp of the last update.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity.UpdatedByUserId">
+            <summary>
+            Optional identifier of the user who last updated these settings.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.LegalCaseEntity">
+            <summary>
+            Represents a legal case or matter persisted in the <c>legal_cases</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.LegalCaseEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.ClientId">
+            <summary>
+            Owning client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.Title">
+            <summary>
+            Display title of the legal case.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.CaseType">
+            <summary>
+            Case classification (<c>contencioso</c>, <c>consultivo</c>, or <c>contrato</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.CnjNumber">
+            <summary>
+            Optional unified CNJ lawsuit number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.PracticeArea">
+            <summary>
+            Legal practice area.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.CourtOrOrgan">
+            <summary>
+            Optional court, tribunal, or administrative body.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.OpposingParty">
+            <summary>
+            Optional opposing party name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.CaseValue">
+            <summary>
+            Optional financial value assigned to the case.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.Status">
+            <summary>
+            Lifecycle status (<c>ativo</c>, <c>suspenso</c>, <c>encerrado</c>, or <c>arquivado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.RiskLevel">
+            <summary>
+            Legal risk assessment (<c>nao_avaliado</c>, <c>remoto</c>, <c>possivel</c>, or <c>provavel</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.ProvisionedValue">
+            <summary>
+            Optional accounting provision value.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.OutcomeStatus">
+            <summary>
+            Outcome classification (<c>em_andamento</c>, <c>ganho</c>, <c>acordo</c>, <c>perdido</c>, or <c>extinto_sem_merito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.ConfidentialityLevel">
+            <summary>
+            Confidentiality tier (<c>público</c>, <c>interno</c>, <c>confidencial</c>, or <c>restrito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.ResponsibleUserId">
+            <summary>
+            Optional responsible lawyer/user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.Description">
+            <summary>
+            Optional internal case description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.VisibleInPortal">
+            <summary>
+            Indicates whether the case is exposed in the client portal.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalCaseEntity.ClientFriendlySummary">
+            <summary>
+            Optional plain-language summary rendered in the client portal.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity">
+            <summary>
+            Represents a procedural deadline or scheduled hearing persisted in the <c>legal_deadlines</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.ClientId">
+            <summary>
+            Optional associated client identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.PracticeArea">
+            <summary>
+            Optional legal practice area.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.Title">
+            <summary>
+            Deadline headline.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.Description">
+            <summary>
+            Optional detailed instructions or context.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.DeadlineType">
+            <summary>
+            Deadline type (<c>prazo_fatal</c>, <c>prazo_interno</c>, <c>audiencia</c>, <c>pericia</c>, <c>vencimento_contrato</c>, or <c>diligencia</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.CountingRule">
+            <summary>
+            Counting rule (<c>dias_uteis_cpc</c>, <c>dias_uteis_clt</c>, <c>dias_corridos</c>, or <c>data_fixa</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.PublicationDate">
+            <summary>
+            Optional official publication date used to compute the deadline.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.DaysCount">
+            <summary>
+            Optional number of days counted for this deadline.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.InternalDueDate">
+            <summary>
+            Optional internal target due timestamp.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.FatalDueDate">
+            <summary>
+            Mandatory fatal due timestamp (UTC).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.Priority">
+            <summary>
+            Priority tier (<c>baixa</c>, <c>media</c>, <c>alta</c>, or <c>critica</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.Status">
+            <summary>
+            Lifecycle status (<c>pendente</c>, <c>em_andamento</c>, <c>aguardando_revisao</c>, <c>cumprido</c>, <c>perdido</c>, or <c>cancelado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.ConfidentialityLevel">
+            <summary>
+            Confidentiality tier (<c>público</c>, <c>interno</c>, <c>confidencial</c>, or <c>restrito</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.ResponsibleUserId">
+            <summary>
+            Optional responsible user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.ReviewerUserId">
+            <summary>
+            Optional reviewer user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.LocationOrLink">
+            <summary>
+            Optional physical courtroom address or videoconference URL.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.CompletedAt">
+            <summary>
+            Optional UTC completion timestamp.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.CompletedByUserId">
+            <summary>
+            Optional identifier of the user who completed the deadline.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.CompletionNotes">
+            <summary>
+            Optional completion notes or filing summary.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.ProtocolDocumentId">
+            <summary>
+            Optional vault document identifier holding the filing receipt (<c>documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity.VisibleInPortal">
+            <summary>
+            Indicates whether the deadline is visible in the client portal.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.LegalLeadEntity">
+            <summary>
+            Represents a CRM intake lead persisted in the <c>legal_leads</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.LegalLeadEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Name">
+            <summary>
+            Prospective client name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.PersonType">
+            <summary>
+            Legal person category (<c>PF</c> or <c>PJ</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.DocumentNumber">
+            <summary>
+            Optional CPF/CNPJ or identification number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Phone">
+            <summary>
+            Optional contact telephone number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Email">
+            <summary>
+            Optional contact email address.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.PracticeArea">
+            <summary>
+            Legal practice area of interest.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Origin">
+            <summary>
+            Acquisition channel (<c>indicacao</c>, <c>whatsapp</c>, <c>site</c>, <c>redes_sociais</c>, or <c>outro</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Stage">
+            <summary>
+            CRM pipeline stage (<c>novo_contato</c>, <c>em_triagem</c>, <c>proposta_enviada</c>, <c>fechado</c>, or <c>arquivado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.EstimatedValue">
+            <summary>
+            Optional estimated fee or case value.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.Summary">
+            <summary>
+            Optional intake summary.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.ResponsibleUserId">
+            <summary>
+            Optional responsible user identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.ConvertedClientId">
+            <summary>
+            Optional client identifier created upon lead conversion.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.LegalLeadEntity.ConvertedCaseId">
+            <summary>
+            Optional legal case identifier created upon lead conversion.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity">
+            <summary>
+            Represents a monitored OAB registration persisted in the <c>monitored_oabs</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.LawyerName">
+            <summary>
+            Optional display name of the lawyer associated with the registration.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.OabNumber">
+            <summary>
+            OAB registration number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.OabUf">
+            <summary>
+            Two-letter Brazilian state code (UF) of the OAB section.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.Active">
+            <summary>
+            Indicates whether automated monitoring is active.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity.LastSyncedAt">
+            <summary>
+            Optional UTC timestamp of the most recent synchronization.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity">
+            <summary>
+            Represents an official court publication (DJEN) persisted in the <c>official_publications</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.ExternalId">
+            <summary>
+            Upstream provider unique publication identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.CaseId">
+            <summary>
+            Optional matched legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.CnjNumber">
+            <summary>
+            Optional formatted CNJ case number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.CnjDigits">
+            <summary>
+            Optional digits-only normalized CNJ case number.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.CourtAcronym">
+            <summary>
+            Optional court acronym.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.CommunicationType">
+            <summary>
+            Optional communication category.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.AvailableDate">
+            <summary>
+            Optional publication availability date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.ContentText">
+            <summary>
+            Optional full text content of the publication.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.RawSourceUrl">
+            <summary>
+            Optional URL to the raw official source.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.LawyerName">
+            <summary>
+            Optional matched lawyer name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.OabReference">
+            <summary>
+            Optional OAB reference string extracted from the publication.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity.TriageStatus">
+            <summary>
+            Triage workflow status (<c>nova</c>, <c>lida</c>, <c>prazo_criado</c>, or <c>descartada</c>).
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity">
+            <summary>
+            Represents confidentiality access levels granted to a user within a company, persisted in <c>user_access_levels</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity.UserId">
+            <summary>
+            Target user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity.AccessLevelsJson">
+            <summary>
+            JSON array of allowed confidentiality level strings.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity.GrantedByUserId">
+            <summary>
+            Optional identifier of the user who granted the levels.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity.Notes">
+            <summary>
+            Optional administrative notes.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.AiProviderConfigFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity"/> records in the <c>ai_provider_configs</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.AiProviderConfigFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.AiProviderConfigFilter.Provider">
+            <summary>Optional provider identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.AiProviderConfigFilter.Active">
+            <summary>Optional active status filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.CaseCommentFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.CaseCommentEntity"/> records in the <c>case_comments</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseCommentFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseCommentFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseCommentFilter.UserId">
+            <summary>Optional author user identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.CaseMovementFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.CaseMovementEntity"/> records in the <c>case_movements</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseMovementFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseMovementFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseMovementFilter.Source">
+            <summary>Optional origin source filter (<c>datajud</c> or <c>manual</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseMovementFilter.ExternalHash">
+            <summary>Optional exact external deduplication hash filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseMovementFilter.VisibleInPortal">
+            <summary>Optional client portal visibility filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.CaseTaskFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.CaseTaskEntity"/> records in the <c>case_tasks</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.Title">
+            <summary>Optional case-insensitive title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.TaskType">
+            <summary>Optional task category filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.Priority">
+            <summary>Optional priority tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.Status">
+            <summary>Optional status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.DueDate">
+            <summary>Optional exact due date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.AssignedUserId">
+            <summary>Optional assigned user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CaseTaskFilter.ConfidentialityLevel">
+            <summary>Optional confidentiality tier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.ClientFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.ClientEntity"/> records in the <c>clients</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.PortalUserId">
+            <summary>Optional portal user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.PersonType">
+            <summary>Optional person type filter (<c>PF</c> or <c>PJ</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.Name">
+            <summary>Optional case-insensitive client name substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.DocumentNumber">
+            <summary>Optional exact CPF/CNPJ document number filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.Email">
+            <summary>Optional exact email address filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.Status">
+            <summary>Optional relationship status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.ResponsibleUserId">
+            <summary>Optional responsible user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ClientFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.ContractDocumentEntity"/> records in the <c>contract_documents</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.TemplateId">
+            <summary>Optional template identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.Title">
+            <summary>Optional case-insensitive title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.DocType">
+            <summary>Optional document type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.LifecycleStatus">
+            <summary>Optional CLM lifecycle status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.ConfidentialityLevel">
+            <summary>Optional confidentiality tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.ResponsibleUserId">
+            <summary>Optional responsible user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.VisibleInPortal">
+            <summary>Optional client portal visibility filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.ContractDocumentFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.CourtHolidayEntity"/> records in the <c>court_holidays</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter.Date">
+            <summary>Optional exact holiday date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter.Scope">
+            <summary>Optional scope filter (<c>nacional</c>, <c>estadual</c>, <c>municipal</c>, or <c>tribunal</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter.CourtName">
+            <summary>Optional court or tribunal name filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.CourtHolidayFilter.Recurring">
+            <summary>Optional recurring flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.DocumentCommentFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentCommentEntity"/> records in the <c>document_comments</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentCommentFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentCommentFilter.DocumentId">
+            <summary>Optional document identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentCommentFilter.UserId">
+            <summary>Optional author user identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.DocumentFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentEntity"/> records in the <c>documents</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.Title">
+            <summary>Optional case-insensitive title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.Category">
+            <summary>Optional document category filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.Confidentiality">
+            <summary>Optional confidentiality tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.Status">
+            <summary>Optional review status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.StorageEntryId">
+            <summary>Optional storage entry metadata identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.VisibleInPortal">
+            <summary>Optional client portal visibility filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.UploadedByClient">
+            <summary>Optional client-uploaded flag filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentRequestEntity"/> records in the <c>document_requests</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter.Status">
+            <summary>Optional request workflow status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentRequestFilter.DueDate">
+            <summary>Optional exact due date filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.DocumentTemplateEntity"/> records in the <c>document_templates</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter.Title">
+            <summary>Optional case-insensitive title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter.Category">
+            <summary>Optional template category filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter.PracticeArea">
+            <summary>Optional practice area filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.DocumentTemplateFilter.Active">
+            <summary>Optional active flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.IntegrationSettingFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.IntegrationSettingEntity"/> records in the <c>integration_settings</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.IntegrationSettingFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.LegalCaseFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.LegalCaseEntity"/> records in the <c>legal_cases</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.ClientId">
+            <summary>Optional owning client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.Title">
+            <summary>Optional case-insensitive title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.CaseType">
+            <summary>Optional case type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.CnjNumber">
+            <summary>Optional exact CNJ lawsuit number filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.PracticeArea">
+            <summary>Optional practice area filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.Status">
+            <summary>Optional lifecycle status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.RiskLevel">
+            <summary>Optional risk level filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.OutcomeStatus">
+            <summary>Optional outcome status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.ConfidentialityLevel">
+            <summary>Optional confidentiality tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.ResponsibleUserId">
+            <summary>Optional responsible user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.VisibleInPortal">
+            <summary>Optional client portal visibility filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalCaseFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.LegalDeadlineEntity"/> records in the <c>legal_deadlines</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.DeadlineType">
+            <summary>Optional deadline type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.Priority">
+            <summary>Optional priority tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.Status">
+            <summary>Optional lifecycle status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.ConfidentialityLevel">
+            <summary>Optional confidentiality tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.ResponsibleUserId">
+            <summary>Optional responsible user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.ReviewerUserId">
+            <summary>Optional reviewer user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalDeadlineFilter.VisibleInPortal">
+            <summary>Optional client portal visibility filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.LegalLeadFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.LegalLeadEntity"/> records in the <c>legal_leads</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.Name">
+            <summary>Optional case-insensitive lead name substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.PersonType">
+            <summary>Optional person type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.PracticeArea">
+            <summary>Optional practice area filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.Origin">
+            <summary>Optional origin channel filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.Stage">
+            <summary>Optional CRM stage filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.ResponsibleUserId">
+            <summary>Optional responsible user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.ConvertedClientId">
+            <summary>Optional converted client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.LegalLeadFilter.ConvertedCaseId">
+            <summary>Optional converted case identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.MonitoredOabFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.MonitoredOabEntity"/> records in the <c>monitored_oabs</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.MonitoredOabFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.MonitoredOabFilter.OabNumber">
+            <summary>Optional exact OAB number filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.MonitoredOabFilter.OabUf">
+            <summary>Optional two-letter state code filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.MonitoredOabFilter.Active">
+            <summary>Optional active monitoring flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.OfficialPublicationEntity"/> records in the <c>official_publications</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.ExternalId">
+            <summary>Optional exact external publication identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.CaseId">
+            <summary>Optional matched legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.CnjDigits">
+            <summary>Optional digits-only CNJ case number filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.CourtAcronym">
+            <summary>Optional court acronym filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.AvailableDate">
+            <summary>Optional exact availability date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.OfficialPublicationFilter.TriageStatus">
+            <summary>Optional triage workflow status filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Filters.UserAccessLevelFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Entities.UserAccessLevelEntity"/> records in the <c>user_access_levels</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.UserAccessLevelFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Filters.UserAccessLevelFilter.UserId">
+            <summary>Optional target user identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity">
+            <summary>
+            Represents a client fee agreement persisted in the <c>fee_agreements</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.ClientId">
+            <summary>
+            Owning client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.Title">
+            <summary>
+            Agreement display title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.BillingModel">
+            <summary>
+            Billing model (<c>fixo_parcelado</c>, <c>partido_mensal</c>, <c>exito_quota_litis</c>, <c>hora_timesheet</c>, or <c>hibrido</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.TotalValue">
+            <summary>
+            Total contracted value.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.SuccessFeePercent">
+            <summary>
+            Optional contingency/success fee percentage.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.HourlyRate">
+            <summary>
+            Optional hourly billing rate.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.InstallmentsCount">
+            <summary>
+            Number of scheduled installments (must be at least 1).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.FirstDueDate">
+            <summary>
+            Optional due date of the first installment.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.Status">
+            <summary>
+            Agreement status (<c>ativo</c>, <c>quitado</c>, <c>inadimplente</c>, or <c>encerrado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.ContractDocumentId">
+            <summary>
+            Optional linked CLM contract document identifier (<c>contract_documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.Notes">
+            <summary>
+            Optional free-form notes.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity">
+            <summary>
+            Represents a financial ledger entry persisted in the <c>financial_transactions</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.ClientId">
+            <summary>
+            Optional associated client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.CaseId">
+            <summary>
+            Optional associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.FeeAgreementId">
+            <summary>
+            Optional associated fee agreement identifier (<c>fee_agreements.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.TransactionType">
+            <summary>
+            Transaction category constrained by <c>ck_financial_transactions_type</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.Category">
+            <summary>
+            Optional accounting sub-category label.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.Description">
+            <summary>
+            Ledger entry description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.Amount">
+            <summary>
+            Monetary amount.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.DueDate">
+            <summary>
+            Optional payment due date.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PaidAt">
+            <summary>
+            Optional UTC timestamp when payment was settled.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PaymentMethod">
+            <summary>
+            Optional payment method (<c>pix</c>, <c>boleto</c>, <c>transferencia</c>, <c>cartao</c>, <c>dinheiro</c>, or <c>outro</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.Status">
+            <summary>
+            Settlement status (<c>pendente</c>, <c>pago</c>, <c>atrasado</c>, or <c>cancelado</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.IsReimbursable">
+            <summary>
+            Indicates whether the expense is reimbursable by the client.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.ReceiptDocumentId">
+            <summary>
+            Optional vault document identifier holding the receipt (<c>documents.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.ReceiptStorageEntryId">
+            <summary>
+            Optional storage entry metadata identifier holding the receipt (<c>storage_entry_metadata.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.CreatedByUserId">
+            <summary>
+            Optional creator user identifier.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity">
+            <summary>
+            Represents a billable or non-billable timesheet entry persisted in the <c>time_entries</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.CaseId">
+            <summary>
+            Associated legal case identifier (<c>legal_cases.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.ClientId">
+            <summary>
+            Optional associated client identifier (<c>clients.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.UserId">
+            <summary>
+            Timekeeper user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.FinancialTransactionId">
+            <summary>
+            Optional financial transaction generated when this entry is billed (<c>financial_transactions.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.EntryDate">
+            <summary>
+            Calendar date on which the work was performed.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.DurationMinutes">
+            <summary>
+            Worked duration in whole minutes.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.Hours">
+            <summary>
+            Worked duration in decimal hours.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.Description">
+            <summary>
+            Optional activity description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.IsBillable">
+            <summary>
+            Indicates whether the entry is eligible for billing.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.HourlyRate">
+            <summary>
+            Optional hourly billing rate applied to this entry.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.CalculatedAmount">
+            <summary>
+            Optional calculated billable amount.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity.BillingStatus">
+            <summary>
+            Billing lifecycle status (<c>nao_faturado</c>, <c>faturado</c>, or <c>nao_cobravel</c>).
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity"/> records in the <c>fee_agreements</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.BillingModel">
+            <summary>Optional billing model filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.Status">
+            <summary>Optional status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity"/> records in the <c>financial_transactions</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.FeeAgreementId">
+            <summary>Optional fee agreement identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.TransactionType">
+            <summary>Optional transaction type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.PaymentMethod">
+            <summary>Optional payment method filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.Status">
+            <summary>Optional settlement status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.DueDate">
+            <summary>Optional exact due date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.IsReimbursable">
+            <summary>Optional reimbursable flag filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity"/> records in the <c>time_entries</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.CaseId">
+            <summary>Optional legal case identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.ClientId">
+            <summary>Optional client identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.UserId">
+            <summary>Optional timekeeper user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.FinancialTransactionId">
+            <summary>Optional linked financial transaction identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.EntryDate">
+            <summary>Optional exact entry date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.IsBillable">
+            <summary>Optional billable flag filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.BillingStatus">
+            <summary>Optional billing status filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto">
+            <summary>
+            Normalized read projection combining <c>financial_transactions</c> with joined client, case, and fee agreement titles.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.Id">
+            <summary>Transaction primary identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.CreationTimestamp">
+            <summary>UTC creation timestamp.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.CompanyId">
+            <summary>Owning company tenant identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.ClientId">
+            <summary>Optional associated client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.ClientName">
+            <summary>Joined display name of the associated client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.CaseId">
+            <summary>Optional associated legal case identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.CaseTitle">
+            <summary>Joined title of the associated legal case.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.FeeAgreementId">
+            <summary>Optional associated fee agreement identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.AgreementTitle">
+            <summary>Joined title of the associated fee agreement.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.TransactionType">
+            <summary>Transaction category.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.Category">
+            <summary>Optional accounting sub-category label.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.Description">
+            <summary>Ledger entry description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.Amount">
+            <summary>Monetary amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.DueDate">
+            <summary>Optional payment due date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.PaidAt">
+            <summary>Optional UTC timestamp when payment was settled.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.PaymentMethod">
+            <summary>Optional payment method.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.Status">
+            <summary>Settlement status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.IsReimbursable">
+            <summary>Indicates whether the expense is reimbursable by the client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.ReceiptDocumentId">
+            <summary>Optional vault document identifier holding the receipt.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.ReceiptStorageEntryId">
+            <summary>Optional storage entry metadata identifier holding the receipt.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.CreatedByUserId">
+            <summary>Optional creator user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.IsDeleted">
+            <summary>Indicates whether the record is logically deleted.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto.DeletedAt">
+            <summary>UTC soft-deletion timestamp when deleted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto">
+            <summary>
+            Normalized read projection combining <c>time_entries</c> with joined client name, case title, and timekeeper user name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.Id">
+            <summary>Time entry primary identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.CreationTimestamp">
+            <summary>UTC creation timestamp.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.CompanyId">
+            <summary>Owning company tenant identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.CaseId">
+            <summary>Associated legal case identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.CaseTitle">
+            <summary>Joined title of the associated legal case.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.ClientId">
+            <summary>Optional associated client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.ClientName">
+            <summary>Joined display name of the associated client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.UserId">
+            <summary>Timekeeper user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.UserName">
+            <summary>Joined display name of the timekeeper user.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.FinancialTransactionId">
+            <summary>Optional linked financial transaction identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.EntryDate">
+            <summary>Calendar date on which the work was performed.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.DurationMinutes">
+            <summary>Worked duration in whole minutes.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.Hours">
+            <summary>Worked duration in decimal hours.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.Description">
+            <summary>Optional activity description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.IsBillable">
+            <summary>Indicates whether the entry is eligible for billing.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.HourlyRate">
+            <summary>Optional hourly billing rate applied to this entry.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.CalculatedAmount">
+            <summary>Optional calculated billable amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.BillingStatus">
+            <summary>Billing lifecycle status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.IsDeleted">
+            <summary>Indicates whether the record is logically deleted.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Models.TimeEntryReadDto.DeletedAt">
+            <summary>UTC soft-deletion timestamp when deleted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.LegalSettings">
+            <summary>
+            Configuration settings controlling optional features in <c>MelloSilveiraTools.Legal</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.LegalSettings.EnableTraining">
+            <summary>
+            Enables optional legal exam training and study module registrations. Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Models.DocumentReadDto">
+            <summary>
+            Normalized read projection combining <c>documents</c> with joined client name and case title.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Id">
+            <summary>Document primary identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.CreationTimestamp">
+            <summary>UTC creation timestamp.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.CompanyId">
+            <summary>Owning company tenant identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Title">
+            <summary>Document title.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Description">
+            <summary>Optional document description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Category">
+            <summary>Document category.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Confidentiality">
+            <summary>Confidentiality tier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.Status">
+            <summary>Review/lifecycle status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.ClientId">
+            <summary>Optional associated client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.ClientName">
+            <summary>Joined display name of the associated client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.CaseId">
+            <summary>Optional associated legal case identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.CaseTitle">
+            <summary>Joined title of the associated legal case.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.StorageEntryId">
+            <summary>Optional backing storage entry metadata identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.FileUrl">
+            <summary>Optional direct file URL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.FileName">
+            <summary>Optional original file name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.TagsJson">
+            <summary>Optional JSON array of string tags.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.ExpiryDate">
+            <summary>Optional expiration date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.ResponsibleUserId">
+            <summary>Optional responsible user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.CreatedByUserId">
+            <summary>Optional creator user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.VisibleInPortal">
+            <summary>Indicates whether the document is visible in the client portal.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.UploadedByClient">
+            <summary>Indicates whether the document was uploaded by a client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.IsDeleted">
+            <summary>Indicates whether the document is logically deleted.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.DocumentReadDto.DeletedAt">
+            <summary>UTC soft-deletion timestamp when deleted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Models.LegalCaseReadDto">
+            <summary>
+            Normalized read projection combining <c>legal_cases</c> with joined client and responsible user display names.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.Id">
+            <summary>Case primary identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CreationTimestamp">
+            <summary>UTC creation timestamp.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CompanyId">
+            <summary>Owning company tenant identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ClientId">
+            <summary>Owning client identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ClientName">
+            <summary>Joined display name of the owning client.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.Title">
+            <summary>Display title of the legal case.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CaseType">
+            <summary>Case classification.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CnjNumber">
+            <summary>Optional unified CNJ lawsuit number.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.PracticeArea">
+            <summary>Legal practice area.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CourtOrOrgan">
+            <summary>Optional court or administrative body.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.OpposingParty">
+            <summary>Optional opposing party name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.CaseValue">
+            <summary>Optional financial value assigned to the case.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.Status">
+            <summary>Case lifecycle status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.RiskLevel">
+            <summary>Legal risk assessment tier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ProvisionedValue">
+            <summary>Optional accounting provision value.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.OutcomeStatus">
+            <summary>Outcome classification.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ConfidentialityLevel">
+            <summary>Confidentiality tier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ResponsibleUserId">
+            <summary>Optional responsible user identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ResponsibleUserName">
+            <summary>Joined display name of the responsible user.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.Description">
+            <summary>Optional internal case description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.VisibleInPortal">
+            <summary>Indicates whether the case is exposed in the client portal.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.ClientFriendlySummary">
+            <summary>Optional plain-language summary rendered in the client portal.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.IsDeleted">
+            <summary>Indicates whether the case is logically deleted.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Models.LegalCaseReadDto.DeletedAt">
+            <summary>UTC soft-deletion timestamp when deleted.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity">
+            <summary>
+            Represents an exam contest or practice test persisted in the <c>exam_contests</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.CompanyId"/> is nullable (<see langword="null"/> denotes shared content).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared catalog content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Name">
+            <summary>
+            Display name of the exam contest.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Type">
+            <summary>
+            Exam category (<c>concurso</c>, <c>oab</c>, <c>enem</c>, <c>vestibular</c>, <c>simulado</c>, or <c>outro</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Organization">
+            <summary>
+            Optional sponsoring organization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Banca">
+            <summary>
+            Optional examining board (banca).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Year">
+            <summary>
+            Optional exam year.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.Description">
+            <summary>
+            Optional exam description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.SubjectArea">
+            <summary>
+            Optional broad subject area.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity.IsActive">
+            <summary>
+            Indicates whether the exam contest is active.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity">
+            <summary>
+            Represents a discursive rubric or recorded answer selection persisted in the <c>question_answers</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.CompanyId"/> is nullable (<see langword="null"/> denotes shared content).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared catalog content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.QuestionId">
+            <summary>
+            Associated question identifier (<c>questions.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.SelectedOptionId">
+            <summary>
+            Optional selected objective option identifier (<c>question_options.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.UserId">
+            <summary>
+            Optional responding user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.ExpectedAnswer">
+            <summary>
+            Optional expected discursive answer text.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.KeywordsJson">
+            <summary>
+            Optional JSON array of rubric keyword strings.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.MaxScore">
+            <summary>
+            Maximum rubric score for the answer (defaults to <c>10.00</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity.Notes">
+            <summary>
+            Optional grading or study notes.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity">
+            <summary>
+            Represents an objective or discursive study question persisted in the <c>questions</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.CompanyId"/> is nullable (<see langword="null"/> denotes shared content).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared catalog content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.ExamContestId">
+            <summary>
+            Optional parent exam contest identifier (<c>exam_contests.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Banca">
+            <summary>
+            Optional examining board (banca).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Year">
+            <summary>
+            Optional exam year.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Subject">
+            <summary>
+            Primary legal subject.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Topic">
+            <summary>
+            Optional specific topic within <see cref="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Subject"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.QuestionType">
+            <summary>
+            Question format (<c>objetiva</c> or <c>discursiva</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Statement">
+            <summary>
+            Question prompt/statement text.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Difficulty">
+            <summary>
+            Difficulty tier (<c>fácil</c>, <c>médio</c>, or <c>difícil</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.Explanation">
+            <summary>
+            Optional answer rationale/explanation.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity.IsActive">
+            <summary>
+            Indicates whether the question is active.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity">
+            <summary>
+            Represents an answer choice for an objective question persisted in the <c>question_options</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.CompanyId"/> is nullable (<see langword="null"/> denotes shared content).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared catalog content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.QuestionId">
+            <summary>
+            Owning question identifier (<c>questions.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.Letter">
+            <summary>
+            Choice letter (<c>A</c>, <c>B</c>, <c>C</c>, <c>D</c>, or <c>E</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.Text">
+            <summary>
+            Option body text.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity.IsCorrect">
+            <summary>
+            Indicates whether this choice is the correct answer.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity">
+            <summary>
+            Represents a curated or auto-generated study trail persisted in the <c>study_trails</c> table.
+            Inherits <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Models.Entities.EntityBase"/> because <see cref="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.CompanyId"/> is nullable (<see langword="null"/> denotes shared content).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.CompanyId">
+            <summary>
+            Owning company identifier, or <see langword="null"/> for shared catalog content.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.Title">
+            <summary>
+            Display title of the study trail.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.Description">
+            <summary>
+            Optional trail description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.TargetAudience">
+            <summary>
+            Optional target audience descriptor.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.Category">
+            <summary>
+            Trail category (<c>concurso</c>, <c>oab</c>, <c>enem</c>, <c>vestibular</c>, <c>simulado</c>, or <c>outro</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.IsActive">
+            <summary>
+            Indicates whether the study trail is active.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.IsSuggested">
+            <summary>
+            Indicates whether the study trail is promoted/suggested.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.AutoGenerated">
+            <summary>
+            Indicates whether the study trail was automatically generated.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity.StepsJson">
+            <summary>
+            Optional JSON array of structured trail step objects.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity">
+            <summary>
+            Represents a user study session progress record persisted in the <c>user_progress</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.UserId">
+            <summary>
+            Learner user identifier (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.SessionDate">
+            <summary>
+            UTC timestamp when the study session occurred.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.ExamContestId">
+            <summary>
+            Optional associated exam contest identifier (<c>exam_contests.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.QuestionsAnswered">
+            <summary>
+            Total questions answered during the session.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.QuestionsCorrect">
+            <summary>
+            Total questions answered correctly during the session.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.XpEarned">
+            <summary>
+            Experience points earned during the session.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.TimeSpentSeconds">
+            <summary>
+            Active study duration in seconds.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.Subject">
+            <summary>
+            Optional subject focus of the session.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.QuestionIdsJson">
+            <summary>
+            Optional JSON array of answered question identifiers.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity.AnswersGivenJson">
+            <summary>
+            Optional JSON array of submitted answer entries.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.ExamContestEntity"/> records in the <c>exam_contests</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.Name">
+            <summary>Optional case-insensitive contest name substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.Type">
+            <summary>Optional exam category filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.Banca">
+            <summary>Optional examining board (banca) filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.Year">
+            <summary>Optional exam year filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.ExamContestFilter.IsActive">
+            <summary>Optional active flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.QuestionAnswerFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionAnswerEntity"/> records in the <c>question_answers</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionAnswerFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionAnswerFilter.QuestionId">
+            <summary>Optional associated question identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionAnswerFilter.SelectedOptionId">
+            <summary>Optional selected option identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionAnswerFilter.UserId">
+            <summary>Optional responding user identifier filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionEntity"/> records in the <c>questions</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.ExamContestId">
+            <summary>Optional parent exam contest identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.Banca">
+            <summary>Optional examining board (banca) filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.Year">
+            <summary>Optional exam year filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.Subject">
+            <summary>Optional primary subject filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.QuestionType">
+            <summary>Optional question format filter (<c>objetiva</c> or <c>discursiva</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.Difficulty">
+            <summary>Optional difficulty tier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionFilter.IsActive">
+            <summary>Optional active flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.QuestionOptionFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.QuestionOptionEntity"/> records in the <c>question_options</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionOptionFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionOptionFilter.QuestionId">
+            <summary>Optional owning question identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionOptionFilter.Letter">
+            <summary>Optional choice letter filter (<c>A</c>–<c>E</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.QuestionOptionFilter.IsCorrect">
+            <summary>Optional correctness flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.StudyTrailEntity"/> records in the <c>study_trails</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter.Title">
+            <summary>Optional case-insensitive trail title substring filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter.Category">
+            <summary>Optional trail category filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter.IsActive">
+            <summary>Optional active flag filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.StudyTrailFilter.IsSuggested">
+            <summary>Optional suggested flag filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Filters.UserProgressFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Training.Entities.UserProgressEntity"/> records in the <c>user_progress</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.UserProgressFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.UserProgressFilter.UserId">
+            <summary>Optional learner user identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.UserProgressFilter.ExamContestId">
+            <summary>Optional exam contest identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Filters.UserProgressFilter.Subject">
+            <summary>Optional subject focus filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto">
+            <summary>
+            Normalized read projection combining <c>questions</c> with its optional parent exam contest name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Id">
+            <summary>Question primary identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.CompanyId">
+            <summary>Owning company identifier, or <see langword="null"/> for shared catalog content.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.ExamContestId">
+            <summary>Optional parent exam contest identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.ExamContestName">
+            <summary>Joined display name of the parent exam contest.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Banca">
+            <summary>Optional examining board (banca).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Year">
+            <summary>Optional exam year.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Subject">
+            <summary>Primary legal subject.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Topic">
+            <summary>Optional specific topic.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.QuestionType">
+            <summary>Question format (<c>objetiva</c> or <c>discursiva</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Statement">
+            <summary>Question prompt text.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Difficulty">
+            <summary>Difficulty tier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.Explanation">
+            <summary>Optional answer explanation.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Training.Models.QuestionReadDto.IsActive">
+            <summary>Indicates whether the question is active.</summary>
+        </member>
+    </members>
+</doc>

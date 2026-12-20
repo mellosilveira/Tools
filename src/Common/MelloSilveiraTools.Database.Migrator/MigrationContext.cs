@@ -11,7 +11,7 @@ namespace MelloSilveiraTools.Database.Migrator;
 public enum MigrationContext
 {
     /// <summary>
-    /// Executes all migration scripts across every domain context (Common, Optimizations, Plugins).
+    /// Executes all migration scripts across every domain context (Common, Optimizations, Plugins, Legal).
     /// </summary>
     All = 0,
 
@@ -28,5 +28,10 @@ public enum MigrationContext
     /// <summary>
     /// Executes dynamic plugin cache persistence migrations.
     /// </summary>
-    Plugins = 3
+    Plugins = 3,
+
+    /// <summary>
+    /// Executes legal practice management, CRM, documents, finance, settings, and training migrations (includes Common as a prerequisite).
+    /// </summary>
+    Legal = 4
 }

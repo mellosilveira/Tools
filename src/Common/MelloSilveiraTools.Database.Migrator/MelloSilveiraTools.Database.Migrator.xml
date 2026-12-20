@@ -16,7 +16,7 @@
         </member>
         <member name="F:MelloSilveiraTools.Database.Migrator.MigrationContext.All">
             <summary>
-            Executes all migration scripts across every domain context (Common, Optimizations, Plugins).
+            Executes all migration scripts across every domain context (Common, Optimizations, Plugins, Legal).
             </summary>
         </member>
         <member name="F:MelloSilveiraTools.Database.Migrator.MigrationContext.Common">
@@ -32,6 +32,11 @@
         <member name="F:MelloSilveiraTools.Database.Migrator.MigrationContext.Plugins">
             <summary>
             Executes dynamic plugin cache persistence migrations.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Database.Migrator.MigrationContext.Legal">
+            <summary>
+            Executes legal practice management, CRM, documents, finance, settings, and training migrations (includes Common as a prerequisite).
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.Database.Migrator.MigratorEngine">

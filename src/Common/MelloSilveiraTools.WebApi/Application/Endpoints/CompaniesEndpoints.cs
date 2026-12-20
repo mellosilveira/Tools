@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
+using NpgsqlTypes;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -554,50 +556,45 @@ public static class CompaniesEndpoints
             if (string.IsNullOrWhiteSpace(request.Token))
                 return Result.CreateBadRequest("Invitation token is required.").ToHttpResult();
 
-            UserActionTokenEntity? consumed = await actionTokenService
-                .ConsumeAsync(request.Token, ActionTokenPurposes.CompanyInvite, httpContext.RequestAborted)
-                .ConfigureAwait(false);
+            string tokenHash = actionTokenService.ComputeHash(request.Token.Trim());
+            long targetCompanyId;
+            try
+            {
+                targetCompanyId = await repository.ExecuteInTransactionAsync(async (connection, transaction, ct) =>
+                {
+                    await using NpgsqlCommand command = new("SELECT public.accept_company_invite(@TokenHash, @UserId);", connection, transaction);
+                    command.Parameters.AddWithValue("@TokenHash", NpgsqlDbType.Text, tokenHash);
+                    command.Parameters.AddWithValue("@UserId", NpgsqlDbType.Bigint, callerUserId.Value);
+                    object? scalar = await command.ExecuteScalarAsync(ct).ConfigureAwait(false);
+                    return scalar is long companyId
+                        ? companyId
+                        : throw new InvalidOperationException("Failed to accept company invitation.");
+                }, httpContext.RequestAborted).ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (ex.SqlState == "P0002")
+            {
+                return Result.CreateNotFound(ex.MessageText).ToHttpResult();
+            }
+            catch (PostgresException ex) when (ex.SqlState == "42501")
+            {
+                return Result.CreateForbidden(ex.MessageText).ToHttpResult();
+            }
+            catch (PostgresException ex) when (ex.SqlState == "22023")
+            {
+                return Result.CreateBadRequest(ex.MessageText).ToHttpResult();
+            }
 
-            if (consumed is null || !consumed.CompanyId.HasValue)
-                return Result.CreateBadRequest("Invalid, expired, or already-used company invitation token.").ToHttpResult();
-
-            if (consumed.UserId != callerUserId.Value)
-                return Result.CreateForbidden("This invitation token belongs to another user account.").ToHttpResult();
-
-            long targetCompanyId = consumed.CompanyId.Value;
-            using IDisposable userScope = currentUserProvider.BeginScope(consumed.UserId, currentUserProvider.IsSuperuser(), targetCompanyId, null);
+            using IDisposable userScope = currentUserProvider.BeginScope(callerUserId.Value, currentUserProvider.IsSuperuser(), targetCompanyId, null);
 
             CompanyMembershipEntity? membership = await repository
                 .GetFirstOrDefaultAsync<CompanyMembershipEntity, CompanyMembershipFilter>(
-                    new CompanyMembershipFilter { CompanyId = targetCompanyId, UserId = consumed.UserId },
+                    new CompanyMembershipFilter { CompanyId = targetCompanyId, UserId = callerUserId.Value },
                     cancellationToken: httpContext.RequestAborted)
                 .ConfigureAwait(false);
 
-            if (membership is null)
-                return Result.CreateNotFound("No pending membership was found for this invitation.").ToHttpResult();
-
-            CompanyMembershipEntity activated = membership with
-            {
-                Status = MembershipStatuses.Active,
-                IsActive = true
-            };
-
-            bool updated = await repository.TryUpdateAsync(activated, httpContext.RequestAborted).ConfigureAwait(false);
-            if (!updated)
-                return Result.CreateError(StatusCode.UnknownError, "Failed to activate company membership.").ToHttpResult();
-
-            await repository.InsertAsync(new AuditLogEntity
-            {
-                CompanyId = targetCompanyId,
-                UserId = consumed.UserId,
-                Action = "accept_invite",
-                EntityName = "company_memberships",
-                EntityId = activated.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                DetailsJson = JsonSerializer.Serialize(new { companyId = targetCompanyId, membershipId = activated.Id, role = activated.Role }),
-                IpAddress = httpContext.Connection.RemoteIpAddress?.ToString()
-            }, httpContext.RequestAborted).ConfigureAwait(false);
-
-            return Result.CreateSuccessOk(activated).ToHttpResult();
+            return membership is null
+                ? Result.CreateNotFound("Accepted company membership could not be loaded.").ToHttpResult()
+                : Result.CreateSuccessOk(membership).ToHttpResult();
         })
         .RequireAuthorization()
         .Produces<Result<CompanyMembershipEntity>>(StatusCodes.Status200OK)

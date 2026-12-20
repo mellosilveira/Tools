@@ -22,6 +22,8 @@ src/Common/MelloSilveiraTools.Plugins/                             — Storage-a
 src/Engineering/MelloSilveiraTools.Mathematics/                    — Function hierarchy, PronySeries, Simpson/Gauss-Legendre integration, differentiation, Brent/Bisection, Newmark-β
 src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/           — Fatigue, profiles, 3D forces, specimen analysis commands/endpoints, constitutive calculators (Elastic, Maxwell, Fung, SimplifiedFung, Schapery, MSM)
 src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/ — Experimental segmentation/fitting pipelines (ALGLIB/MathNet), OAAT parametric sweep, API controllers & Minimal API endpoints
+src/Legal/MelloSilveiraTools.Legal/                                — Multi-tenant legal domain entities (27), filters, JOIN read DTOs, settings, and DI (CRM, cases, CLM, finance, training)
+src/Legal/MelloSilveiraTools.Legal.Integrations/                   — External legal provider settings and DI skeleton (DataJud, DJEN, AI providers)
 src/Hosts/MelloSilveiraTools.WebApi.Host/                          — Turnkey executable ASP.NET Core host serving REST/NDJSON endpoints, Swagger, and WebUi (exempt from broad coverage)
 src/Hosts/MelloSilveiraTools.WebUi/                                — Interactive Blazor WASM + Apache ECharts workbench (exempt from broad coverage)
 src/Hosts/MelloSilveiraTools.Launcher/                             — Cross-platform CLI infrastructure bootstrapper & orchestrator (exempt from broad coverage)

@@ -115,6 +115,16 @@ public sealed class DatabaseMigrationStep(
         LauncherMigrationContext.Common => ["schemaversions", "users", "storage_entry_metadata"],
         LauncherMigrationContext.Optimizations => ["schemaversions", "users", "storage_entry_metadata", "mechanical_model_curve_fit_outputs", "mechanical_model_simulations", "parametric_sweeps"],
         LauncherMigrationContext.Plugins => ["schemaversions", "plugin_cache", "plugin_submissions"],
+        LauncherMigrationContext.Legal =>
+        [
+            "schemaversions", "users", "storage_entry_metadata",
+            "companies", "company_memberships", "user_external_logins", "user_action_tokens", "user_mfa_settings", "audit_logs",
+            "clients", "legal_cases", "legal_leads", "case_movements", "case_tasks", "case_comments",
+            "legal_deadlines", "court_holidays", "monitored_oabs", "official_publications",
+            "document_templates", "documents", "contract_documents", "document_comments", "document_requests",
+            "fee_agreements", "financial_transactions", "time_entries", "user_access_levels", "ai_provider_configs", "integration_settings",
+            "exam_contests", "questions", "question_options", "question_answers", "study_trails", "user_progress"
+        ],
         LauncherMigrationContext.All => ["schemaversions", "users", "storage_entry_metadata", "mechanical_model_curve_fit_outputs", "mechanical_model_simulations", "parametric_sweeps", "plugin_cache", "plugin_submissions"],
         _ => ["schemaversions"]
     };

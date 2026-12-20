@@ -18,5 +18,7 @@
     <ProjectReference Include="..\Engineering\MelloSilveiraTools.MechanicsOfMaterials\MelloSilveiraTools.MechanicsOfMaterials.csproj" />
     <ProjectReference Include="..\Common\MelloSilveiraTools.Plugins\MelloSilveiraTools.Plugins.csproj" />
     <ProjectReference Include="..\Common\MelloSilveiraTools.WebApi\MelloSilveiraTools.WebApi.csproj" />
+    <ProjectReference Include="..\Legal\MelloSilveiraTools.Legal\MelloSilveiraTools.Legal.csproj" />
+    <ProjectReference Include="..\Legal\MelloSilveiraTools.Legal.Integrations\MelloSilveiraTools.Legal.Integrations.csproj" />
   </ItemGroup>
 </Project>

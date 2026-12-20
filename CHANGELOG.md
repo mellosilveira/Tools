@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 ### Added
+- Added `MelloSilveiraTools.Legal` (`IsAotCompatible=true`) with 27 PostgreSQL entities, 27 `FilterBase` query filters, normalized `JOIN` read DTOs (`LegalCaseReadDto`, `DocumentReadDto`, `FinancialTransactionReadDto`, `TimeEntryReadDto`, `QuestionReadDto`), `LegalSettings`, and `AddLegalServices(...)`.
+- Added `MelloSilveiraTools.Legal.Integrations` (`IsAotCompatible=true`) skeleton with `LegalIntegrationsSettings` and `AddLegalIntegrationsServices(...)`.
+- Added `DateOnly`/`DateOnly?` mapping support to `Database.ExtensionMethods.TypeExtensions.GetDbTypeFromPropertyType()` (`NpgsqlDbType.Date`) and `DateTime`→`DateOnly` conversion fallback in `Core.ExtensionMethods.DictionaryExtensions.ConvertTo<T>()`.
+- Wired `MelloSilveiraTools.Legal` and `MelloSilveiraTools.Legal.Integrations` into `MelloSilveiraTools.sln`, the `MelloSilveiraTools` meta-package, and backward-compatible trailing parameters (`addLegal`, `legalSettings`, `legalIntegrationsSettings`) on `AddToolsServices(...)`.
+### Changed
+- Updated `CompaniesEndpoints` `POST /api/v1/companies/invites/accept` to execute `SELECT public.accept_company_invite(@TokenHash, @UserId);` inside `IRepository.ExecuteInTransactionAsync(...)` so non-admin invite acceptance succeeds under `FORCE ROW LEVEL SECURITY`.
 - Added `GaussLegendreIntegration` (composite 3-point open quadrature), `IntegrationMethodType` (`Simpson`, `GaussLegendre`), and `MathematicsSettings.DefaultIntegrationMethodType` in `MelloSilveiraTools.Mathematics`, registering keyed `IIntegration` services in `AddMathematicsServices` and binding non-keyed `IIntegration` only when `MathematicsSettings` is provided.
 - Added `GoodnessOfFitCalculator`, `IGoodnessOfFitCalculator`, and `GoodnessOfFitMetrics` (`AdjustedRSquared`, `RootMeanSquaredError`, `Aic`, `Bic`, `ResidualSumOfSquares`, `SampleCount`, `ParameterCount`) in `MelloSilveiraTools.Mathematics.Statistics` (registered as singleton in `AddMathematicsServices`), pure of internal validation.
 - Added DbUp migration `0004_add_metrics_and_execution_metadata_to_curve_fit_outputs.sql` renaming legacy `error` to `residual_sum_of_squares` and adding dedicated scalar columns (`r_squared`, `adjusted_r_squared`, `root_mean_squared_error`, `aic`, `bic`, `sample_count`, `parameter_count`, `confidence_intervals`) to `mechanical_model_curve_fit_outputs`.

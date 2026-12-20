@@ -90,6 +90,8 @@ public static class MigratorEngine
         MigrationContext.Optimizations => scriptName.Contains(".Common.", StringComparison.OrdinalIgnoreCase)
                                        || scriptName.Contains(".Optimizations.", StringComparison.OrdinalIgnoreCase),
         MigrationContext.Plugins => scriptName.Contains(".Plugins.", StringComparison.OrdinalIgnoreCase),
+        MigrationContext.Legal => scriptName.Contains(".Common.", StringComparison.OrdinalIgnoreCase)
+                               || scriptName.Contains(".Legal.", StringComparison.OrdinalIgnoreCase),
         _ => false
     };
 }

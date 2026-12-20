@@ -34,6 +34,7 @@ public static class TypeExtensions
             if (type == typeof(decimal) || type == typeof(decimal?)) return NpgsqlDbType.Numeric;
             if (type == typeof(byte[])) return NpgsqlDbType.Bytea;
             if (type == typeof(string[])) return NpgsqlDbType.Text | NpgsqlDbType.Array;
+            if (type == typeof(DateOnly) || type == typeof(DateOnly?)) return NpgsqlDbType.Date;
             if (type == typeof(DateTime) || type == typeof(DateTime?)) return NpgsqlDbType.Timestamp;
             if (type == typeof(DateTimeOffset) || type == typeof(DateTimeOffset?)) return NpgsqlDbType.TimestampTz;
             if (type == typeof(IList) || type == typeof(IEnumerable) || type == typeof(IEnumerator)) return NpgsqlDbType.Array;
