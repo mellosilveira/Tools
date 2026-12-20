@@ -1,0 +1,109 @@
+{
+  "name": "Company",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome da empresa ou escrit\u00f3rio"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "escritorio_advocacia",
+        "setor_juridico",
+        "consultoria_juridica",
+        "outro"
+      ],
+      "default": "escritorio_advocacia",
+      "description": "Tipo de organiza\u00e7\u00e3o"
+    },
+    "industry": {
+      "type": "string",
+      "description": "Setor ou \u00e1rea de atua\u00e7\u00e3o"
+    },
+    "description": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es sobre a empresa"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Empresa ativa no sistema"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "convidado"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "admin_estudos"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "estudante"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

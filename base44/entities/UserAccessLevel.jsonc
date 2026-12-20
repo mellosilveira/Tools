@@ -1,0 +1,186 @@
+{
+  "name": "UserAccessLevel",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email do usu\u00e1rio (para exibi\u00e7\u00e3o)"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome do usu\u00e1rio (para exibi\u00e7\u00e3o)"
+    },
+    "access_levels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "p\u00fablico",
+          "interno",
+          "confidencial",
+          "restrito"
+        ]
+      },
+      "description": "N\u00edveis de confidencialidade que o usu\u00e1rio pode acessar"
+    },
+    "granted_by": {
+      "type": "string",
+      "description": "ID do admin que concedeu o acesso"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es sobre o acesso"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    }
+  },
+  "required": [
+    "user_id",
+    "access_levels"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "convidado"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "name": "Document",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo do documento"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o ou resumo do documento"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "contrato",
+        "procura\u00e7\u00e3o",
+        "peti\u00e7\u00e3o",
+        "parecer",
+        "notifica\u00e7\u00e3o",
+        "certid\u00e3o",
+        "escritura",
+        "acordo",
+        "senten\u00e7a",
+        "recurso",
+        "outro"
+      ],
+      "description": "Tipo/categoria do documento jur\u00eddico"
+    },
+    "confidentiality": {
+      "type": "string",
+      "enum": [
+        "p\u00fablico",
+        "interno",
+        "confidencial",
+        "restrito"
+      ],
+      "default": "interno",
+      "description": "N\u00edvel de confidencialidade"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "em_revis\u00e3o",
+        "aprovado",
+        "arquivado",
+        "expirado"
+      ],
+      "default": "rascunho",
+      "description": "Status atual do documento"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente vinculado (opcional)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo/caso vinculado (opcional)"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente associado (denormalizado)"
+    },
+    "case_number": {
+      "type": "string",
+      "description": "N\u00famero do processo ou caso (denormalizado)"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL do arquivo enviado"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Nome original do arquivo"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags para facilitar busca"
+    },
+    "expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de validade ou prazo"
+    },
+    "responsible": {
+      "type": "string",
+      "description": "Respons\u00e1vel pelo documento"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "company_name": {
+      "type": "string",
+      "description": "Nome da empresa (denormalizado)"
+    },
+    "visible_to_client": {
+      "type": "boolean",
+      "default": false,
+      "description": "Libera este documento no Portal do Cliente (nunca para n\u00edveis confidencial/restrito)"
+    },
+    "uploaded_by_client": {
+      "type": "boolean",
+      "default": false,
+      "description": "Documento enviado pelo pr\u00f3prio cliente pelo Portal"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "confidentiality"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "data.confidentiality": {
+                    "$in": "{{user.data.allowed_levels}}"
+                  }
+                },
+                {
+                  "data.confidentiality": {
+                    "$in": [
+                      "p\u00fablico",
+                      "interno"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "data.confidentiality": {
+                    "$in": "{{user.data.allowed_levels}}"
+                  }
+                },
+                {
+                  "data.confidentiality": {
+                    "$in": [
+                      "p\u00fablico",
+                      "interno"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.visible_to_client": true
+            },
+            {
+              "data.client_id": "{{user.data.linked_client_id}}"
+            },
+            {
+              "data.confidentiality": {
+                "$in": [
+                  "p\u00fablico",
+                  "interno"
+                ]
+              }
+            },
+            {
+              "user_condition": {
+                "role": "convidado"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_profissional"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gerente"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "profissional"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.client_id": "{{user.data.linked_client_id}}"
+            },
+            {
+              "data.confidentiality": {
+                "$in": [
+                  "p\u00fablico",
+                  "interno"
+                ]
+              }
+            },
+            {
+              "user_condition": {
+                "role": "convidado"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

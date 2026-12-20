@@ -1,0 +1,238 @@
+{
+  "name": "StudyTrail",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo da trilha de estudo"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o da trilha"
+    },
+    "target_audience": {
+      "type": "string",
+      "description": "P\u00fablico-alvo"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "concurso",
+        "oab",
+        "enem",
+        "vestibular",
+        "simulado",
+        "outro"
+      ],
+      "default": "outro",
+      "description": "Categoria da trilha"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Dispon\u00edvel para os usu\u00e1rios"
+    },
+    "is_suggested": {
+      "type": "boolean",
+      "default": false,
+      "description": "Exibida como trilha sugerida no dashboard de treino"
+    },
+    "auto_generated": {
+      "type": "boolean",
+      "default": false,
+      "description": "Trilha gerada automaticamente por disciplina e dificuldade"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step_number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "f\u00e1cil",
+              "m\u00e9dio",
+              "dif\u00edcil"
+            ]
+          },
+          "exam_contest_id": {
+            "type": "string"
+          },
+          "exam_name": {
+            "type": "string"
+          },
+          "auto_link": {
+            "type": "boolean",
+            "default": false
+          },
+          "question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "estimated_questions": {
+            "type": "number",
+            "default": 10
+          },
+          "estimated_time_minutes": {
+            "type": "number",
+            "default": 30
+          }
+        }
+      },
+      "description": "Etapas da trilha de estudo"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant); vazio = conte\u00fado compartilhado"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "$or": [
+                {
+                  "data.company_id": "{{user.data.company_id}}"
+                },
+                {
+                  "data.company_id": {
+                    "$exists": false
+                  }
+                },
+                {
+                  "data.company_id": ""
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_estudos"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "estudante"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "$or": [
+                {
+                  "data.company_id": "{{user.data.company_id}}"
+                },
+                {
+                  "data.company_id": {
+                    "$exists": false
+                  }
+                },
+                {
+                  "data.company_id": ""
+                }
+              ]
+            },
+            {
+              "user_condition": {
+                "data.can_access_study": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_estudos"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_estudos"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_estudos"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "name": "UserProgress",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID do usu\u00e1rio"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome do usu\u00e1rio (c\u00f3pia para ranking)"
+    },
+    "session_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data/hora da sess\u00e3o"
+    },
+    "exam_contest_id": {
+      "type": "string",
+      "description": "ID da prova/concurso treinada"
+    },
+    "exam_name": {
+      "type": "string",
+      "description": "Nome da prova (c\u00f3pia)"
+    },
+    "questions_answered": {
+      "type": "number",
+      "default": 0,
+      "description": "Total de quest\u00f5es respondidas"
+    },
+    "questions_correct": {
+      "type": "number",
+      "default": 0,
+      "description": "Quest\u00f5es corretas"
+    },
+    "xp_earned": {
+      "type": "number",
+      "default": 0,
+      "description": "XP ganho nessa sess\u00e3o"
+    },
+    "time_spent_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "Tempo gasto em segundos"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Disciplina treinada"
+    },
+    "question_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs das quest\u00f5es respondidas"
+    },
+    "answers_given": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Array de {question_id, answer, is_correct}"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    }
+  },
+  "required": [
+    "user_id",
+    "session_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_estudos"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "estudante"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "admin_estudos"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "data.can_access_study": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_estudos"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "estudante"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "data.can_access_study": true
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

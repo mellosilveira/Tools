@@ -1,0 +1,216 @@
+{
+  "name": "FeeAgreement",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente contratante"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente (denormalizado)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo vinculado (opcional)"
+    },
+    "case_title": {
+      "type": "string",
+      "description": "T\u00edtulo do processo (denormalizado)"
+    },
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo do contrato de honor\u00e1rios"
+    },
+    "billing_model": {
+      "type": "string",
+      "enum": [
+        "fixo_parcelado",
+        "partido_mensal",
+        "exito_quota_litis",
+        "hora_timesheet",
+        "hibrido"
+      ],
+      "default": "fixo_parcelado",
+      "description": "Modelo de cobran\u00e7a contratado"
+    },
+    "total_value": {
+      "type": "number",
+      "description": "Valor total (ou mensal, no partido mensal) em BRL"
+    },
+    "success_fee_percent": {
+      "type": "number",
+      "description": "Percentual de \u00eaxito sobre o proveito econ\u00f4mico (opcional)"
+    },
+    "hourly_rate": {
+      "type": "number",
+      "description": "Valor/hora padr\u00e3o do contrato (opcional)"
+    },
+    "installments_count": {
+      "type": "number",
+      "default": 1,
+      "description": "N\u00famero de parcelas geradas"
+    },
+    "first_due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Vencimento da primeira parcela"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "quitado",
+        "inadimplente",
+        "encerrado"
+      ],
+      "default": "ativo",
+      "description": "Situa\u00e7\u00e3o do contrato"
+    },
+    "contract_document_id": {
+      "type": "string",
+      "description": "ID do contrato assinado no Cofre de Documentos (opcional)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es internas do contrato"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data de cria\u00e7\u00e3o do contrato"
+    }
+  },
+  "required": [
+    "client_id",
+    "title",
+    "billing_model",
+    "total_value"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

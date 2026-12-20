@@ -1,0 +1,161 @@
+{
+  "name": "CourtHoliday",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant); vazio = feriado global"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do feriado ou suspens\u00e3o"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome do feriado ou ato suspensivo"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "nacional",
+        "estadual",
+        "municipal",
+        "tribunal"
+      ],
+      "default": "nacional",
+      "description": "Abrang\u00eancia do feriado"
+    },
+    "court_name": {
+      "type": "string",
+      "description": "Tribunal ou comarca (opcional)"
+    },
+    "recurring": {
+      "type": "boolean",
+      "default": true,
+      "description": "Repete todos os anos na mesma data"
+    }
+  },
+  "required": [
+    "date",
+    "name",
+    "scope"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "$or": [
+                {
+                  "data.company_id": "{{user.data.company_id}}"
+                },
+                {
+                  "data.company_id": {
+                    "$exists": false
+                  }
+                },
+                {
+                  "data.company_id": ""
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "name": "CaseMovement",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo/caso vinculado"
+    },
+    "case_title": {
+      "type": "string",
+      "description": "T\u00edtulo do processo (denormalizado)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente do processo (denormalizado, usado no isolamento do Portal)"
+    },
+    "movement_code": {
+      "type": "string",
+      "description": "C\u00f3digo do movimento no CNJ"
+    },
+    "movement_name": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do movimento"
+    },
+    "movement_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do movimento"
+    },
+    "complements_text": {
+      "type": "string",
+      "description": "Complementos do movimento (texto consolidado)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "datajud",
+        "manual"
+      ],
+      "default": "datajud",
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "description": "Origem do andamento"
+    },
+    "external_hash": {
+      "type": "string",
+      "description": "Identificador \u00fanico do andamento (evita duplicidade)"
+    },
+    "visible_to_client": {
+      "type": "boolean",
+      "default": false,
+      "description": "Exibe este andamento na linha do tempo do Portal do Cliente"
+    },
+    "client_friendly_text": {
+      "type": "string",
+      "description": "Explica\u00e7\u00e3o em linguagem simples exibida ao cliente"
+    }
+  },
+  "required": [
+    "case_id",
+    "movement_name",
+    "movement_date",
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.visible_to_client": true
+            },
+            {
+              "data.client_id": "{{user.data.linked_client_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "convidado"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

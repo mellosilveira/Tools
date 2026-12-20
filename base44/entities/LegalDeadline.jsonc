@@ -1,0 +1,358 @@
+{
+  "name": "LegalDeadline",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo/caso vinculado (opcional)"
+    },
+    "case_title": {
+      "type": "string",
+      "description": "T\u00edtulo do processo (denormalizado)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente vinculado (opcional)"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente (denormalizado)"
+    },
+    "practice_area": {
+      "type": "string",
+      "description": "\u00c1rea de atua\u00e7\u00e3o herdada do processo"
+    },
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo do prazo, audi\u00eancia ou dilig\u00eancia"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detalhes e instru\u00e7\u00f5es"
+    },
+    "deadline_type": {
+      "type": "string",
+      "enum": [
+        "prazo_fatal",
+        "prazo_interno",
+        "audiencia",
+        "pericia",
+        "vencimento_contrato",
+        "diligencia"
+      ],
+      "default": "prazo_fatal",
+      "description": "Natureza do compromisso"
+    },
+    "counting_rule": {
+      "type": "string",
+      "enum": [
+        "dias_uteis_cpc",
+        "dias_uteis_clt",
+        "dias_corridos",
+        "data_fixa"
+      ],
+      "default": "dias_uteis_cpc",
+      "description": "Regra de contagem aplicada pela calculadora"
+    },
+    "publication_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data da publica\u00e7\u00e3o/intima\u00e7\u00e3o"
+    },
+    "days_count": {
+      "type": "number",
+      "description": "Quantidade de dias para contagem"
+    },
+    "internal_due_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Prazo interno da equipe"
+    },
+    "fatal_due_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do prazo fatal ou audi\u00eancia"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "baixa",
+        "media",
+        "alta",
+        "critica"
+      ],
+      "default": "media",
+      "description": "Prioridade operacional"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "em_andamento",
+        "aguardando_revisao",
+        "cumprido",
+        "perdido",
+        "cancelado"
+      ],
+      "default": "pendente",
+      "description": "Etapa do fluxo de cumprimento"
+    },
+    "confidentiality_level": {
+      "type": "string",
+      "enum": [
+        "p\u00fablico",
+        "interno",
+        "confidencial",
+        "restrito"
+      ],
+      "default": "interno",
+      "description": "N\u00edvel de confidencialidade aplicado no servidor"
+    },
+    "responsible_user_id": {
+      "type": "string",
+      "description": "ID do advogado executor"
+    },
+    "responsible_name": {
+      "type": "string",
+      "description": "Nome do advogado executor (denormalizado)"
+    },
+    "reviewer_user_id": {
+      "type": "string",
+      "description": "ID do revisor/controladoria"
+    },
+    "reviewer_name": {
+      "type": "string",
+      "description": "Nome do revisor (denormalizado)"
+    },
+    "location_or_link": {
+      "type": "string",
+      "description": "Link da audi\u00eancia telepresencial ou endere\u00e7o da vara/f\u00f3rum"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data/hora do cumprimento"
+    },
+    "completed_by_user_id": {
+      "type": "string",
+      "description": "ID de quem registrou o cumprimento"
+    },
+    "completion_notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00e3o do cumprimento"
+    },
+    "protocol_document_id": {
+      "type": "string",
+      "description": "ID do comprovante de protocolo no Cofre de Documentos"
+    },
+    "visible_to_client": {
+      "type": "boolean",
+      "default": false,
+      "description": "Compartilha audi\u00eancias/per\u00edcias no Portal do Cliente (nunca prazos internos)"
+    }
+  },
+  "required": [
+    "title",
+    "deadline_type",
+    "fatal_due_date",
+    "confidentiality_level"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "data.confidentiality_level": {
+                    "$in": "{{user.data.allowed_levels}}"
+                  }
+                },
+                {
+                  "data.confidentiality_level": {
+                    "$in": [
+                      "p\u00fablico",
+                      "interno"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.visible_to_client": true
+            },
+            {
+              "data.client_id": "{{user.data.linked_client_id}}"
+            },
+            {
+              "data.deadline_type": {
+                "$in": [
+                  "audiencia",
+                  "pericia",
+                  "diligencia"
+                ]
+              }
+            },
+            {
+              "user_condition": {
+                "role": "convidado"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "data.responsible_user_id": "{{user.id}}"
+                },
+                {
+                  "data.reviewer_user_id": "{{user.id}}"
+                }
+              ]
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

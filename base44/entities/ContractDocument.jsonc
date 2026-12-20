@@ -1,0 +1,325 @@
+{
+  "name": "ContractDocument",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "template_id": {
+      "type": "string",
+      "description": "ID do modelo (DocumentTemplate) que originou a minuta"
+    },
+    "template_title": {
+      "type": "string",
+      "description": "T\u00edtulo do modelo de origem (denormalizado)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente vinculado (obrigat\u00f3rio)"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente (denormalizado)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo/caso vinculado (opcional)"
+    },
+    "case_title": {
+      "type": "string",
+      "description": "T\u00edtulo do processo (denormalizado)"
+    },
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo da minuta ou contrato"
+    },
+    "doc_type": {
+      "type": "string",
+      "enum": [
+        "procuracao",
+        "contrato_honorarios",
+        "contrato_cliente",
+        "minuta_processual",
+        "notificacao",
+        "outro"
+      ],
+      "default": "outro",
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "pink",
+        "yellow",
+        "gray"
+      ],
+      "description": "Natureza da minuta ou contrato"
+    },
+    "rendered_content": {
+      "type": "string",
+      "description": "Texto preenchido e edit\u00e1vel da minuta"
+    },
+    "version_number": {
+      "type": "number",
+      "default": 1,
+      "description": "Vers\u00e3o atual da minuta (incrementa ao salvar nova revis\u00e3o)"
+    },
+    "lifecycle_status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "em_revisao",
+        "aguardando_assinatura",
+        "assinado_vigente",
+        "encerrado"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "rascunho",
+      "description": "Etapa do ciclo de vida do contrato (CLM)"
+    },
+    "confidentiality_level": {
+      "type": "string",
+      "enum": [
+        "p\u00fablico",
+        "interno",
+        "confidencial",
+        "restrito"
+      ],
+      "default": "interno",
+      "description": "N\u00edvel de confidencialidade aplicado no servidor"
+    },
+    "signature_method": {
+      "type": "string",
+      "enum": [
+        "govbr_gratuito",
+        "icp_brasil",
+        "link_externo",
+        "fisica"
+      ],
+      "default": "govbr_gratuito",
+      "description": "Forma de assinatura prevista"
+    },
+    "external_signature_url": {
+      "type": "string",
+      "description": "Link de assinatura em plataforma externa (Clicksign, ZapSign, DocuSign...)"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "In\u00edcio da vig\u00eancia"
+    },
+    "expiration_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Vencimento do contrato (opcional)"
+    },
+    "auto_renew": {
+      "type": "boolean",
+      "default": false,
+      "description": "Renova\u00e7\u00e3o autom\u00e1tica"
+    },
+    "readjustment_index": {
+      "type": "string",
+      "enum": [
+        "IPCA",
+        "IGPM",
+        "SELIC",
+        "nenhum"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "default": "nenhum",
+      "description": "\u00cdndice de reajuste anual previsto"
+    },
+    "final_vault_document_id": {
+      "type": "string",
+      "description": "ID do PDF assinado arquivado no Cofre de Documentos"
+    },
+    "responsible_user_id": {
+      "type": "string",
+      "description": "ID do advogado respons\u00e1vel"
+    },
+    "responsible_name": {
+      "type": "string",
+      "description": "Nome do respons\u00e1vel (denormalizado)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data de cria\u00e7\u00e3o da minuta"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima atualiza\u00e7\u00e3o da minuta"
+    }
+  },
+  "required": [
+    "company_id",
+    "client_id",
+    "title",
+    "doc_type",
+    "lifecycle_status",
+    "confidentiality_level"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "data.confidentiality_level": {
+                    "$in": "{{user.data.allowed_levels}}"
+                  }
+                },
+                {
+                  "data.confidentiality_level": {
+                    "$in": [
+                      "p\u00fablico",
+                      "interno"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "leitura_profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "profissional"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin_profissional"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

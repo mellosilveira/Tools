@@ -1,0 +1,248 @@
+{
+  "name": "TimeEntry",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa (tenant)"
+    },
+    "case_id": {
+      "type": "string",
+      "description": "ID do processo vinculado"
+    },
+    "case_title": {
+      "type": "string",
+      "description": "T\u00edtulo do processo (denormalizado)"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID do cliente vinculado"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nome do cliente (denormalizado)"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "ID do advogado que apontou as horas"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome do advogado (denormalizado)"
+    },
+    "entry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do apontamento"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Dura\u00e7\u00e3o em minutos"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do trabalho realizado"
+    },
+    "is_billable": {
+      "type": "boolean",
+      "default": true,
+      "description": "Se as horas s\u00e3o fatur\u00e1veis"
+    },
+    "hourly_rate": {
+      "type": "number",
+      "description": "Valor/hora aplicado no apontamento"
+    },
+    "calculated_amount": {
+      "type": "number",
+      "description": "Valor calculado (dura\u00e7\u00e3o \u00d7 valor/hora)"
+    },
+    "billing_status": {
+      "type": "string",
+      "enum": [
+        "nao_faturado",
+        "faturado",
+        "nao_cobravel"
+      ],
+      "default": "nao_faturado",
+      "description": "Situa\u00e7\u00e3o de faturamento do apontamento"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data de cria\u00e7\u00e3o do apontamento"
+    }
+  },
+  "required": [
+    "case_id",
+    "user_id",
+    "entry_date",
+    "duration_minutes"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "profissional"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.company_id": "{{user.data.company_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "admin_profissional"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "gerente"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
