@@ -670,7 +670,8 @@ public class WebApiHostAndQuickstartTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 
@@ -724,7 +725,8 @@ public class WebApiHostAndQuickstartTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 

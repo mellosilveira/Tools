@@ -7,63 +7,106 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods
 /// </summary>
 public static class CurveSegmentExtensions
 {
-    /// <summary>
-    /// Calculates the average time step (Δt) directly across all curve segments in the collection.
-    /// Utilizes the telescoping property of consecutive intervals for O(N_segments) complexity and zero heap allocations.
-    /// </summary>
-    /// <param name="curveSegments">The read-only collection of curve segments.</param>
-    /// <returns>The average interval between consecutive time points across all segments, or 0.0 if no intervals exist.</returns>
-    public static double CalculateAverageTimeStep(this IReadOnlyList<CurveSegment> curveSegments)
+    extension(IReadOnlyList<CurveSegment> curveSegments)
     {
-        double sum = 0.0;
-        int count = 0;
-
-        for (int i = 0; i < curveSegments.Count; i++)
+        /// <summary>
+        /// Calculates the average time step (Δt) directly across all curve segments in the collection.
+        /// Utilizes the telescoping property of consecutive intervals for O(N_segments) complexity and zero heap allocations.
+        /// </summary>
+        /// <returns>The average interval between consecutive time points across all segments, or 0.0 if no intervals exist.</returns>
+        public double CalculateAverageTimeStep()
         {
-            double[] timePoints = curveSegments[i].TimePoints;
-            if (timePoints.Length > 1)
-            {
-                sum += timePoints[^1] - timePoints[0];
-                count += timePoints.Length - 1;
-            }
-        }
+            double sum = 0.0;
+            int count = 0;
 
-        return count > 0 ? sum / count : 0.0;
-    }
-
-    /// <summary>
-    /// Extracts the jagged array of time points from all curve segments without LINQ allocations.
-    /// </summary>
-    /// <param name="curveSegments">The read-only collection of curve segments.</param>
-    /// <returns>A jagged array where each element is the time points array of the corresponding curve segment.</returns>
-    public static double[][] GetTimePoints(this IReadOnlyList<CurveSegment> curveSegments)
-    {
-        double[][] timePointsArrays = new double[curveSegments.Count][];
-        for (int i = 0; i < curveSegments.Count; i++)
-        {
-            timePointsArrays[i] = curveSegments[i].TimePoints;
-        }
-        return timePointsArrays;
-    }
-
-    /// <summary>
-    /// Retrieves the elapsed time duration (Δt) of the first ramp segment found in the collection.
-    /// </summary>
-    /// <param name="curveSegments">The read-only collection of curve segments.</param>
-    /// <returns>The duration of the first ramp segment if found and non-empty; otherwise, <see langword="null"/>.</returns>
-    public static double? GetFirstRampTime(this IReadOnlyList<CurveSegment> curveSegments)
-    {
-        for (int i = 0; i < curveSegments.Count; i++)
-        {
-            if (curveSegments[i].Type == SegmentType.Ramp)
+            for (int i = 0; i < curveSegments.Count; i++)
             {
                 double[] timePoints = curveSegments[i].TimePoints;
-                if (timePoints.Length > 0)
+                if (timePoints.Length > 1)
                 {
-                    return timePoints[^1] - timePoints[0];
+                    sum += timePoints[^1] - timePoints[0];
+                    count += timePoints.Length - 1;
                 }
             }
+
+            return count > 0 ? sum / count : 0.0;
         }
-        return null;
+
+        /// <summary>
+        /// Combines all curve segments into a single zero-based <see cref="CurveSegment"/> covering the full trajectory.
+        /// </summary>
+        /// <returns>A combined <see cref="CurveSegment"/> with <see cref="SegmentType.All"/> and origin-shifted time points.</returns>
+        public CurveSegment Combine()
+        {
+            double origin = curveSegments[0].TimePoints[0];
+
+            int totalCount = curveSegments.TotalCount();
+            double[] combinedTimes = new double[totalCount];
+            double[] combinedStrains = new double[totalCount];
+            double[] combinedStresses = new double[totalCount];
+
+            int offset = 0;
+            foreach (CurveSegment segment in curveSegments)
+            {
+                double[] times = segment.TimePoints;
+                int count = times.Length;
+
+                for (int i = 0; i < count; i++)
+                    combinedTimes[offset + i] = times[i] - origin;
+
+                segment.ExperimentalStrain.AsSpan(0, count).CopyTo(combinedStrains.AsSpan(offset));
+                segment.ExperimentalStress.AsSpan(0, count).CopyTo(combinedStresses.AsSpan(offset));
+
+                offset += count;
+            }
+
+            return new()
+            {
+                Type = SegmentType.All,
+                TimePoints = combinedTimes,
+                ExperimentalStrain = combinedStrains,
+                ExperimentalStress = combinedStresses
+            };
+        }
+
+        /// <summary>
+        /// Extracts the jagged array of time points from all curve segments without LINQ allocations.
+        /// </summary>
+        /// <returns>A jagged array where each element is the time points array of the corresponding curve segment.</returns>
+        public double[][] GetTimePoints()
+        {
+            double[][] timePointsArrays = new double[curveSegments.Count][];
+            for (int i = 0; i < curveSegments.Count; i++)
+            {
+                timePointsArrays[i] = curveSegments[i].TimePoints;
+            }
+            return timePointsArrays;
+        }
+
+        /// <summary>
+        /// Retrieves the elapsed time duration (Δt) of the first ramp segment found in the collection.
+        /// </summary>
+        /// <returns>The duration of the first ramp segment.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when no <see cref="SegmentType.Ramp"/> segment exists in the collection.</exception>
+        public double GetFirstRampTime()
+        {
+            CurveSegment curveSegment = curveSegments.First(static cs => cs.Type == SegmentType.Ramp);
+            return curveSegment.TimePoints[^1] - curveSegment.TimePoints[0];
+        }
+
+        /// <summary>
+        /// Calculates the total count of time points across all curve segments in the collection.
+        /// </summary>
+        /// <returns>The total count of time points.</returns>
+        public int TotalCount()
+        {
+            int totalCount = curveSegments[0].TimePoints.Length;
+            for (int s = 1; s < curveSegments.Count; s++)
+            {
+                totalCount += curveSegments[s].TimePoints.Length;
+            }
+
+            return totalCount;
+        }
     }
 }

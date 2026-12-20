@@ -491,7 +491,7 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
                 LoadResponseRelationship = LoadResponseRelationship.StressStrain,
                 RampTimeConsideration = RampTimeConsideration.Disregard,
                 ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-                Error = 0.01,
+                ResidualSumOfSquares = 0.01,
                 Iterations = 1,
                 ConstitutiveParameters = "null"
             };
@@ -505,7 +505,7 @@ public sealed class ParametricSweepStepsAndGeneratorsTests
                 LoadResponseRelationship = LoadResponseRelationship.StressStrain,
                 RampTimeConsideration = RampTimeConsideration.Disregard,
                 ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-                Error = 0.01,
+                ResidualSumOfSquares = 0.01,
                 Iterations = 1,
                 ConstitutiveParameters = validJson
             };

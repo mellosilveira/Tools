@@ -235,7 +235,8 @@ public sealed class WebApiEndpointsAndStreamingAcceptanceTests : IAsyncLifetime
             .AddMathematicsServices(new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
@@ -446,7 +447,7 @@ public sealed class WebApiEndpointsAndStreamingAcceptanceTests : IAsyncLifetime
         ExecuteExperimentalDataPipelineRequest expRequest = new()
         {
             MechanicalModelName = "Fung",
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -473,7 +474,7 @@ public sealed class WebApiEndpointsAndStreamingAcceptanceTests : IAsyncLifetime
         List<PipelineProgressEvent> expProgressEvents = await ReadPipelineProgressStreamWithRetryAsync(client, experimentalIdentifier, TimeSpan.FromSeconds(60));
         Assert.NotEmpty(expProgressEvents);
         Assert.Contains(expProgressEvents, e => e.StepName == "ExperimentalDataSegmenter" && e.State == PipelineStepState.Completed);
-        Assert.Contains(expProgressEvents, e => e.StepName == "FungRelaxationOnlyCurveFitterStep" && e.State == PipelineStepState.Completed);
+        Assert.Contains(expProgressEvents, e => e.StepName == "FungCurveFitterStep" && e.State == PipelineStepState.Completed);
 
         Assert.Contains(_storedCurveFits, c => c.ExternalIdentifier == experimentalIdentifier && c.MechanicalModelName == "Fung");
         Assert.Contains(_storedSimulations, s => s.ExternalIdentifier == experimentalIdentifier && s.MechanicalModelName == "Fung");

@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
@@ -26,14 +27,31 @@ public abstract class LinearModelCalculator<TConstitutiveParameters>(
     public override double CalculateStress(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time)),
-        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => integration.Calculate(
-            (integrationTime) => CalculateRelaxationFunction(input, time - integrationTime) * input.Strain.CalculateDerivative(integrationTime),
-            new IntegralInput(time, input.TimeStep)),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => CalculateStressWhenConsiderRampTime(input, time),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
     };
 
     /// <inheritdoc/>
     public abstract double CalculateRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
-    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time, double strain) => CalculateRelaxationFunction(input, time) * strain;
+    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time, double strain) => strain * CalculateRelaxationFunction(input, time);
+
+    private double CalculateStressWhenConsiderRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time)
+    {
+        double initialStrain = input.Strain.CalculateValue(MathematicConstants.InitialTime);
+        double relaxationAtTime = CalculateRelaxationFunction(input, time);
+        double integral = integration.Calculate(
+            (Self: this, Input: input, Time: time),
+            static (state, integrationTime) =>
+            {
+                double strainDerivative = state.Input.Strain.CalculateDerivative(integrationTime);
+                if (Math.Abs(strainDerivative) <= MathematicConstants.Tolerance)
+                    return 0.0;
+
+                double relaxation = state.Self.CalculateRelaxationFunction(state.Input, state.Time - integrationTime);
+                return relaxation * strainDerivative;
+            },
+            new IntegralInput(time, input.TimeStep));
+        return (relaxationAtTime * initialStrain) + integral;
+    }
 }

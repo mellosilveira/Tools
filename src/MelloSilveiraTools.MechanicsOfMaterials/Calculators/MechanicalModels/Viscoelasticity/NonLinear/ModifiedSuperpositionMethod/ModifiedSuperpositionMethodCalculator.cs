@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
@@ -42,30 +43,42 @@ public sealed class ModifiedSuperpositionMethodCalculator(
     /// <remarks>Formula: σ(ε,t) = ∫₀ᵗ G(t-τ, ε(τ)) · dε(τ)/dτ dτ (Projeto Final, Eq. 53).</remarks>
     public override double CalculateStress(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
-        RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time)),
-        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => integration.Calculate(
-            (integrationTime) =>
-            {
-                (double integrationStrain, double integrationStrainDerivative) = input.Strain.CalculateValueAndDerivative(integrationTime);
-                return CalculateRelaxationFunctionCore(input, time - integrationTime, integrationStrain) * integrationStrainDerivative;
-            },
-            new IntegralInput(time, input.TimeStep)),
-        _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
+        RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => CalculateStressWhenConsiderRampTime(input, time),
+        _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'."),
     };
 
     private double CalculateRelaxationFunctionCore(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double strain)
     {
         double effectiveTime = CalculateEffectiveViscoelasticTime(input, time);
-        return CalculateInitialYoungModulus(input, strain) * Math.Pow(effectiveTime, CalculateStressRelaxationRate(input, strain));
+        // TODO: This equation must be refined when the time tends to zero.
+        return effectiveTime <= MathematicConstants.Tolerance
+            ? 0
+            : CalculateInitialYoungModulus(input, strain) * Math.Pow(effectiveTime, CalculateStressRelaxationRate(input, strain));
     }
 
-    /// <summary>
-    /// Calculates the stress when the ramp time is disregarded (instantaneous loading).
-    /// Formula: σ(εᵢ,t) = G(t, εᵢ) · εᵢ (Projeto Final, Eq. 54).
-    /// </summary>
-    /// <param name="input">The mechanical model's input data.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <returns>Unit: MPa (Mega-Pascal).</returns>
-    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time, double strain) => CalculateRelaxationFunctionCore(input, time, strain) * strain;
+    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time)
+    {
+        double strain = input.Strain.CalculateValue(time);
+        return CalculateRelaxationFunctionCore(input, time, strain) * strain;
+    }
+
+    private double CalculateStressWhenConsiderRampTime(MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> input, double time)
+    {
+        double initialStrain = input.Strain.CalculateValue(MathematicConstants.InitialTime);
+        double relaxationAtTime = CalculateRelaxationFunction(input, time);
+        double integral = integration.Calculate(
+            (Self: this, Input: input, Time: time),
+            static (state, integrationTime) =>
+            {
+                (double integrationStrain, double integrationStrainDerivative) = state.Input.Strain.CalculateValueAndDerivative(integrationTime);
+                if (Math.Abs(integrationStrainDerivative) <= MathematicConstants.Tolerance)
+                    return 0.0;
+
+                double relaxation = state.Self.CalculateRelaxationFunctionCore(state.Input, state.Time - integrationTime, integrationStrain);
+                return relaxation * integrationStrainDerivative;
+            },
+            new IntegralInput(time, input.TimeStep));
+        return (relaxationAtTime * initialStrain) + integral;
+    }
 }

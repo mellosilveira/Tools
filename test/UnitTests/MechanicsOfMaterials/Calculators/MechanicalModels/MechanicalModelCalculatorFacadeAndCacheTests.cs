@@ -49,7 +49,8 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         return services.BuildServiceProvider();
@@ -231,7 +232,8 @@ public sealed class MechanicalModelCalculatorFacadeAndCacheTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(storageMock.Object);

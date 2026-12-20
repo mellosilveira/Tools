@@ -6,12 +6,15 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pip
 namespace AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps;
 
 /// <summary>
-/// Acceptance tests for <see cref="FungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+/// Acceptance tests for <see cref="FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
 /// </summary>
-public class FungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<FungRelaxationOnlyCurveFitterStep>
+public class FungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<FungCurveFitterStep>
 {
     /// <inheritdoc/>
     protected override string Prefix => "FungRelaxationOnly";
+
+    /// <inheritdoc/>
+    protected override bool UseSharedFiles => false;
 
     /// <inheritdoc/>
     protected override double MinimumAcceptableRSquared => 0.90;

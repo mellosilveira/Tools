@@ -6,10 +6,10 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pip
 namespace AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps;
 
 /// <summary>
-/// Acceptance tests for <see cref="SchaperyRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting
+/// Acceptance tests for <see cref="SchaperyCurveFitterStep"/> validating end-to-end curve fitting
 /// with real experimental ligament multi-strain data and enforcing strict biomechanical physical validity.
 /// </summary>
-public class SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<SchaperyRelaxationOnlyCurveFitterStep>
+public class SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<SchaperyCurveFitterStep>
 {
     /// <inheritdoc/>
     protected override string Prefix => "SchaperyRelaxationOnly";
@@ -65,14 +65,14 @@ public class SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterA
         Assert.NotNull(finalParams.H2);
 
         // Stage 3.1: Parameter confidence intervals validation
-        Assert.NotEmpty(finalOutput.Parameters);
-        Assert.True(finalOutput.Parameters.Count >= 5, $"Group '{groupName}': Expected at least 5 parameters (Ge, C, n, and Helmholtz functions parameters), got {finalOutput.Parameters.Count}.");
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName == nameof(SchaperyConstitutiveParameters.Ge));
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C");
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n");
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.He)}_"));
-        Assert.Contains(finalOutput.Parameters, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.H2)}_"));
-        Assert.All(finalOutput.Parameters, p =>
+        Assert.NotEmpty(finalOutput.ConfidenceIntervals);
+        Assert.True(finalOutput.ConfidenceIntervals.Count >= 5, $"Group '{groupName}': Expected at least 5 parameters (Ge, C, n, and Helmholtz functions parameters), got {finalOutput.ConfidenceIntervals.Count}.");
+        Assert.Contains(finalOutput.ConfidenceIntervals, p => p.ParameterName == nameof(SchaperyConstitutiveParameters.Ge));
+        Assert.Contains(finalOutput.ConfidenceIntervals, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C");
+        Assert.Contains(finalOutput.ConfidenceIntervals, p => p.ParameterName == $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n");
+        Assert.Contains(finalOutput.ConfidenceIntervals, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.He)}_"));
+        Assert.Contains(finalOutput.ConfidenceIntervals, p => p.ParameterName.StartsWith($"{nameof(SchaperyConstitutiveParameters.H2)}_"));
+        Assert.All(finalOutput.ConfidenceIntervals, p =>
         {
             Assert.True(p.LowerBound <= p.UpperBound, $"Group '{groupName}': Parameter {p.ParameterName} lower bound ({p.LowerBound}) exceeds upper bound ({p.UpperBound})");
             Assert.True(p.ConfidenceLevel > 0.0 && p.ConfidenceLevel < 1.0);

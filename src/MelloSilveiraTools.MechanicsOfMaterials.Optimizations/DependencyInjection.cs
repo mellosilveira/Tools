@@ -60,7 +60,7 @@ public static class DependencyInjection
             {
                 services
                     .AddSingleton(curveFitterSettings)
-                    .AddSingleton<IMechanicalModelStepFactory, MechanicalModelStepFactory>()
+                    .AddSingleton<MechanicalModelStepFactory>()
                     .AddSingleton(provider => provider.GetRequiredKeyedService<ICurveFitter>(curveFitterSettings.DefaultCurveFitter))
                     // Register Curve Fitter implementations.
                     .AddKeyedSingleton<ICurveFitter, AlglibCurveFitter>(CurveFitterType.Alglib)
@@ -68,6 +68,7 @@ public static class DependencyInjection
                     // Register MathExpression curve fitter decorators.
                     .AddKeyedSingleton<IMathExpressionCurveFitter, PronySeriesCurveFitter>(MathExpressionType.PronySeries)
                     // Register MathematicalFunction curve fitter decorators.
+                    .AddSingleton<FunctionCurveFitterFactory>()
                     .AddKeyedSingleton<IFunctionCurveFitter, LogarithmicCurveFitter>(FunctionType.Logarithmic)
                     .AddKeyedSingleton<IFunctionCurveFitter, ExponentialCurveFitter>(FunctionType.Exponential)
                     .AddKeyedSingleton<IFunctionCurveFitter, PolynomialCurveFitter>(FunctionType.Polynomial);

@@ -40,7 +40,7 @@ public sealed class AdditionalCurveFittersTests
 
         Assert.True(ok.Success);
         Assert.NotNull(ok.Output);
-        Assert.Equal(2, ok.Output.Parameters.Count);
+        Assert.Equal(2, ok.Output.ConfidenceIntervals.Count);
         Assert.True(ok.Output.RSquared > 0.99);
 
         // Also cover default InitialParameters == null generation
@@ -100,9 +100,9 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.True(zeroBased.Success);
-        Assert.Equal(3, zeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, zeroBased.Output.Parameters[0].Value);
-        Assert.Equal(1, zeroBased.Output.Parameters[1].Index);
+        Assert.Equal(3, zeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, zeroBased.Output.ConfidenceIntervals[0].Value);
+        Assert.Equal(1, zeroBased.Output.ConfidenceIntervals[1].Index);
 
         SafeResult<CurveFitInput, CurveFitOutput> nonZeroBased = fitter.TryFit(new MathematicalCurveFitInput
         {
@@ -114,7 +114,7 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.True(nonZeroBased.Success);
-        Assert.Single(nonZeroBased.Output!.Parameters);
+        Assert.Single(nonZeroBased.Output!.ConfidenceIntervals);
 
         SafeResult<CurveFitInput, CurveFitOutput> tooFew = fitter.TryFit(new MathematicalCurveFitInput
         {
@@ -150,7 +150,7 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.NotNull(capturedInput);
-        Assert.Single(output.Parameters);
+        Assert.Single(output.ConfidenceIntervals);
 
         double calc = capturedInput.Calculate([0.5, 0.6, 1.0], [1.0]);
         Assert.Equal(0.5 + 0.6 * Math.Exp(1.0), calc, 6);
@@ -214,8 +214,8 @@ public sealed class AdditionalCurveFittersTests
             Profile = CurveFitProfile.RuleConstrained
         });
         Assert.True(ruleZeroBased.Success);
-        Assert.Equal(2, ruleZeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, ruleZeroBased.Output.Parameters[0].Value);
+        Assert.Equal(2, ruleZeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, ruleZeroBased.Output.ConfidenceIntervals[0].Value);
 
         // LowerBound violated triggers fallback
         SafeResult<CurveFitInput, CurveFitOutput> lowerBoundViolated = fitter.TryFit(new MathematicalCurveFitInput
@@ -257,7 +257,7 @@ public sealed class AdditionalCurveFittersTests
             DependentVariable = [1.0, 3.0]
         });
         Assert.True(exactDofZero.Success);
-        Assert.Equal(0.0, exactDofZero.Output!.Parameters[0].StandardError);
+        Assert.Equal(0.0, exactDofZero.Output!.ConfidenceIntervals[0].StandardError);
 
         // Vandermonde edge cases: invalid counts & singular all-zero x
         Assert.Null(VandermondeLeastSquares.Fit([1.0], [1.0], 2, false));
@@ -283,9 +283,9 @@ public sealed class AdditionalCurveFittersTests
             MaxIterations = 500
         });
 
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.Equal(0.0, output.Parameters[0].StandardError);
-        Assert.Equal(0.0, output.Parameters[1].StandardError);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, output.ConfidenceIntervals[0].StandardError);
+        Assert.Equal(0.0, output.ConfidenceIntervals[1].StandardError);
     }
 
     /// <summary>
@@ -306,8 +306,8 @@ public sealed class AdditionalCurveFittersTests
             ConfidenceLevel = 0.95
         });
         Assert.True(analyticalZeroBased.Success);
-        Assert.Equal(2, analyticalZeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, analyticalZeroBased.Output.Parameters[0].Value);
+        Assert.Equal(2, analyticalZeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, analyticalZeroBased.Output.ConfidenceIntervals[0].Value);
 
         // InitialParameters provided -> skips analytical and uses InitialParameters (line 82)
         SafeResult<CurveFitInput, CurveFitOutput> withInitialParams = polyFitter.TryFit(new MathematicalCurveFitInput
@@ -355,7 +355,7 @@ public sealed class AdditionalCurveFittersTests
             ConfidenceLevel = 0.95,
             ValidateParameters = p => p[0] >= 0.0
         });
-        Assert.Equal(2, boundedFit.Parameters.Count);
+        Assert.Equal(2, boundedFit.ConfidenceIntervals.Count);
 
         // Constant dependent variable in CalculateRSquared (sumOfSquaresTotal == 0.0 -> 1.0)
         CurveFitOutput constantYMathNet = mathNet.Fit(new CurveFitInput

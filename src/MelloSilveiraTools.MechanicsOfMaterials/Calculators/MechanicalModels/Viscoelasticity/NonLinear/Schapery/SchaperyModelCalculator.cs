@@ -69,43 +69,40 @@ public sealed class SchaperyModelCalculator(
 
     /// <inheritdoc/>
     /// <remarks>σ(ε,t) = hₑ(ε)·Gₑ·ε(t) + h₁(ε)·∫₀ᵗ ΔG(ρ(t)-ρ(τ))·d[h₂(ε)·ε(τ)]/dτ dτ (Projeto Final, Eq. 47/48).</remarks>
-    public override double CalculateStress(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
+    public override double CalculateStress(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
-        switch (input.RampTimeConsideration)
-        {
-            case RampTimeConsideration.Disregard:
-                return CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time));
+        RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time, input.Strain.CalculateValue(time)),
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => CalculateStressWhenConsiderRampTime(input, time),
+        _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
+    };
 
-            case RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect:
+    private double CalculateStressWhenConsiderRampTime(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time)
+    {
+        double currentStrain = input.Strain.CalculateValue(time);
+        return (input.ConstitutiveParameters.He.Calculate(currentStrain) * input.ConstitutiveParameters.Ge * currentStrain)
+            + (input.ConstitutiveParameters.H1.Calculate(currentStrain) * integration.Calculate(
+                (Self: this, Input: input, Time: time, Differentiation: differentiation),
+                static (state, integrationTime) =>
                 {
-                    if (time <= MathematicConstants.Tolerance)
+                    double derivative = state.Differentiation.Calculate(
+                        derivativeTime =>
+                        {
+                            double derivativeStrain = state.Input.Strain.CalculateValue(derivativeTime);
+                            return state.Input.ConstitutiveParameters.H2.Calculate(derivativeStrain) * derivativeStrain;
+                        },
+                        state.Input.TimeStep,
+                        integrationTime);
+
+                    if (Math.Abs(derivative) <= MathematicConstants.Tolerance)
                         return 0.0;
 
-                    double currentStrain = input.Strain.CalculateValue(time);
-                    return input.ConstitutiveParameters.He.Calculate(currentStrain) * input.ConstitutiveParameters.Ge * currentStrain
-                        + input.ConstitutiveParameters.H1.Calculate(currentStrain) * integration.Calculate((integrationTime) =>
-                        {
-                            double transientRelaxationFunction = CalculateTransientRelaxationFunction(input, CalculateReducedTimeFunction(input, time) - CalculateReducedTimeFunction(input, integrationTime));
-                            return transientRelaxationFunction * differentiation.Calculate(
-                                (derivativeTime) =>
-                                {
-                                    double derivativeStrain = input.Strain.CalculateValue(derivativeTime);
-                                    return input.ConstitutiveParameters.H2.Calculate(derivativeStrain) * derivativeStrain;
-                                },
-                                input.TimeStep,
-                                integrationTime);
-                        },
-                        new IntegralInput(time, input.TimeStep));
-                }
-
-            default:
-                throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.");
-        }
+                    double transientTime = state.Self.CalculateReducedTimeFunction(state.Input, state.Time) - state.Self.CalculateReducedTimeFunction(state.Input, integrationTime);
+                    return state.Self.CalculateTransientRelaxationFunction(state.Input, transientTime) * derivative;
+                },
+                new IntegralInput(time, input.TimeStep)));
     }
 
     private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<SchaperyConstitutiveParameters> input, double time, double strain)
-    {
-        return input.ConstitutiveParameters.He.Calculate(strain) * input.ConstitutiveParameters.Ge * strain
-            + input.ConstitutiveParameters.H2.Calculate(strain) * strain * CalculateTransientRelaxationFunction(input, time);
-    }
+        => (input.ConstitutiveParameters.He.Calculate(strain) * input.ConstitutiveParameters.Ge * strain)
+            + (input.ConstitutiveParameters.H2.Calculate(strain) * strain * CalculateTransientRelaxationFunction(input, time));
 }

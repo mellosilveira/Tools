@@ -6,10 +6,8 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pip
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
 
 /// <summary>
-/// Represents a pipeline step that fits constitutive model parameters from the full
-/// set of <see cref="CurveSegment"/> objects collected by the pipeline.
-/// Receives all accumulated segments as a single array after the grouping/accumulation step
-/// and returns the fitted <see cref="ConstitutiveParameters"/> for the entire experiment.
+/// Represents a pipeline step that fits constitutive model parameters from a
+/// <see cref="CurveSegment"/> array representing one cycle or a consolidated multi-cycle batch.
 /// Inherits <see cref="IPipelineStep"/> for telemetry and tracing.
 /// </summary>
-public interface IMechanicalModelCurveFitterStep : IAsyncEnumerablePipelineStep<CurveSegment, MechanicalModelCurveFitOutput>;
+public interface IMechanicalModelCurveFitterStep : IAsyncEnumerablePipelineStep<CurveSegment[], MechanicalModelCurveFitOutput>;

@@ -52,15 +52,20 @@ public abstract class CurveFitterBase : ICurveFitter
         for (int i = 0; i < parameterCount; i++)
         {
             double originalParam = currentParameters[i];
-            double h = Math.Max(1e-6, 1e-4 * Math.Abs(originalParam));
+            (double forwardParam, double backwardParam, double span) = ResolveFiniteDifferenceStep(input, i, originalParam);
+            if (span <= 0.0)
+            {
+                gradient[i] = 0.0;
+                continue;
+            }
 
-            tempParams[i] = originalParam + h;
+            tempParams[i] = forwardParam;
             double forwardCost = CalculateObjectiveFunction(input, tempParams);
 
-            tempParams[i] = originalParam - h;
+            tempParams[i] = backwardParam;
             double backwardCost = CalculateObjectiveFunction(input, tempParams);
 
-            gradient[i] = (forwardCost - backwardCost) / (2.0 * h);
+            gradient[i] = (forwardCost - backwardCost) / span;
             tempParams[i] = originalParam;
         }
 
@@ -98,26 +103,27 @@ public abstract class CurveFitterBase : ICurveFitter
         for (int j = 0; j < parameterCount; j++)
         {
             double originalParam = tempParams[j];
-            double h = Math.Max(1e-6, 1e-4 * Math.Abs(originalParam));
+            (double forwardParam, double backwardParam, double span) = ResolveFiniteDifferenceStep(input, j, originalParam);
+            if (span <= 0.0)
+                continue;
 
-            tempParams[j] = originalParam + h;
+            tempParams[j] = forwardParam;
             double[] fForward = new double[sampleCount];
             for (int i = 0; i < sampleCount; i++)
             {
                 fForward[i] = input.Calculate(tempParams, xValues[i]);
             }
 
-            tempParams[j] = originalParam - h;
+            tempParams[j] = backwardParam;
             double[] fBackward = new double[sampleCount];
             for (int i = 0; i < sampleCount; i++)
             {
                 fBackward[i] = input.Calculate(tempParams, xValues[i]);
             }
 
-            double twoH = 2.0 * h;
             for (int i = 0; i < sampleCount; i++)
             {
-                jacobian[i, j] = (fForward[i] - fBackward[i]) / twoH;
+                jacobian[i, j] = (fForward[i] - fBackward[i]) / span;
             }
 
             tempParams[j] = originalParam;
@@ -162,4 +168,23 @@ public abstract class CurveFitterBase : ICurveFitter
 
     /// <inheritdoc />
     public abstract CurveFitOutput Fit(CurveFitInput input);
+
+    private static (double ForwardParam, double BackwardParam, double Span) ResolveFiniteDifferenceStep(CurveFitInput input, int parameterIndex, double originalParam)
+    {
+        double absParam = Math.Abs(originalParam);
+        double scaledStep = 1e-4 * absParam;
+        double h = Math.Max(1e-6, scaledStep);
+        double lowerBound = parameterIndex < input.LowerBounds.Length ? input.LowerBounds[parameterIndex] : double.NegativeInfinity;
+        double upperBound = parameterIndex < input.UpperBounds.Length ? input.UpperBounds[parameterIndex] : double.PositiveInfinity;
+
+        double forwardParam = Math.Min(originalParam + h, upperBound);
+        double backwardParam = Math.Max(originalParam - h, lowerBound);
+
+        if (backwardParam >= originalParam && forwardParam > originalParam)
+            backwardParam = originalParam;
+        else if (forwardParam <= originalParam && backwardParam < originalParam)
+            forwardParam = originalParam;
+
+        return (forwardParam, backwardParam, forwardParam - backwardParam);
+    }
 }

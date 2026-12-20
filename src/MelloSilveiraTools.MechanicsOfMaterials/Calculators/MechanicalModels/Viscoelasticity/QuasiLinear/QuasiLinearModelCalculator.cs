@@ -31,16 +31,22 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
 
     /// <inheritdoc/>
     /// <remarks>Formula: G(t) · σᵉ(t), where G(t) is the reduced relaxation function and σᵉ(t) is the elastic response.</remarks>
-    public double CalculateRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time) => CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, time);
+    public double CalculateRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time)
+        => CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, time);
 
     /// <inheritdoc/>
     /// <remarks>Formula: σ(t) = G(t)·σᵉ(0) + ∫₀ᵗ G(t-τ) · dσᵉ(τ)/dτ dτ (Projeto Final, Eq. 34).</remarks>
     public override double CalculateStress(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
-        RampTimeConsideration.ConsiderWithoutViscoelasticEffect or RampTimeConsideration.ConsiderWithViscoelasticEffect => CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, MathematicConstants.InitialTime)
+        RampTimeConsideration.ConsiderWithoutViscoelasticEffect or RampTimeConsideration.ConsiderWithViscoelasticEffect => (CalculateReducedRelaxationFunction(input, time) * CalculateElasticResponse(input, MathematicConstants.InitialTime))
             + Integration.Calculate(
-                (integrationTime) => CalculateReducedRelaxationFunction(input, time - integrationTime) * CalculateElasticResponseDerivative(input, integrationTime),
+                (Self: this, Input: input, Time: time),
+                static (state, integrationTime) =>
+                {
+                    double elasticDerivative = CalculateElasticResponseDerivative(state.Input, integrationTime);
+                    return Math.Abs(elasticDerivative) <= MathematicConstants.Tolerance ? 0.0 : state.Self.CalculateReducedRelaxationFunction(state.Input, state.Time - integrationTime) * elasticDerivative;
+                },
                 new IntegralInput(time, input.TimeStep)),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'."),
     };
@@ -51,9 +57,10 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
     public double CalculateStressByReducedRelaxationFunctionDerivative(MechanicalModelInput<TConstitutiveParameters> input, double time) => input.RampTimeConsideration switch
     {
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
-        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, MathematicConstants.InitialTime)
+        RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => (CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, MathematicConstants.InitialTime))
             + Integration.Calculate(
-                (integrationTime) => CalculateElasticResponse(input, time - integrationTime) * CalculateReducedRelaxationFunctionDerivative(input, integrationTime),
+                (Self: this, Input: input, Time: time),
+                static (state, integrationTime) => state.Self.CalculateElasticResponse(state.Input, state.Time - integrationTime) * state.Self.CalculateReducedRelaxationFunctionDerivative(state.Input, integrationTime),
                 new IntegralInput(time, input.TimeStep)),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'."),
     };
@@ -66,36 +73,33 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
         RampTimeConsideration.Disregard => CalculateStressWhenDisregardRampTime(input, time),
         RampTimeConsideration.ConsiderWithViscoelasticEffect or RampTimeConsideration.ConsiderWithoutViscoelasticEffect => differentiation.Calculate(
             derivativeTime => Integration.Calculate(
-                (integrationTime) => CalculateElasticResponse(input, derivativeTime - integrationTime) * CalculateReducedRelaxationFunction(input, integrationTime),
+                (Self: this, Input: input, Time: derivativeTime),
+                static (state, integrationTime) => state.Self.CalculateElasticResponse(state.Input, state.Time - integrationTime) * state.Self.CalculateReducedRelaxationFunction(state.Input, integrationTime),
                 new IntegralInput(derivativeTime, input.TimeStep)),
-            input.TimeStep, 
+            input.TimeStep,
             time),
         _ => throw new ArgumentOutOfRangeException(nameof(input.RampTimeConsideration), input.RampTimeConsideration, $"Unsupported ramp time consideration: '{input.RampTimeConsideration}'.")
     };
 
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(QuasiLinearModelOutput.ElasticForceResponse), LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Relaxation)]
-    public double CalculateElasticForceResponse(MechanicalModelInput<TConstitutiveParameters> input, double time)
-    {
-        double elasticResponse = CalculateElasticResponse(input, time);
-        return ParameterConverter.CalculateForceFromStress(input.Specimen!, elasticResponse);
-    }
+    public double CalculateElasticForceResponse(MechanicalModelInput<TConstitutiveParameters> input, double time) => ParameterConverter.CalculateForceFromStress(input.Specimen!, CalculateElasticResponse(input, time));
 
     /// <inheritdoc/>
     /// <remarks>Formula: σᵉ(t) = A · (e^(B·ε(t)) - 1) (Projeto Final, Eq. 37).</remarks>
     [MechanicalModelParameterCalculation(nameof(QuasiLinearModelOutput.ElasticResponse), LoadResponseRelationship.StressStrain, ViscoelasticEffect.Relaxation)]
-    public double CalculateElasticResponse(MechanicalModelInput<TConstitutiveParameters> input, double time)
-    {
-        double strain = input.Strain.CalculateValue(time);
-        double exponent = Math.Exp(input.ConstitutiveParameters.ElasticPowerConstant * strain);
-        return input.ConstitutiveParameters.ElasticStressConstant * (exponent - 1.0);
-    }
+    public double CalculateElasticResponse(MechanicalModelInput<TConstitutiveParameters> input, double time)        => input.ConstitutiveParameters.ElasticStressConstant * (Math.Exp(input.ConstitutiveParameters.ElasticPowerConstant * input.Strain.CalculateValue(time)) - 1.0);
 
     /// <inheritdoc/>
     [MechanicalModelParameterCalculation(nameof(QuasiLinearModelOutput.ReducedRelaxationFunction), ViscoelasticEffect.Relaxation)]
     public abstract double CalculateReducedRelaxationFunction(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Calculates the first time derivative of the reduced relaxation function <c>dG(t)/dt</c>.
+    /// </summary>
+    /// <param name="input">The mechanical model's input data.</param>
+    /// <param name="time">Unit: s (second).</param>
+    /// <returns>Unit: s⁻¹ (reciprocal second).</returns>
     protected abstract double CalculateReducedRelaxationFunctionDerivative(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
     /// <remarks>Formula: dσᵉ/dt = A · B · e^(B·ε(t)) · dε/dt (Projeto Final, Eq. 39).</remarks>
@@ -104,9 +108,12 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
         if (input.RampTimeConsideration == RampTimeConsideration.Disregard)
             return 0.0;
 
-        (double strain, double strainDerivative) = input.Strain.CalculateValueAndDerivative(time);
-        double exponent = Math.Exp(input.ConstitutiveParameters.ElasticPowerConstant * strain);
-        return input.ConstitutiveParameters.ElasticStressConstant * input.ConstitutiveParameters.ElasticPowerConstant * strainDerivative * exponent;
+        double strainDerivative = input.Strain.CalculateDerivative(time);
+        if (strainDerivative == 0.0)
+            return 0.0;
+
+        double strain = input.Strain.CalculateValue(time);
+        return input.ConstitutiveParameters.ElasticStressConstant * input.ConstitutiveParameters.ElasticPowerConstant * strainDerivative * Math.Exp(input.ConstitutiveParameters.ElasticPowerConstant * strain);
     }
 
     /// <summary>
@@ -115,5 +122,6 @@ public abstract class QuasiLinearModelCalculator<TConstitutiveParameters, TReduc
     /// <param name="input">The mechanical model's input data.</param>
     /// <param name="time">Unit: s (second).</param>
     /// <returns>Unit: MPa (Mega-Pascal).</returns>
-    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time) => CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, time);
+    private double CalculateStressWhenDisregardRampTime(MechanicalModelInput<TConstitutiveParameters> input, double time)
+        => CalculateElasticResponse(input, time) * CalculateReducedRelaxationFunction(input, time);
 }

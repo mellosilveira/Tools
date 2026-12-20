@@ -16,6 +16,7 @@ High-performance numerical analysis and mathematical calculation library designe
   - Second-order dynamic ODE solvers: `NewmarkMethod` and `NewmarkBetaMethod` (keyed `IDifferentialEquationMethod`).
 - **Numerical Calculus:**
   - Numerical Integration: `SimpsonRuleIntegration` (closed composite rule) and `GaussLegendreIntegration` (open composite 3-point rule) implementing `IIntegration`.
+  - Zero-Allocation Quadrature Convention: `IntegralInput` is a `readonly record struct`, and `IIntegration.Calculate<TState>(state, static (state, x) => ..., input)` is the sole integration entry point—enforcing explicit value-type state passing with `static` lambdas to eliminate per-call closure and delegate heap allocations in hereditary integrals and optimization loops.
   - Finite Difference Differentiation: `Differentiation` (`IDifferentiation`).
 - **Root-Finding Algorithms (`IRootFinding`):**
   - High-precision, non-throwing bracketed root-finders: `BrentMethod`, `BisectionMethod`, and `StepByStepMethod`.

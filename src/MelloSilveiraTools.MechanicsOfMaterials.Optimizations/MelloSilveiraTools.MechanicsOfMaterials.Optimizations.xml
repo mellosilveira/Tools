@@ -49,14 +49,20 @@
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.AlglibCurveFitter.FitStandard(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput)">
             <summary>
-            Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>).
+            Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>) and computes parameter confidence intervals.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.AlglibCurveFitter.FitStandardCore(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput)">
+            <summary>
+            Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>)
+            without computing parameter confidence intervals.
             </summary>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.AlglibCurveFitter.FitRuleConstrained(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput)">
             <summary>
             Executes derivative-free global optimization using ALGLIB's GDEMO (adaptive Differential Evolution / SHADE, <c>mindf</c>)
             with box bounds and short-circuit rejection (penalty barrier 1e12) for arbitrary non-linear parameter rules,
-            followed by a secondary local gradient polish (<c>FitStandard</c>) from the best found solution.
+            followed by a secondary local gradient polish (<c>FitStandardCore</c>) from the best found solution.
             </summary>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.AlglibCurveFitter.CalculateConfidenceIntervals(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput,System.Double[],System.Double)">
@@ -73,15 +79,15 @@
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.CurveFitterBase.CalculateObjectiveFunction(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput,System.Double[])">
             <summary>
-            Computes the sum of squared residuals (SSR) of the model for a given parameter vector.
+            Computes the residual sum of squares (RSS) of the model for a given parameter vector.
             </summary>
             <param name="input">The curve fitting problem input definition.</param>
             <param name="currentParameters">The parameter vector to evaluate.</param>
-            <returns>The sum of squared residuals.</returns>
+            <returns>The residual sum of squares.</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.CurveFitterBase.CalculateNumericalGradient(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitInput,System.Double[])">
             <summary>
-            Computes the numerical gradient of the objective function (Sum of Squared Residuals)
+            Computes the numerical gradient of the objective function (Residual Sum of Squares)
             using central finite differences with a scale-adaptive step size.
             </summary>
             <param name="input">The curve fitting problem input definition.</param>
@@ -122,6 +128,44 @@
             <summary>
             Computes statistical parameter confidence intervals using MathNet matrix operations and Student-t distribution routines.
             </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.ExponentialCurveFitter">
+            <summary>
+            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> for multi-term exponential functions
+            using box-constrained non-linear regression via <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter"/>.
+            </summary>
+            <param name="curveFitter">The underlying iterative curve fitting engine.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.ExponentialCurveFitter.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter)">
+            <summary>
+            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> for multi-term exponential functions
+            using box-constrained non-linear regression via <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter"/>.
+            </summary>
+            <param name="curveFitter">The underlying iterative curve fitting engine.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.ExponentialCurveFitter.TryFit(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.MathematicalCurveFitInput)">
+            <inheritdoc />
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory">
+            <summary>
+            Centralized factory for resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> implementations
+            keyed by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/> from the dynamic service locator.
+            </summary>
+            <param name="serviceLocator">The dynamic service locator resolving keyed function curve fitters.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory.#ctor(MelloSilveiraTools.Core.Providers.ServiceLocator)">
+            <summary>
+            Centralized factory for resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> implementations
+            keyed by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/> from the dynamic service locator.
+            </summary>
+            <param name="serviceLocator">The dynamic service locator resolving keyed function curve fitters.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory.Create(MelloSilveiraTools.Mathematics.Models.FunctionType)">
+            <summary>
+            Resolves the registered <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> implementation for the requested <paramref name="functionType"/>.
+            </summary>
+            <param name="functionType">The mathematical function family to fit (e.g., <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Logarithmic"/>, <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Exponential"/>, or <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Polynomial"/>).</param>
+            <returns>The corresponding <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instance.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.LogarithmicCurveFitter">
             <summary>
@@ -245,8 +289,8 @@
             Output data structure resulting from numerical curve fitting optimization.
             Unifies optimized parameter values and their statistical confidence intervals in a single collection.
             </summary>
-            <param name="Parameters">The list of optimized parameters with their point estimates and confidence intervals.</param>
-            <param name="FinalError">The final sum of squared residuals (SSR) achieved by the optimizer.</param>
+            <param name="ConfidenceIntervals">The list of optimized parameters with their point estimates and confidence intervals.</param>
+            <param name="ResidualSumOfSquares">The residual sum of squares (RSS) achieved by the optimizer.</param>
             <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
             <param name="Iterations">The total number of iterations executed by the optimizer.</param>
         </member>
@@ -255,16 +299,16 @@
             Output data structure resulting from numerical curve fitting optimization.
             Unifies optimized parameter values and their statistical confidence intervals in a single collection.
             </summary>
-            <param name="Parameters">The list of optimized parameters with their point estimates and confidence intervals.</param>
-            <param name="FinalError">The final sum of squared residuals (SSR) achieved by the optimizer.</param>
+            <param name="ConfidenceIntervals">The list of optimized parameters with their point estimates and confidence intervals.</param>
+            <param name="ResidualSumOfSquares">The residual sum of squares (RSS) achieved by the optimizer.</param>
             <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
             <param name="Iterations">The total number of iterations executed by the optimizer.</param>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.Parameters">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.ConfidenceIntervals">
             <summary>The list of optimized parameters with their point estimates and confidence intervals.</summary>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.FinalError">
-            <summary>The final sum of squared residuals (SSR) achieved by the optimizer.</summary>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.ResidualSumOfSquares">
+            <summary>The residual sum of squares (RSS) achieved by the optimizer.</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.RSquared">
             <summary>The coefficient of determination (R²) of the fit.</summary>
@@ -274,7 +318,7 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.OptimizedParameters">
             <summary>
-            Gets the raw array of optimized parameter point estimates extracted from <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.Parameters"/>.
+            Gets the raw array of optimized parameter point estimates extracted from <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitOutput.ConfidenceIntervals"/>.
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitProfile">
@@ -668,7 +712,7 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequestBase.TargetSegments">
             <summary>
-            Segment types to be processed. If empty, all segment types supported by the model are considered.
+            Target segment types to be processed (e.g., <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Relaxation"/> or <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Ramp"/> paired with <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Relaxation"/>).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.ExecuteExperimentalDataPipelineRequestBase.CurveFitterType">
@@ -987,44 +1031,37 @@
             Optional maximum allowed size in bytes for each uploaded experimental CSV file.
             </summary>
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.IMechanicalModelStepFactory">
-            <summary>
-            Factory contract responsible for constructing <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> implementations
-            using the <c>new()</c> directive and configuring the user-specified curve fitting algorithm and mandatory target R².
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.IMechanicalModelStepFactory.CreateCurveFitterStep(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
-            <summary>
-            Creates a concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> implementation
-            that matches the specified mechanical model, instantiating the step and its dependencies directly with <c>new()</c>.
-            </summary>
-            <param name="modelName">The mechanical model identifier (e.g. <c>"Schapery"</c>, <c>"Fung"</c>, <c>"SimplifiedFung"</c>).</param>
-            <param name="targetSegments">The segment types to fit.</param>
-            <param name="curveFitterType">The curve fitting algorithm type to instantiate (e.g., <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType.Alglib"/> or <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType.MathNet"/>).</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient requested by the user.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-            <returns>An instance of <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the given model.</returns>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory">
             <summary>
-            Implementation of <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.IMechanicalModelStepFactory"/> that instantiates
-            concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> instances and decorators directly using
-            the <c>new()</c> directive, without relying on <see cref="T:System.IServiceProvider"/>.
+            Factory responsible for instantiating concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> implementations
+            and the corresponding segment-aggregation function for the requested mechanical model and target segments.
             </summary>
-            <param name="serviceLocator">The service locator for resolving keyed services.</param>
             <param name="loggerFactory">The logger factory for creating step-specific loggers.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="serviceLocator">The service locator for resolving model calculators and curve fitters.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory.#ctor(MelloSilveiraTools.Core.Providers.ServiceLocator,Microsoft.Extensions.Logging.ILoggerFactory)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,MelloSilveiraTools.Core.Providers.ServiceLocator)">
             <summary>
-            Implementation of <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.IMechanicalModelStepFactory"/> that instantiates
-            concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> instances and decorators directly using
-            the <c>new()</c> directive, without relying on <see cref="T:System.IServiceProvider"/>.
+            Factory responsible for instantiating concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> implementations
+            and the corresponding segment-aggregation function for the requested mechanical model and target segments.
             </summary>
-            <param name="serviceLocator">The service locator for resolving keyed services.</param>
             <param name="loggerFactory">The logger factory for creating step-specific loggers.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="serviceLocator">The service locator for resolving model calculators and curve fitters.</param>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory.CreateCurveFitterStep(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
-            <inheritdoc />
+            <summary>
+            Creates a concrete <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> implementation matching the requested
+            mechanical model and target segments, along with a mapping function that aggregates incoming
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> items into <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> arrays ready for fitting.
+            </summary>
+            <param name="mechanicalModelName">The mechanical model identifier (e.g. <c>"Schapery"</c>, <c>"Fung"</c>, <c>"SimplifiedFung"</c>).</param>
+            <param name="targetSegments">The segment types to fit in chronological order.</param>
+            <param name="curveFitterType">The curve fitting algorithm type to resolve.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient requested by the user.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+            <returns>The created curve fitter step and its segment-aggregation mapping function.</returns>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="mechanicalModelName"/> does not identify a registered constitutive model.</exception>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Entities.MechanicalModelCurveFitOutputEntity">
             <summary>
@@ -1151,7 +1188,7 @@
             <param name="serviceLocator">Service locator resolving keyed model type resolvers.</param>
             <param name="settings">Pipeline configuration settings and step options.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.ExperimentalDataProcessingPipeline.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.Core.Files.Providers.IFileStorageService,MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.IMechanicalModelStepFactory,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Pipelines.PipelineFactory,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.ExperimentalDataProcessingPipeline.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.Core.Files.Providers.IFileStorageService,MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory,MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Pipelines.PipelineFactory,MelloSilveiraTools.Core.Providers.ServiceLocator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings)">
             <summary>
             Service responsible for orchestrating the ingestion, validation, and physical phase segmentation of experimental raw data streams.
             </summary>
@@ -1195,8 +1232,7 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput.TargetSegments">
             <summary>
-            Segment types to be processed.
-            If left empty, all segment types supported by the model will be considered.
+            Target segment types to be processed (e.g., <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Relaxation"/> or <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Ramp"/> paired with <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Relaxation"/>).
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.ExperimentalDataProcessingInput.CurveFitterType">
@@ -1277,39 +1313,47 @@
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput">
             <summary>
-            Output for mechanical model curve fitting steps containing optimized constitutive parameters and fit quality metrics.
+            Output for mechanical model curve fitting steps containing optimized constitutive parameters,
+            coefficient of determination (<see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.RSquared"/>), and goodness-of-fit evaluation metrics.
             </summary>
             <param name="CurveSegments">The experimental curve segments associated with this fit (ignored during JSON serialization to prevent persisting massive raw point arrays in database payloads).</param>
+            <param name="ConfidenceIntervals">The list of optimized parameters with their point estimates, confidence intervals, and property names.</param>
             <param name="ConstitutiveParameters">The optimized material constitutive parameters.</param>
+            <param name="GoodnessOfFit">Goodness-of-fit and information-criterion evaluation metrics (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>, sample count, and parameter count).</param>
             <param name="AcceptedRange">The strain range within which the parameters are valid.</param>
             <param name="LoadResponseRelationship">The physical load-response relationship (e.g. StressStrain).</param>
             <param name="ViscoelasticEffect">The active viscoelastic regime (currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported).</param>
             <param name="RampTimeConsideration">Strategy used for handling finite loading ramp times.</param>
-            <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
-            <param name="FinalError">The sum of squared residuals (SSR) achieved by the optimization routine.</param>
+            <param name="RSquared">The coefficient of determination (<c>R²</c>) of the fit.</param>
             <param name="Iterations">The total number of optimization iterations executed.</param>
-            <param name="Parameters">The list of optimized parameters with their point estimates, confidence intervals, and property names.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Double,System.Double,System.Int32,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.LoadResponseRelationship,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Double,System.Int32)">
             <summary>
-            Output for mechanical model curve fitting steps containing optimized constitutive parameters and fit quality metrics.
+            Output for mechanical model curve fitting steps containing optimized constitutive parameters,
+            coefficient of determination (<see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.RSquared"/>), and goodness-of-fit evaluation metrics.
             </summary>
             <param name="CurveSegments">The experimental curve segments associated with this fit (ignored during JSON serialization to prevent persisting massive raw point arrays in database payloads).</param>
+            <param name="ConfidenceIntervals">The list of optimized parameters with their point estimates, confidence intervals, and property names.</param>
             <param name="ConstitutiveParameters">The optimized material constitutive parameters.</param>
+            <param name="GoodnessOfFit">Goodness-of-fit and information-criterion evaluation metrics (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>, sample count, and parameter count).</param>
             <param name="AcceptedRange">The strain range within which the parameters are valid.</param>
             <param name="LoadResponseRelationship">The physical load-response relationship (e.g. StressStrain).</param>
             <param name="ViscoelasticEffect">The active viscoelastic regime (currently only <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.ViscoelasticEffect.Relaxation"/> is supported).</param>
             <param name="RampTimeConsideration">Strategy used for handling finite loading ramp times.</param>
-            <param name="RSquared">The coefficient of determination (R²) of the fit.</param>
-            <param name="FinalError">The sum of squared residuals (SSR) achieved by the optimization routine.</param>
+            <param name="RSquared">The coefficient of determination (<c>R²</c>) of the fit.</param>
             <param name="Iterations">The total number of optimization iterations executed.</param>
-            <param name="Parameters">The list of optimized parameters with their point estimates, confidence intervals, and property names.</param>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.CurveSegments">
             <summary>The experimental curve segments associated with this fit (ignored during JSON serialization to prevent persisting massive raw point arrays in database payloads).</summary>
         </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.ConfidenceIntervals">
+            <summary>The list of optimized parameters with their point estimates, confidence intervals, and property names.</summary>
+        </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.ConstitutiveParameters">
             <summary>The optimized material constitutive parameters.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.GoodnessOfFit">
+            <summary>Goodness-of-fit and information-criterion evaluation metrics (<c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>, sample count, and parameter count).</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.AcceptedRange">
             <summary>The strain range within which the parameters are valid.</summary>
@@ -1324,16 +1368,10 @@
             <summary>Strategy used for handling finite loading ramp times.</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.RSquared">
-            <summary>The coefficient of determination (R²) of the fit.</summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.FinalError">
-            <summary>The sum of squared residuals (SSR) achieved by the optimization routine.</summary>
+            <summary>The coefficient of determination (<c>R²</c>) of the fit.</summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.Iterations">
             <summary>The total number of optimization iterations executed.</summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.Parameters">
-            <summary>The list of optimized parameters with their point estimates, confidence intervals, and property names.</summary>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelOutputPersistenceInput">
             <summary>
@@ -1482,6 +1520,49 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputPersistenceStep.DisposeAsync">
             <inheritdoc />
         </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep">
+            <summary>
+            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>
+            and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
+            <summary>
+            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>
+            and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.MechanicalModelName">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.GetRelaxationLowerBounds">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.GetRelaxationUpperBounds">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.ReducedRelaxationFunction)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
+            <inheritdoc />
+        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator">
             <summary>
             Provides analytical pre-estimation of the continuous Fung quasi-linear viscoelastic (QLV)
@@ -1608,15 +1689,6 @@
             In physical soft tissues, C rarely exceeds 1.0; 2.0 provides a safe numerical upper ceiling.
             </summary>
         </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinimumSpectrumDecadesRatio">
-            <summary>
-            Minimum required separation ratio (τ₂ / τ₁) between slow and fast relaxation times, set to 10.0.
-            According to Fung (1993, Section 7.6), the continuous spectrum S(τ) = C / τ requires τ₁ &lt; τ₂
-            spanning at least one full order of magnitude (decade in logarithmic scale).
-            This guarantees that ln(τ₂ / τ₁) ≥ ln(10) ≈ 2.3026 &gt; 0, preventing division by zero,
-            domain singularities, or negative denominators in the spectrum normalization term 1 + C · ln(τ₂ / τ₁).
-            </summary>
-        </member>
         <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.UnobservedEquilibriumTimeMultiplier">
             <summary>
             Multiplier applied to the maximum observed experimental time (t_max) to initialize the slow
@@ -1680,126 +1752,65 @@
             <returns>
             A <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult"/> containing the estimated initial parameters and regression metrics.
             </returns>
-            <exception cref="T:System.ArgumentNullException">
-            Thrown when <paramref name="timePoints"/> or <paramref name="normalizedStress"/> is <c>null</c>.
-            </exception>
-        </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep">
-            <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Fung model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
-            <para>
-            <b>Analytical Pre-Estimation (Warm-Start):</b><br/>
-            Employs <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator"/> based on Y.C. Fung (1993, Section 7.6, p. 302)
-            to analytically deduce the logarithmic slope <c>S</c> and fast relaxation time <c>τ₁</c> from
-            the early linear decay and transition knee. Due to experimental duration limits on soft tissue viability
-            (<c>t_max ~ 400 - 1600 s</c>), <c>τ₂</c> is seeded beyond <c>t_max</c> and refined numerically alongside <c>C</c>.
-            Physical parameter bounds and defaults are unified in <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator"/>.
-            </para>
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,System.Double,System.Double)">
-            <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Fung model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
-            <para>
-            <b>Analytical Pre-Estimation (Warm-Start):</b><br/>
-            Employs <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator"/> based on Y.C. Fung (1993, Section 7.6, p. 302)
-            to analytically deduce the logarithmic slope <c>S</c> and fast relaxation time <c>τ₁</c> from
-            the early linear decay and transition knee. Due to experimental duration limits on soft tissue viability
-            (<c>t_max ~ 400 - 1600 s</c>), <c>τ₂</c> is seeded beyond <c>t_max</c> and refined numerically alongside <c>C</c>.
-            Physical parameter bounds and defaults are unified in <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator"/>.
-            </para>
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep.MechanicalModelName">
-            <inheritdoc />
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep.LoadResponseRelationship">
-            <inheritdoc />
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep.ViscoelasticEffect">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
-            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep">
             <summary>
-            Represents a pipeline step that fits constitutive model parameters from the full
-            set of <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> objects collected by the pipeline.
-            Receives all accumulated segments as a single array after the grouping/accumulation step
-            and returns the fitted <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters"/> for the entire experiment.
+            Represents a pipeline step that fits constitutive model parameters from a
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> array representing one cycle or a consolidated multi-cycle batch.
             Inherits <see cref="T:MelloSilveiraTools.Core.Pipelines.Steps.IPipelineStep"/> for telemetry and tracing.
             </summary>
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep">
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the linear
-            Maxwell viscoelastic model (relaxation-only curve fitting: <c>σ(t) = μ · ε₀ · e^(-t / (η / μ))</c>).
-            Implements <c>IPipelineStep</c> for telemetry.
+            Step for linear Maxwell viscoelastic curve fitting.
             </summary>
             <param name="mechanicalModelCalculator">The calculator for Maxwell viscoelastic constitutive calculations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell.IMaxwellModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the linear
-            Maxwell viscoelastic model (relaxation-only curve fitting: <c>σ(t) = μ · ε₀ · e^(-t / (η / μ))</c>).
-            Implements <c>IPipelineStep</c> for telemetry.
+            Step for linear Maxwell viscoelastic curve fitting.
             </summary>
             <param name="mechanicalModelCalculator">The calculator for Maxwell viscoelastic constitutive calculations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.MechanicalModelName">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep.MechanicalModelName">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.LoadResponseRelationship">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep.LoadResponseRelationship">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.ViscoelasticEffect">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep.ViscoelasticEffect">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MaxwellRelaxationOnlyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell.MaxwellCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase">
             <summary>
             Abstract base class for curve fitting pipeline steps targeting mechanical constitutive models.
-            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> and centralizes common pipeline metadata,
-            lifecycle disposal, and output creation.
+            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> and centralizes segment combination,
+            constitutive input interpolation, and output metric construction.
             </summary>
-            <param name="targetRSquared">
-            Mandatory target coefficient of determination (R²) specified by the user as an optimization early-exit or quality gate.
-            </param>
-            <param name="confidenceLevel">
-            Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.
-            </param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target coefficient of determination (R²) specified by the user.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.#ctor(System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.#ctor(MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
             <summary>
             Abstract base class for curve fitting pipeline steps targeting mechanical constitutive models.
-            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> and centralizes common pipeline metadata,
-            lifecycle disposal, and output creation.
+            Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> and centralizes segment combination,
+            constitutive input interpolation, and output metric construction.
             </summary>
-            <param name="targetRSquared">
-            Mandatory target coefficient of determination (R²) specified by the user as an optimization early-exit or quality gate.
-            </param>
-            <param name="confidenceLevel">
-            Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.
-            </param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target coefficient of determination (R²) specified by the user.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.Name">
             <inheritdoc />
@@ -1811,7 +1822,12 @@
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.ConfidenceLevel">
             <summary>
-            Gets the desired confidence level for parameter interval estimation (e.g. 0.95 for 95%).
+            Gets the desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.GoodnessOfFitCalculator">
+            <summary>
+            Gets the goodness-of-fit calculator shared with derived steps.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.MechanicalModelName">
@@ -1829,7 +1845,7 @@
             Gets the viscoelastic effect for the model.
             </summary>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateModelInput``1(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Nullable{System.Double})">
@@ -1843,94 +1859,411 @@
             <param name="rampTime">Optional loading ramp duration.</param>
             <returns>A populated model input ready for numerical evaluation.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateCurveFitOutput(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Double,System.Double,System.Int32,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateCurveFitOutput(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Double,System.Double,System.Int32)">
             <summary>
-            Creates a new <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> with model metadata, fitting metrics, and parameter intervals.
+            Creates a new <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> with model metadata, statistical comparison metrics (<c>R²</c>, <c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>),
+            and parameter confidence intervals.
             </summary>
+            <param name="segments">Experimental segments covered by the fitted output.</param>
+            <param name="confidenceIntervals">Labeled parameter confidence intervals.</param>
+            <param name="constitutiveParameters">Fitted constitutive parameter object.</param>
+            <param name="acceptedRange">Valid strain operating range.</param>
+            <param name="rampTimeConsideration">Ramp-time integration strategy applied during fitting.</param>
+            <param name="rSquared">Coefficient of determination (<c>R²</c>).</param>
+            <param name="rss">Residual sum of squares.</param>
+            <param name="iterations">Total optimizer iterations performed.</param>
+            <returns>A fully populated <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/>.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.CreateCurveFitOutput(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.ConstitutiveParameters,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange,System.Double,System.Double,System.Int32,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.ResolveStudentTCriticalValue(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval})">
             <summary>
-            Creates a new <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> with model metadata, fitting metrics, and parameter intervals, defaulting the ramp time consideration to <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.Disregard"/>.
+            Resolves the Student-t critical value implied by the first finite confidence interval with positive standard error.
             </summary>
+            <param name="confidenceIntervals">Confidence intervals emitted by the curve fitter.</param>
+            <returns>The inferred Student-t critical value, or <c>0.0</c> if unavailable.</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.MechanicalModelCurveFitterStepBase.DisposeAsync">
             <inheritdoc />
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep">
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Schapery model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
+            Curve fitting pipeline step for the Modified Superposition Method (MSM) non-linear viscoelastic model.
+            Evaluates applicable <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration"/> regimes and consolidates strain-dependent
+            modulus <c>A(ε)</c> and relaxation rate <c>B(ε)</c> across multiple strain cycles.
+            </summary>
+            <param name="logger">The logger instance.</param>
+            <param name="mechanicalModelCalculator">The calculator for MSM viscoelastic constitutive equations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
+            <param name="functionFactory">Factory constructing mathematical functions.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep},MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.IModifiedSuperpositionMethodCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.Mathematics.Factories.Functions.FunctionFactory,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory,System.Double,System.Double)">
+            <summary>
+            Curve fitting pipeline step for the Modified Superposition Method (MSM) non-linear viscoelastic model.
+            Evaluates applicable <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration"/> regimes and consolidates strain-dependent
+            modulus <c>A(ε)</c> and relaxation rate <c>B(ε)</c> across multiple strain cycles.
+            </summary>
+            <param name="logger">The logger instance.</param>
+            <param name="mechanicalModelCalculator">The calculator for MSM viscoelastic constitutive equations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
+            <param name="functionFactory">Factory constructing mathematical functions.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.MechanicalModelName">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.LoadResponseRelationship">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.ViscoelasticEffect">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2">
+            <summary>
+            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
+            Executes two calibrations per cycle (<c>[Ramp, Relaxation]</c> or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
+            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
+            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            </summary>
+            <typeparam name="TConstitutiveParameters">Concrete QLV constitutive parameters type.</typeparam>
+            <typeparam name="TReducedRelaxationFunction">Concrete reduced relaxation function representation.</typeparam>
+            <param name="mechanicalModelCalculator">The QLV model calculator.</param>
+            <param name="curveFitter">Optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator{`0,`1},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
+            <summary>
+            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
+            Executes two calibrations per cycle (<c>[Ramp, Relaxation]</c> or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
+            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
+            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            </summary>
+            <typeparam name="TConstitutiveParameters">Concrete QLV constitutive parameters type.</typeparam>
+            <typeparam name="TReducedRelaxationFunction">Concrete reduced relaxation function representation.</typeparam>
+            <param name="mechanicalModelCalculator">The QLV model calculator.</param>
+            <param name="curveFitter">Optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.LoadResponseRelationship">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ViscoelasticEffect">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ValidateRelaxationParameters">
+            <summary>
+            Optional domain constraint predicate evaluated on reduced relaxation optimization variables.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.GetRelaxationLowerBounds">
+            <summary>
+            Returns lower bounds for the reduced relaxation optimization variables.
+            </summary>
+            <returns>Array of lower bounds matching the relaxation optimization vector.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.GetRelaxationUpperBounds">
+            <summary>
+            Returns upper bounds for the reduced relaxation optimization variables.
+            </summary>
+            <returns>Array of upper bounds matching the relaxation optimization vector.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
+            <summary>
+            Estimates initial reduced relaxation optimization variables from the relaxation segment.
+            </summary>
+            <param name="relaxation">Experimental relaxation segment used for parameter initialization.</param>
+            <returns>Initial relaxation parameter estimates.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
+            <summary>
+            Builds the concrete reduced relaxation function from optimized parameter values.
+            </summary>
+            <param name="relaxationValues">Optimized reduced relaxation variable values.</param>
+            <returns>A concrete reduced relaxation representation.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.CreateConstitutiveParameters(System.Double,System.Double,`1)">
+            <summary>
+            Creates concrete constitutive parameters from elastic ramp constants and a reduced relaxation function.
+            </summary>
+            <param name="elasticStressConstant">Fitted elastic stress multiplier <c>A</c>.</param>
+            <param name="elasticPowerConstant">Fitted elastic exponent <c>B</c>.</param>
+            <param name="reducedRelaxationFunction">Fitted reduced relaxation representation.</param>
+            <returns>A populated constitutive parameter object.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
+            <summary>
+            Maps raw optimization confidence intervals starting at <paramref name="startIndex"/> into labeled model parameter intervals.
+            </summary>
+            <param name="rawConfidenceIntervals">Raw confidence intervals emitted by the optimizer.</param>
+            <param name="startIndex">Zero-based index of the first relaxation parameter in <paramref name="rawConfidenceIntervals"/>.</param>
+            <returns>Labeled confidence intervals for the reduced relaxation parameters.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.FitSequentialWithoutViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+            <summary>
+            Executes the sequential QLV calibration: (a) elastic constants on <c>Ramp</c>,
+            (b) reduced relaxation parameters on <c>Relaxation</c> with <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>,
+            and (c) extrapolation of the fitted model across all segments of the cycle.
+            </summary>
+            <param name="cycle">The chronologically ordered segments in the cycle.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The full-cycle extrapolated QLV fit output.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.FitGlobalWithViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+            <summary>
+            Fits the full combined cycle globally under <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>
+            using coarse-to-fine temporal refinement (<c>1000× → 100× → 10× → 1×</c>, preserving segment endpoints and at least 5 points per segment),
+            returning only the final original-resolution output.
+            </summary>
+            <param name="cycle">The chronologically ordered segments in the cycle.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The final original-resolution globally fitted output.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep">
+            <summary>
+            Curve fitting pipeline step for the Schapery non-linear viscoelastic model.
+            Evaluates applicable <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration"/> regimes and consolidates strain-dependent
+            Helmholtz functions <c>hₑ(ε)</c> and <c>h₂(ε)</c> across multiple strain cycles.
             </summary>
             <param name="logger">The logger instance.</param>
             <param name="mechanicalModelCalculator">The calculator for Schapery viscoelastic constitutive equations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="logarithmicCurveFitter">Logarithmic curve fitter for Helmholtz variables.</param>
-            <param name="exponentialCurveFitter">Exponential curve fitter for Helmholtz variables.</param>
-            <param name="polynomialCurveFitter">Polynomial curve fitter fallback for Helmholtz variables.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
             <param name="functionFactory">Factory constructing mathematical functions.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep},MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter,MelloSilveiraTools.Mathematics.Factories.Functions.FunctionFactory,System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep},MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.Mathematics.Factories.Functions.FunctionFactory,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory,System.Double,System.Double)">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Schapery model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
+            Curve fitting pipeline step for the Schapery non-linear viscoelastic model.
+            Evaluates applicable <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration"/> regimes and consolidates strain-dependent
+            Helmholtz functions <c>hₑ(ε)</c> and <c>h₂(ε)</c> across multiple strain cycles.
             </summary>
             <param name="logger">The logger instance.</param>
             <param name="mechanicalModelCalculator">The calculator for Schapery viscoelastic constitutive equations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="logarithmicCurveFitter">Logarithmic curve fitter for Helmholtz variables.</param>
-            <param name="exponentialCurveFitter">Exponential curve fitter for Helmholtz variables.</param>
-            <param name="polynomialCurveFitter">Polynomial curve fitter fallback for Helmholtz variables.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
             <param name="functionFactory">Factory constructing mathematical functions.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep.MechanicalModelName">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.MechanicalModelName">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep.LoadResponseRelationship">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.LoadResponseRelationship">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep.ViscoelasticEffect">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.ViscoelasticEffect">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep">
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Simplified Fung model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
+            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
+            across <c>[Ramp, Relaxation]</c> and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
+            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
             </summary>
             <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="pronySeriesCurveFitter">The Prony series curve fitting decorator.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathExpressions.IMathExpressionCurveFitter,System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
             <summary>
-            Thread-safe. Implements <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> for the
-            Simplified Fung model (relaxation-only curve fitting). Implements <c>IPipelineStep</c> for telemetry.
+            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
+            across <c>[Ramp, Relaxation]</c> and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
+            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
             </summary>
             <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
             <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="pronySeriesCurveFitter">The Prony series curve fitting decorator.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep.MechanicalModelName">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.MechanicalModelName">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep.LoadResponseRelationship">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.GetRelaxationLowerBounds">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep.ViscoelasticEffect">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.GetRelaxationUpperBounds">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment,System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
             <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.Mathematics.Expressions.PronySeries)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase">
+            <summary>
+            Shared base class for non-linear viscoelastic curve fitter steps whose material parameters vary as functions of strain
+            (such as Schapery Helmholtz functions and Modified Superposition Method modulus/rate functions).
+            </summary>
+            <param name="logger">The logger instance.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
+            <param name="functionFactory">Factory constructing mathematical functions from fitted coefficients.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.#ctor(Microsoft.Extensions.Logging.ILogger,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.Mathematics.Factories.Functions.FunctionFactory,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.FunctionCurveFitterFactory,System.Double,System.Double)">
+            <summary>
+            Shared base class for non-linear viscoelastic curve fitter steps whose material parameters vary as functions of strain
+            (such as Schapery Helmholtz functions and Modified Superposition Method modulus/rate functions).
+            </summary>
+            <param name="logger">The logger instance.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
+            <param name="functionFactory">Factory constructing mathematical functions from fitted coefficients.</param>
+            <param name="functionCurveFitterFactory">Factory resolving <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.IFunctionCurveFitter"/> instances by <see cref="T:MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.Logger">
+            <summary>
+            Gets the logger instance for diagnostic warnings during candidate fallback selection.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.FitStrainDependentFunction(System.Double[],System.Double[])">
+            <summary>
+            Fits the best continuous function (<see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Logarithmic"/>, <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Exponential"/>,
+            or fallback <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Polynomial"/>) representing a strictly positive parameter across the observed strain values.
+            </summary>
+            <param name="strain">Independent strain points corresponding to the fitted parameter values.</param>
+            <param name="values">Dependent parameter values at each strain point.</param>
+            <returns>The fitted continuous function and its regression statistics.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when all candidate curve fits fail or violate positivity.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.FitStrainDependentFunction(System.Double[],System.Double[],System.Double,System.Double)">
+            <summary>
+            Fits the best continuous function (<see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Logarithmic"/>, <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Exponential"/>,
+            or fallback <see cref="F:MelloSilveiraTools.Mathematics.Models.FunctionType.Polynomial"/>) representing a strictly positive parameter across
+            the full operating domain [<paramref name="domainMinStrain"/>, <paramref name="domainMaxStrain"/>].
+            </summary>
+            <param name="strain">Independent strain points corresponding to the fitted parameter values.</param>
+            <param name="values">Dependent parameter values at each strain point.</param>
+            <param name="domainMinStrain">Minimum operating strain across which positivity must hold.</param>
+            <param name="domainMaxStrain">Maximum operating strain across which positivity must hold.</param>
+            <returns>The fitted continuous function and its regression statistics.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when all candidate curve fits fail or violate positivity across the strain domain.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.FitStrainPolynomial(System.Double[],System.Double[])">
+            <summary>
+            Fits a <see cref="T:MelloSilveiraTools.Mathematics.Functions.PolynomialFunction"/> representing a strain-dependent parameter across multiple strain levels.
+            </summary>
+            <param name="strain">Independent strain points corresponding to the fitted parameter values.</param>
+            <param name="values">Dependent parameter values at each strain point.</param>
+            <returns>The fitted polynomial function and its regression statistics.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when all polynomial curve fits fail.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.FitStrainPolynomial(System.Double[],System.Double[],System.Double,System.Double,System.Func{MelloSilveiraTools.Mathematics.Functions.Function,System.Boolean})">
+            <summary>
+            Fits a <see cref="T:MelloSilveiraTools.Mathematics.Functions.PolynomialFunction"/> representing a strain-dependent parameter across
+            [<paramref name="domainMinStrain"/>, <paramref name="domainMaxStrain"/>] subject to an optional domain predicate.
+            </summary>
+            <param name="strain">Independent strain points corresponding to the fitted parameter values.</param>
+            <param name="values">Dependent parameter values at each strain point.</param>
+            <param name="domainMinStrain">Minimum operating strain of the consolidated domain.</param>
+            <param name="domainMaxStrain">Maximum operating strain of the consolidated domain.</param>
+            <param name="validateDomain">Optional predicate verifying domain admissibility of each candidate polynomial.</param>
+            <returns>The fitted polynomial function and its regression statistics.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when all polynomial curve fits fail or violate <paramref name="validateDomain"/>.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.ExtractCycles(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[])">
+            <summary>
+            Extracts complete chronological cycles matching the configured target segments from an incoming segment stream,
+            ordered by ascending peak experimental strain.
+            </summary>
+            <param name="segments">Chronological segments received by the step.</param>
+            <returns>The list of matched cycles ordered by ascending peak strain.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.IsPositiveAcrossDomain(MelloSilveiraTools.Mathematics.Functions.Function,System.Double,System.Double,System.Double[])">
+            <summary>
+            Checks whether <paramref name="function"/> evaluates to strictly positive finite values across
+            [<paramref name="minStrain"/>, <paramref name="maxStrain"/>] and all <paramref name="sampleStrains"/>.
+            </summary>
+            <param name="function">Candidate strain-dependent function.</param>
+            <param name="minStrain">Minimum operating strain.</param>
+            <param name="maxStrain">Maximum operating strain.</param>
+            <param name="sampleStrains">Observed discrete strain points.</param>
+            <returns><see langword="true"/> when all evaluated values are finite and strictly positive.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.IsNegativeAndBoundedAcrossDomain(MelloSilveiraTools.Mathematics.Functions.Function,System.Double,System.Double,System.Double[],System.Double)">
+            <summary>
+            Checks whether <paramref name="function"/> evaluates to strictly negative, bounded finite values across
+            [<paramref name="minStrain"/>, <paramref name="maxStrain"/>] and all <paramref name="sampleStrains"/>.
+            </summary>
+            <param name="function">Candidate strain-dependent relaxation-rate function.</param>
+            <param name="minStrain">Minimum operating strain.</param>
+            <param name="maxStrain">Maximum operating strain.</param>
+            <param name="sampleStrains">Observed discrete strain points.</param>
+            <param name="minAllowedValue">Lower admissibility bound for the rate value.</param>
+            <returns><see langword="true"/> when all evaluated values are finite, negative, and &gt;= <paramref name="minAllowedValue"/>.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.EvaluateConsolidatedFit``1(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculator{``0},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[]},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},``0,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Int32)">
+            <summary>
+            Simulates predicted stress across all experimental cycles using consolidated constitutive parameters
+            and computes exact consolidated goodness-of-fit metrics and <c>R²</c>.
+            </summary>
+            <typeparam name="TConstitutiveParameters">The constitutive parameter type.</typeparam>
+            <param name="calculator">The mechanical model calculator.</param>
+            <param name="cycles">Original segment arrays per cycle.</param>
+            <param name="combinedCycles">Pre-combined zero-based segment per cycle.</param>
+            <param name="constitutiveParameters">Consolidated constitutive parameters.</param>
+            <param name="consideration">Ramp-time consideration regime.</param>
+            <param name="parameterCount">Total parameter count for adjusted metrics.</param>
+            <returns>The consolidated goodness-of-fit metrics and exact coefficient of determination (<c>R²</c>).</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.BuildMultiCycleOptimizationData``1(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[]},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Int32)">
+            <summary>
+            Builds flattened cycle-indexed evaluation arrays and per-cycle base inputs for joint multi-cycle optimization.
+            </summary>
+            <typeparam name="TConstitutiveParameters">The constitutive parameter type.</typeparam>
+            <param name="cycles">Original segment arrays per cycle.</param>
+            <param name="combinedCycles">Pre-combined zero-based segment per cycle.</param>
+            <param name="consideration">Ramp-time consideration regime.</param>
+            <param name="maxPointsPerCycle">Maximum representative points sampled per cycle for optimization speed.</param>
+            <returns>Cycle index vector, normalized time vector, observed stress vector, and per-cycle model input templates.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase.CreateIndexedConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.String,System.Int32)">
+            <summary>
+            Maps raw parameter confidence intervals into sequentially indexed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelParameterConfidenceInterval"/> items.
+            </summary>
+            <param name="intervals">Raw confidence intervals from function fitting.</param>
+            <param name="prefix">Base parameter name prefix.</param>
+            <param name="startIndex">Starting parameter index.</param>
+            <returns>Labeled parameter confidence intervals.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveSegmentBuilderStep">
             <summary>
@@ -2096,26 +2429,51 @@
             </summary>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.CalculateAverageTimeStep(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+            <inheritdoc cref="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.CalculateAverageTimeStep"/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.Combine(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+            <inheritdoc cref="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.Combine"/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.GetTimePoints(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+            <inheritdoc cref="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.GetTimePoints"/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.GetFirstRampTime(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+            <inheritdoc cref="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.GetFirstRampTime"/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.TotalCount(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+            <inheritdoc cref="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.TotalCount"/>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.CalculateAverageTimeStep">
             <summary>
             Calculates the average time step (Δt) directly across all curve segments in the collection.
             Utilizes the telescoping property of consecutive intervals for O(N_segments) complexity and zero heap allocations.
             </summary>
-            <param name="curveSegments">The read-only collection of curve segments.</param>
             <returns>The average interval between consecutive time points across all segments, or 0.0 if no intervals exist.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.GetTimePoints(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.Combine">
+            <summary>
+            Combines all curve segments into a single zero-based <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> covering the full trajectory.
+            </summary>
+            <returns>A combined <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> with <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.All"/> and origin-shifted time points.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.GetTimePoints">
             <summary>
             Extracts the jagged array of time points from all curve segments without LINQ allocations.
             </summary>
-            <param name="curveSegments">The read-only collection of curve segments.</param>
             <returns>A jagged array where each element is the time points array of the corresponding curve segment.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.GetFirstRampTime(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment})">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.GetFirstRampTime">
             <summary>
             Retrieves the elapsed time duration (Δt) of the first ramp segment found in the collection.
             </summary>
-            <param name="curveSegments">The read-only collection of curve segments.</param>
-            <returns>The duration of the first ramp segment if found and non-empty; otherwise, <see langword="null"/>.</returns>
+            <returns>The duration of the first ramp segment.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when no <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType.Ramp"/> segment exists in the collection.</exception>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.CurveSegmentExtensions.&lt;G&gt;$26EE62075CA7055127F301A4C1E5E9A1.TotalCount">
+            <summary>
+            Calculates the total count of time points across all curve segments in the collection.
+            </summary>
+            <returns>The total count of time points.</returns>
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods.RangeParametersExtensions">
             <summary>

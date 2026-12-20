@@ -112,7 +112,7 @@ public sealed class ExponentialIntegralFunction : Function
         if (upperLimit <= effectiveTolerance)
             return lowerLimit <= 0.0 ? double.PositiveInfinity : Math.Log(upperLimit / lowerLimit);
 
-        if (lowerLimit <= effectiveTolerance)
+        if (lowerLimit <= MathematicConstants.MachineEpsilonFloor)
             return double.PositiveInfinity;
 
         if (Math.Abs(lowerLimit - upperLimit) <= effectiveTolerance)
@@ -158,7 +158,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// The evaluated value of <c>E_1(x)</c>:
     /// <list type="bullet">
     /// <item><description><see cref="double.NaN"/> if <c>x &lt; 0</c>.</description></item>
-    /// <item><description><see cref="double.PositiveInfinity"/> if <c>x &lt;= _effectiveTolerance</c> (logarithmic singularity <c>\lim_{x \to 0^+} E_1(x) = +\infty</c>).</description></item>
+    /// <item><description><see cref="double.PositiveInfinity"/> if <c>x &lt;= MathematicConstants.MachineEpsilonFloor</c> (logarithmic singularity <c>\lim_{x \to 0^+} E_1(x) = +\infty</c>).</description></item>
     /// <item><description><c>0.0</c> if <c>x &gt; _maximumAcceptedVariableValue = -\ln(\text{tolerance})</c> (asymptotic zero cutoff).</description></item>
     /// <item><description><c>-\ln(x) - \gamma - \sum_{k=1}^\infty \frac{(-x)^k}{k \cdot k!}</c> if <c>x &lt;= 1.0</c> (Maclaurin power series).</description></item>
     /// <item><description>Continued fraction expansion if <c>x &gt; 1.0</c>.</description></item>
@@ -166,7 +166,7 @@ public sealed class ExponentialIntegralFunction : Function
     /// </returns>
     private double EvaluateE1(double variableValue, double tolerance)
     {
-        if (variableValue <= tolerance)
+        if (variableValue <= MathematicConstants.MachineEpsilonFloor)
             return variableValue < 0.0 ? double.NaN : double.PositiveInfinity;
 
         if (variableValue > _maximumAcceptedVariableValue)

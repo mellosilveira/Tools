@@ -146,7 +146,8 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
             mathematicsSettings: new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             },
             addMechanicalModels: true);
 
@@ -176,7 +177,7 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
             StressFileLocation = stressPath,
             Options = new ExperimentalDataProcessingOptions(BufferSize: 10, AccelerationTolerance: 2.0),
             DownsamplingSkipTimeStep = null,
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.80,
             ConfidenceLevel = 0.95,
@@ -218,7 +219,7 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
         string expId = $"softtissue-fung-{Guid.NewGuid():N}";
         await using IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
             nameof(MechanicalModel.Fung),
-            [SegmentType.Relaxation],
+            [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType.Alglib,
             targetRSquared: 0.85);
         using CurveFitOutputIdentifierBuilderStep idBuilder = new();

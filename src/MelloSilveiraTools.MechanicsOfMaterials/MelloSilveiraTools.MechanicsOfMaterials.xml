@@ -921,16 +921,6 @@
             <inheritdoc/>
             <remarks>Formula: σ(ε,t) = ∫₀ᵗ G(t-τ, ε(τ)) · dε(τ)/dτ dτ (Projeto Final, Eq. 53).</remarks>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator.CalculateStressWhenDisregardRampTime(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodConstitutiveParameters},System.Double,System.Double)">
-            <summary>
-            Calculates the stress when the ramp time is disregarded (instantaneous loading).
-            Formula: σ(εᵢ,t) = G(t, εᵢ) · εᵢ (Projeto Final, Eq. 54).
-            </summary>
-            <param name="input">The mechanical model's input data.</param>
-            <param name="time">Unit: s (second).</param>
-            <param name="strain">Unit: dimensionless.</param>
-            <returns>Unit: MPa (Mega-Pascal).</returns>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.ISchaperyModelCalculator">
             <summary>
             Defines a calculator for Schapery's non-linear viscoelastic model.
@@ -1125,7 +1115,12 @@
             <inheritdoc/>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateReducedRelaxationFunctionDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
-            <inheritdoc/>
+            <summary>
+            Calculates the first time derivative of the reduced relaxation function <c>dG(t)/dt</c>.
+            </summary>
+            <param name="input">The mechanical model's input data.</param>
+            <param name="time">Unit: s (second).</param>
+            <returns>Unit: s⁻¹ (reciprocal second).</returns>
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.QuasiLinearModelCalculator`2.CalculateElasticResponseDerivative(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{`0},System.Double)">
             <remarks>Formula: dσᵉ/dt = A · B · e^(B·ε(t)) · dε/dt (Projeto Final, Eq. 39).</remarks>

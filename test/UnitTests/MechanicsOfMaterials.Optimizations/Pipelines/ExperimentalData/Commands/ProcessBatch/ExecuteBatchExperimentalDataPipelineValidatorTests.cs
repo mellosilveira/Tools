@@ -1,4 +1,5 @@
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Batch;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models;
@@ -24,6 +25,7 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         ExecuteBatchExperimentalDataPipelineRequest request = new()
         {
             MechanicalModelName = "SimplifiedFung",
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             TargetRSquared = 0.99,
             ConfidenceLevel = 0.95,
             ExecutionMode = PipelineExecutionMode.Sequential,
@@ -93,6 +95,7 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         ExecuteBatchExperimentalDataPipelineRequest validRequest = new()
         {
             MechanicalModelName = "SimplifiedFung",
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups =
             [
                 new ExperimentalDataGroupRequest
@@ -123,5 +126,32 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         Assert.False(invalidResult.Success);
         Assert.Contains("Group at index 0 requires a positive StrainStorageEntryId when specified.", invalidResult.Messages);
         Assert.Contains("Group at index 0 requires a positive StressStorageEntryId when specified.", invalidResult.Messages);
+    }
+
+    [Fact]
+    public async Task Validate_CustomTargetSegmentsRule_AppliesInjectedRulesToBatchRequests()
+    {
+        ExecuteBatchExperimentalDataPipelineValidator validator = new([new QuasiLinearTargetSegmentsRule()]);
+
+        ExecuteBatchExperimentalDataPipelineRequest request = new()
+        {
+            MechanicalModelName = "Fung",
+            TargetSegments = [SegmentType.Relaxation],
+            Groups =
+            [
+                new ExperimentalDataGroupRequest
+                {
+                    StrainFileLocation = "strain.csv",
+                    StressFileLocation = "stress.csv"
+                }
+            ]
+        };
+
+        Result result = await validator.ValidateAsync(request);
+
+        Assert.False(result.Success);
+        Assert.Contains(
+            "TargetSegments for QLV models (Fung and SimplifiedFung) must be [Ramp, Relaxation], [Ramp, Relaxation, Descent], or [Ramp, Relaxation, Descent, Recovery].",
+            result.Messages);
     }
 }

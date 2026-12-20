@@ -73,8 +73,8 @@ public sealed class MetaDependencyInjectionTests : IDisposable
         Assert.Same(resilienceSettings, provider.GetService<ResiliencePipelineSettings>());
         Assert.NotNull(provider.GetService<PipelineFactory>());
         Assert.NotNull(provider.GetService<IPipelineProgressNotifier>());
-        Assert.NotNull(provider.GetService<IIntegration>());
         Assert.NotNull(provider.GetService<IMechanicalModelCalculatorFactory>());
+        Assert.Null(provider.GetService<IIntegration>());
         Assert.Null(provider.GetService<IRootFinding>());
         Assert.Null(provider.GetService<IDifferentialEquationMethod>());
         Assert.NotNull(provider.GetService<ApiServiceAgentResiliencePipeline>());
@@ -87,9 +87,11 @@ public sealed class MetaDependencyInjectionTests : IDisposable
             mathematicsSettings: new MathematicsSettings
             {
                 DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
             });
         using ServiceProvider providerWithMath = servicesWithMath.BuildServiceProvider();
+        Assert.NotNull(providerWithMath.GetService<IIntegration>());
         Assert.NotNull(providerWithMath.GetService<IElasticModelCalculator>());
     }
 

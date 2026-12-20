@@ -8,6 +8,7 @@ using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps;
@@ -33,7 +34,7 @@ public sealed class ExperimentalDataProcessingPipeline(
     IDifferentiation differentiation,
     IFileStorageService fileStorageService,
     IMechanicalModelCalculatorFactory mechanicalModelCalculatorFactory,
-    IMechanicalModelStepFactory mechanicalModelStepFactory,
+    MechanicalModelStepFactory mechanicalModelStepFactory,
     IRepository repository,
     PipelineFactory pipelineFactory,
     ServiceLocator serviceLocator,
@@ -56,7 +57,7 @@ public sealed class ExperimentalDataProcessingPipeline(
             (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier).ConfigureAwait(false);
             ExperimentalDataDownsamplerStep downsamplerStep = new(input.DownsamplingSkipTimeStep);
             CurveSegmentBuilderStep curveSegmentBuilderStep = new();
-            IMechanicalModelCurveFitterStep curveFitterStep = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.TargetSegments, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel);
+            (IMechanicalModelCurveFitterStep curveFitterStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.TargetSegments, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel);
             CurveFitOutputIdentifierBuilderStep curveFitOutputIdentifierBuilderStep = new();
             MechanicalModelSimulationStep mechanicalModelSimulationStep = new(fileStorageService, mechanicalModelTypeResolver, mechanicalModelCalculatorFactory, input.Identifier, input.SimulationTimeStep, input.FinalSimulationTime, input.AsymptoteConsecutivePointsThreshold);
             CurveFitOutputPersistenceStep curveFitPersistenceStep = new(loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(), repository, input.Identifier, input.MechanicalModelName);
@@ -73,6 +74,13 @@ public sealed class ExperimentalDataProcessingPipeline(
                 .AddBroadcastStep(experimentalDataFileWriterStep, options: fileWriterOptions)
                 .AddStep(downsamplerStep, PipelineStepOptions.Synchronous)
                 .AddStep(curveSegmentBuilderStep, segmentBuilderOptions)
+                .AddConditionalStep(
+                    curveFitterStep is StrainDependentCurveFitterStepBase,
+                    whenTrue: branch => branch.AddCollectAllStep(segmentBuilderOptions),
+                    whenFalse: branch => branch
+                        .AddDataMapping(aggregateSegments, segmentBuilderOptions)
+                        .AddFilterStep(static cycle => cycle is not null, segmentBuilderOptions)
+                        .AddDataMapping(static cycle => cycle!, segmentBuilderOptions))
                 .AddStep(curveFitterStep, curveFitterOptions)
                 .Fork(
                     originalBranch => originalBranch,

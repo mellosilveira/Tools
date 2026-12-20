@@ -69,6 +69,8 @@ public abstract class MechanicalModelCalculatorBase<TConstitutiveParameters>(
     }
 
     // TODO: This method only works for ramp and relaxation segments.
+    // Use unbounded GenericFunction (null, null) with explicit clamping so MathExpression.Calculate
+    // does not drop to 0.0 outside [0, time] when central numerical differentiation probes t +/- h past boundaries.
     private static MechanicalParameter CreateCandidateStrain(MechanicalModelInput<TConstitutiveParameters> input, double candidateStrain, double time)
     {
         if (input.RampTimeConsideration is RampTimeConsideration.Disregard || time <= MathematicConstants.Tolerance)
@@ -76,10 +78,10 @@ public abstract class MechanicalModelCalculatorBase<TConstitutiveParameters>(
 
         double rampTime = input.RampTime!.Value;
         GenericFunction strainFunction = new(
-            MathematicConstants.InitialTime,
-            time,
-            t => t <= rampTime ? candidateStrain * (t / rampTime) : candidateStrain,
-            t => t <= rampTime ? candidateStrain / rampTime : 0.0);
+            null,
+            null,
+            t => t <= 0.0 ? 0.0 : (t <= rampTime ? candidateStrain * (t / rampTime) : candidateStrain),
+            t => t < 0.0 || t > rampTime ? 0.0 : candidateStrain / rampTime);
 
         return new MechanicalParameter(0.0, strainFunction);
     }

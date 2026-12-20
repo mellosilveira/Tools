@@ -1,5 +1,5 @@
 using MelloSilveiraTools.Core.Pipelines.Models;
-using MelloSilveiraTools.Mathematics.Functions;
+using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 
@@ -22,29 +22,29 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
             if (input.NumberOfParameters > input.IndependentVariable.Length)
                 throw new ArgumentException("The number of constants to calculate cannot be greater than the number of points.");
 
-            double minX = input.IndependentVariable[0];
-            double maxX = input.IndependentVariable[^1];
-
             // 1. Analytical least-squares estimation via Vandermonde Matrix
-            (double[]? analyticalInitialParameters, double[]? diagonalInvJtJ) = CalculateAnalyticalParameters(input);
+            double tolerance = Math.Min(input.Tolerance, MathematicConstants.Tolerance);
+            (double[] Parameters, double[] DiagonalInvJtJ)? vandermondeFit = input.InitialParameters is null
+                ? VandermondeLeastSquares.Fit(input.IndependentVariable, input.DependentVariable, input.NumberOfParameters, input.ZeroBased, tolerance)
+                : null;
 
             // 2. Analytical shortcut evaluation
-            CurveFitOutput? analyticalOutput = TryEvaluateAnalyticalSolution(input, analyticalInitialParameters, diagonalInvJtJ, minX, maxX);
-            if (analyticalOutput is not null)
-                return analyticalOutput;
+            if (vandermondeFit is (double[] analyticalParameters, double[] diagonalInvJtJ))
+            {
+                CurveFitOutput? analyticalOutput = TryEvaluateAnalyticalSolution(input, analyticalParameters, diagonalInvJtJ);
+                if (analyticalOutput is not null)
+                    return analyticalOutput;
+            }
 
-            // 3. Fallback to iterative optimization via innerFitter initialized with the analytical Vandermonde parameters
-            double[] initialParameters = analyticalInitialParameters ?? [.. Enumerable.Repeat(1.0, input.NumberOfParameters)];
+            // 3. Fallback to iterative optimization initialized with analytical Vandermonde parameters when available
             fitInput = new()
             {
                 IndependentVariables = [input.IndependentVariable],
                 DependentVariable = input.DependentVariable,
-                Calculate = input.ZeroBased
-                    ? (p, xValues) => new PolynomialFunction([0.0, .. p], minX, maxX).Calculate(xValues[0])
-                    : (p, xValues) => new PolynomialFunction(p, minX, maxX).Calculate(xValues[0]),
-                LowerBounds = input.LowerBounds ?? [.. Enumerable.Repeat(double.MinValue, input.NumberOfParameters)],
-                UpperBounds = input.UpperBounds ?? [.. Enumerable.Repeat(double.MaxValue, input.NumberOfParameters)],
-                InitialParameters = initialParameters,
+                Calculate = (p, xValues) => EvaluatePolynomial(p, xValues[0], input.ZeroBased),
+                LowerBounds = input.LowerBounds ?? CreateFilledArray(input.NumberOfParameters, double.NegativeInfinity),
+                UpperBounds = input.UpperBounds ?? CreateFilledArray(input.NumberOfParameters, double.PositiveInfinity),
+                InitialParameters = input.InitialParameters ?? vandermondeFit?.Parameters ?? CreateFilledArray(input.NumberOfParameters, 1.0),
                 MaxIterations = input.MaxIterations,
                 Tolerance = input.Tolerance,
                 Profile = input.Profile,
@@ -54,21 +54,9 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
             };
 
             CurveFitOutput output = curveFitter.Fit(fitInput);
-
-            if (input.ZeroBased)
-            {
-                ParameterConfidenceInterval zeroParam = new(0, 0.0, 0.0, 0.0, 0.0, input.ConfidenceLevel);
-                List<ParameterConfidenceInterval> shifted = [zeroParam];
-                for (int i = 0; i < output.ConfidenceIntervals.Count; i++)
-                {
-                    ParameterConfidenceInterval interval = output.ConfidenceIntervals[i];
-                    shifted.Add(new ParameterConfidenceInterval(i + 1, interval.Value, interval.LowerBound, interval.UpperBound, interval.StandardError, interval.ConfidenceLevel));
-                }
-
-                return output with { ConfidenceIntervals = shifted };
-            }
-
-            return output;
+            return input.ZeroBased
+                ? output with { ConfidenceIntervals = ShiftZeroBasedIntervals(output.ConfidenceIntervals, input.ConfidenceLevel) }
+                : output;
         }
         catch (Exception ex)
         {
@@ -76,58 +64,52 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
         }
     }
 
-    private static (double[]? AnalyticalInitialParameters, double[]? DiagonalInvJtJ) CalculateAnalyticalParameters(MathematicalCurveFitInput input)
+    private static CurveFitOutput? TryEvaluateAnalyticalSolution(MathematicalCurveFitInput input, double[] analyticalParameters, double[] diagonalInvJtJ)
     {
-        if (input.InitialParameters is not null)
-            return (input.InitialParameters, null);
-
-        (double[] Parameters, double[] DiagonalInvJtJ)? vandermondeFit = VandermondeLeastSquares.Fit(input.IndependentVariable, input.DependentVariable, input.NumberOfParameters, input.ZeroBased, input.Tolerance);
-        return (vandermondeFit?.Parameters, vandermondeFit?.DiagonalInvJtJ);
-    }
-
-    private static CurveFitOutput? TryEvaluateAnalyticalSolution(
-        MathematicalCurveFitInput input,
-        double[]? analyticalParameters,
-        double[]? diagonalInvJtJ,
-        double minX,
-        double maxX)
-    {
-        if (analyticalParameters is null || input.InitialParameters is not null || input.Profile == CurveFitProfile.RuleConstrained)
+        if (input.Profile == CurveFitProfile.RuleConstrained || !AreWithinBounds(analyticalParameters, input.LowerBounds, input.UpperBounds))
             return null;
-
-        if (input.LowerBounds is not null)
-        {
-            for (int i = 0; i < analyticalParameters.Length; i++)
-            {
-                if (analyticalParameters[i] < input.LowerBounds[i])
-                    return null;
-            }
-        }
-
-        if (input.UpperBounds is not null)
-        {
-            for (int i = 0; i < analyticalParameters.Length; i++)
-            {
-                if (analyticalParameters[i] > input.UpperBounds[i])
-                    return null;
-            }
-        }
 
         if (input.ValidateParameters is not null && !input.ValidateParameters(analyticalParameters))
             return null;
 
+        (double residualSumOfSquares, double rSquared) = ComputeGoodnessOfFit(input, analyticalParameters);
+        if (input.TargetRSquared is not null && rSquared < input.TargetRSquared.Value)
+            return null;
+
+        List<ParameterConfidenceInterval> confidenceIntervals = BuildConfidenceIntervals(
+            analyticalParameters,
+            diagonalInvJtJ,
+            residualSumOfSquares,
+            input.IndependentVariable.Length,
+            input.ConfidenceLevel,
+            input.ZeroBased);
+
+        return new CurveFitOutput(confidenceIntervals, residualSumOfSquares, rSquared, 1);
+    }
+
+    private static bool AreWithinBounds(double[] parameters, double[]? lowerBounds, double[]? upperBounds)
+    {
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            double value = parameters[i];
+            if ((lowerBounds is not null && value < lowerBounds[i]) || (upperBounds is not null && value > upperBounds[i]))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static (double ResidualSumOfSquares, double RSquared) ComputeGoodnessOfFit(MathematicalCurveFitInput input, double[] parameters)
+    {
+        int n = input.IndependentVariable.Length;
         double residualSumOfSquares = 0.0;
         double sumY = 0.0;
-        int n = input.IndependentVariable.Length;
         for (int i = 0; i < n; i++)
         {
-            double x = input.IndependentVariable[i];
             double y = input.DependentVariable[i];
             sumY += y;
-            double yPred = input.ZeroBased
-                ? new PolynomialFunction([0.0, .. analyticalParameters], minX, maxX).Calculate(x)
-                : new PolynomialFunction(analyticalParameters, minX, maxX).Calculate(x);
-            double diff = y - yPred;
+            double predicted = EvaluatePolynomial(parameters, input.IndependentVariable[i], input.ZeroBased);
+            double diff = y - predicted;
             residualSumOfSquares += diff * diff;
         }
 
@@ -139,71 +121,67 @@ public sealed class PolynomialCurveFitter(ICurveFitter curveFitter) : IFunctionC
             tss += diff * diff;
         }
 
-        double rSquared = tss > input.Tolerance ? 1.0 - (residualSumOfSquares / tss) : 1.0;
-        if (rSquared < 0.0)
-            rSquared = 0.0;
+        double rSquared = tss > input.Tolerance
+            ? Math.Max(0.0, 1.0 - (residualSumOfSquares / tss))
+            : (residualSumOfSquares <= input.Tolerance ? 1.0 : 0.0);
 
-        if (input.TargetRSquared is not null && rSquared < input.TargetRSquared.Value)
-            return null;
+        return (residualSumOfSquares, rSquared);
+    }
 
-        int m = analyticalParameters.Length;
-        int degreesOfFreedom = n - m;
-        ParameterConfidenceInterval[] intervals = new ParameterConfidenceInterval[m];
+    private static List<ParameterConfidenceInterval> BuildConfidenceIntervals(double[] parameters, double[] diagonalInvJtJ, double residualSumOfSquares, int sampleCount, double confidenceLevel, bool zeroBased)
+    {
+        int m = parameters.Length;
+        int degreesOfFreedom = sampleCount - m;
+        bool hasStats = degreesOfFreedom > 0;
+        double sSquared = hasStats ? Math.Max(0.0, residualSumOfSquares / degreesOfFreedom) : 0.0;
+        double tCrit = hasStats
+            ? MathNet.Numerics.Distributions.StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, (1.0 + confidenceLevel) * 0.5)
+            : 0.0;
 
-        if (degreesOfFreedom <= 0 || diagonalInvJtJ is null)
+        int indexOffset = zeroBased ? 1 : 0;
+        List<ParameterConfidenceInterval> intervals = new(m + indexOffset);
+        if (zeroBased)
+            intervals.Add(new ParameterConfidenceInterval(0, 0.0, 0.0, 0.0, 0.0, confidenceLevel));
+
+        for (int j = 0; j < m; j++)
         {
-            for (int j = 0; j < m; j++)
-            {
-                intervals[j] = new ParameterConfidenceInterval(
-                    j,
-                    analyticalParameters[j],
-                    analyticalParameters[j],
-                    analyticalParameters[j],
-                    0.0,
-                    input.ConfidenceLevel);
-            }
-        }
-        else
-        {
-            double confidenceLevel = input.ConfidenceLevel;
-            double sSquared = Math.Max(0.0, residualSumOfSquares / degreesOfFreedom);
-            double alpha = 1.0 - input.ConfidenceLevel;
-            double pStudent = 1.0 - (alpha / 2.0);
-            double tCrit = MathNet.Numerics.Distributions.StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, pStudent);
-
-            for (int j = 0; j < m; j++)
-            {
-                double variance = Math.Max(0.0, diagonalInvJtJ[j] * sSquared);
-                double standardError = Math.Sqrt(variance);
-                double marginOfError = tCrit * standardError;
-                double paramVal = analyticalParameters[j];
-
-                intervals[j] = new ParameterConfidenceInterval(
-                    j,
-                    paramVal,
-                    paramVal - marginOfError,
-                    paramVal + marginOfError,
-                    standardError,
-                    confidenceLevel);
-            }
+            double standardError = hasStats ? Math.Sqrt(Math.Max(0.0, diagonalInvJtJ[j] * sSquared)) : 0.0;
+            double marginOfError = tCrit * standardError;
+            double value = parameters[j];
+            intervals.Add(new ParameterConfidenceInterval(j + indexOffset, value, value - marginOfError, value + marginOfError, standardError, confidenceLevel));
         }
 
-        List<ParameterConfidenceInterval> finalConfidenceIntervals;
-        if (input.ZeroBased)
-        {
-            ParameterConfidenceInterval zeroParam = new(0, 0.0, 0.0, 0.0, 0.0, input.ConfidenceLevel);
-            finalConfidenceIntervals = [zeroParam];
-            for (int j = 0; j < m; j++)
-            {
-                ParameterConfidenceInterval p = intervals[j];
-                finalConfidenceIntervals.Add(new ParameterConfidenceInterval(j + 1, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel));
-            }
-        }
-        else
-        {
-            finalConfidenceIntervals = [.. intervals];
-        }
+        return intervals;
+    }
 
-        return new CurveFitOutput(finalConfidenceIntervals, residualSumOfSquares, rSquared, 1);
+    private static List<ParameterConfidenceInterval> ShiftZeroBasedIntervals(
+        IReadOnlyList<ParameterConfidenceInterval> intervals,
+        double confidenceLevel)
+    {
+        List<ParameterConfidenceInterval> shifted = new(intervals.Count + 1)
+        {
+            new ParameterConfidenceInterval(0, 0.0, 0.0, 0.0, 0.0, confidenceLevel)
+        };
+
+        for (int i = 0; i < intervals.Count; i++)
+            shifted.Add(intervals[i] with { Index = i + 1 });
+
+        return shifted;
+    }
+
+    private static double EvaluatePolynomial(double[] coefficients, double x, bool zeroBased)
+    {
+        double value = coefficients[^1];
+        for (int i = coefficients.Length - 2; i >= 0; i--)
+            value = (value * x) + coefficients[i];
+
+        return zeroBased ? value * x : value;
+    }
+
+    private static double[] CreateFilledArray(int length, double value)
+    {
+        double[] array = new double[length];
+        Array.Fill(array, value);
+        return array;
     }
 }

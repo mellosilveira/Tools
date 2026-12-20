@@ -71,6 +71,27 @@ public interface IDataflowPipelineBuilder<THead, TTail>
     IDataflowPipelineBuilder<THead, TTail> AddFilterStep(Predicate<TTail> predicate, PipelineStepOptions options = default);
 
     /// <summary>
+    /// Conditionally applies one of two pipeline configuration branches at topology-build time.
+    /// </summary>
+    /// <typeparam name="TNextOut">The output type produced by the selected branch.</typeparam>
+    /// <param name="condition">Condition determining which branch to apply.</param>
+    /// <param name="whenTrue">Branch builder invoked when <paramref name="condition"/> is <see langword="true"/>.</param>
+    /// <param name="whenFalse">Branch builder invoked when <paramref name="condition"/> is <see langword="false"/>.</param>
+    /// <returns>The <see cref="IDataflowPipelineBuilder{THead, TNextOut}"/> returned by the selected branch.</returns>
+    IDataflowPipelineBuilder<THead, TNextOut> AddConditionalStep<TNextOut>(
+        bool condition,
+        Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> whenTrue,
+        Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> whenFalse);
+
+    /// <summary>
+    /// Conditionally applies a pipeline configuration branch at topology-build time when <paramref name="condition"/> is <see langword="true"/>.
+    /// </summary>
+    /// <param name="condition">Condition determining whether to apply <paramref name="whenTrue"/>.</param>
+    /// <param name="whenTrue">Branch builder invoked when <paramref name="condition"/> is <see langword="true"/>.</param>
+    /// <returns>The configured builder when <paramref name="condition"/> is <see langword="true"/>; otherwise, the current builder unchanged.</returns>
+    IDataflowPipelineBuilder<THead, TTail> AddConditionalStep(bool condition, Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TTail>> whenTrue);
+
+    /// <summary>
     /// Forks the pipeline into two parallel branches, processing the same payload concurrently, and joins the results into a Tuple.
     /// </summary>
     /// <typeparam name="TOut1">The output type produced by the first branch.</typeparam>

@@ -7,6 +7,7 @@ using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations;
@@ -84,7 +85,8 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(Mock.Of<IRepository>());
@@ -101,6 +103,10 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         Assert.IsType<MathNetCurveFitter>(provider.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.MathNet));
         Assert.IsType<MechanicalModelStepFactory>(provider.GetRequiredService<IMechanicalModelStepFactory>());
         Assert.IsType<PronySeriesCurveFitter>(provider.GetRequiredKeyedService<IMathExpressionCurveFitter>(MathExpressionType.PronySeries));
+        FunctionCurveFitterFactory functionFitterFactory = provider.GetRequiredService<FunctionCurveFitterFactory>();
+        Assert.IsType<LogarithmicCurveFitter>(functionFitterFactory.Create(FunctionType.Logarithmic));
+        Assert.IsType<ExponentialCurveFitter>(functionFitterFactory.Create(FunctionType.Exponential));
+        Assert.IsType<PolynomialCurveFitter>(functionFitterFactory.Create(FunctionType.Polynomial));
         Assert.IsType<LogarithmicCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Logarithmic));
         Assert.IsType<ExponentialCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Exponential));
         Assert.IsType<PolynomialCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Polynomial));
@@ -237,7 +243,8 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         services.AddMathematicsServices(new MathematicsSettings
         {
             DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
-            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
         });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(repoMock.Object);
@@ -256,7 +263,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             StrainFileLocation = "strain.csv",
             StressFileLocation = "stress.csv",
             MechanicalModelName = nameof(MechanicalModel.Fung),
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.9,
             ConfidenceLevel = 0.95,
@@ -306,17 +313,6 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
                 return new CurveFitOutput(cis, 0.001, 0.99, 5);
             });
 
-        Mock<IMathExpressionCurveFitter> fastPronyMock = new();
-        fastPronyMock
-            .Setup(f => f.Fit(It.IsAny<MathematicalCurveFitInput>()))
-            .Returns((MathematicalCurveFitInput inp) =>
-            {
-                _ = inp.ValidateParameters?.Invoke(inp.InitialParameters!);
-                _ = inp.ValidateParameters?.Invoke([0.5, 0.2, -0.5, 0.15, -0.1, 0.15, -0.01]);
-                List<ParameterConfidenceInterval> cis = [.. inp.InitialParameters!.Select((v, idx) => new ParameterConfidenceInterval(idx, v, v, v, 0.0, 0.95))];
-                return new CurveFitOutput(cis, 0.001, 0.99, 5);
-            });
-
         CurveSegment rampSeg = new()
         {
             Type = SegmentType.Ramp,
@@ -339,9 +335,11 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             ExperimentalStress = [10.0, 8.0, 7.0, 6.5]
         };
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep fungStep = new(
+        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep fungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator>(),
             fastFitterMock.Object,
+            new GoodnessOfFitCalculator(),
+            [SegmentType.Ramp, SegmentType.Relaxation],
             0.9,
             0.95);
 
@@ -351,10 +349,11 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             fungRampOutputs.Add(item);
         Assert.Equal(2, fungRampOutputs.Count);
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep simpFungStep = new(
+        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungCurveFitterStep simpFungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator>(),
             fastFitterMock.Object,
-            fastPronyMock.Object,
+            new GoodnessOfFitCalculator(),
+            [SegmentType.Ramp, SegmentType.Relaxation],
             0.9,
             0.95);
 
