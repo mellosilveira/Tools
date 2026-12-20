@@ -86,9 +86,15 @@ public sealed class QuasiLinearAndFungModelCalculatorTests
         // Assigning ViscoelasticEffect.Creep throws NotSupportedException on MechanicalModelInput
         Assert.Throws<NotSupportedException>(() => CreateFungInput(ViscoelasticEffect.Creep, RampTimeConsideration.Disregard));
 
-        // ConsiderWithoutViscoelasticEffect (before and after rampTime)
+        // ConsiderWithoutViscoelasticEffect (initial step strain jump at t = 0 + ramp evolution)
         MechanicalModelInput<FungConstitutiveParameters> withoutVe = CreateFungInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, rampTime: 0.3);
-        Assert.Equal(0.0, calc.CalculateStress(withoutVe, 0.0));
+        double expectedInitialJumpStress = 2.0 * (Math.Exp(5.0 * 0.05) - 1.0);
+        Assert.Equal(expectedInitialJumpStress, calc.CalculateStress(withoutVe, 0.0), 10);
+        MechanicalModelInput<FungConstitutiveParameters> zeroOriginInput = withoutVe with
+        {
+            Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.05]))
+        };
+        Assert.Equal(0.0, calc.CalculateStress(zeroOriginInput, 0.0));
         Assert.True(calc.CalculateStress(withoutVe, 0.2) > 0);
         Assert.True(calc.CalculateStress(withoutVe, 0.6) > 0);
         Assert.True(calc.CalculateForce(withoutVe, 0.3) > 0);

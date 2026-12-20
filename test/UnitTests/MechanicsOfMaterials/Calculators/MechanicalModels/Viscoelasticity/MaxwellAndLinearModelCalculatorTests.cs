@@ -63,17 +63,19 @@ public sealed class MaxwellAndLinearModelCalculatorTests
         // Assigning ViscoelasticEffect.Creep throws NotSupportedException on MechanicalModelInput
         Assert.Throws<NotSupportedException>(() => CreateInput(ViscoelasticEffect.Creep, RampTimeConsideration.Disregard));
 
-        // ConsiderWithViscoelasticEffect (uses root-finding with parameterized ramp history for inverse strain/displacement)
+        // ConsiderWithViscoelasticEffect (includes instantaneous jump G(0) * eps(0) at t = 0, and 0 when eps(0) = 0)
         MechanicalModelInput<MaxwellConstitutiveParameters> consider = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampTime: 0.3);
-        Assert.Equal(0.0, calc.CalculateForce(consider, 0.0));
+        Assert.Equal(10.0, calc.CalculateStress(consider, 0.0), 10);
+        Assert.Equal(0.0, calc.CalculateForce(consider with { Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.05])) }, 0.0));
         Assert.True(calc.CalculateForce(consider, 0.5) > 0);
         Assert.True(calc.CalculateStress(consider, 0.5) > 0);
         Assert.True(calc.CalculateStrain(consider, 0.5) > 0);
         Assert.True(calc.CalculateDisplacement(consider, 0.5) > 0);
 
-        // ConsiderWithoutViscoelasticEffect (delays viscoelastic relaxation until after rampTime)
+        // ConsiderWithoutViscoelasticEffect (delays viscoelastic relaxation until after rampTime; preserves jump G(0) * eps(0) at t = 0)
         MechanicalModelInput<MaxwellConstitutiveParameters> withoutVe = CreateInput(ViscoelasticEffect.Relaxation, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, rampTime: 0.3);
-        Assert.Equal(0.0, calc.CalculateForce(withoutVe, 0.0));
+        Assert.Equal(10.0, calc.CalculateStress(withoutVe, 0.0), 10);
+        Assert.Equal(0.0, calc.CalculateForce(withoutVe with { Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.05])) }, 0.0));
         Assert.True(calc.CalculateForce(withoutVe, 0.5) > 0);
         Assert.True(calc.CalculateDisplacement(withoutVe, 0.5) > 0);
         Assert.True(calc.CalculateStress(withoutVe, 0.5) > 0);

@@ -18,9 +18,10 @@ public sealed class GaussLegendreIntegrationTests
 
         // Integral of (3*x^4 - 2*x^2 + 1) on [0, 2] = 3*(32/5) - 2*(8/3) + 2 = 19.2 - 5.3333333333 + 2 = 15.8666666667
         double result = integration.Calculate(
-            x =>
+            (Lower: lower, Upper: upper),
+            static (state, x) =>
             {
-                Assert.True(x > lower && x < upper, $"Endpoint {x} must never be evaluated by Gauss-Legendre quadrature.");
+                Assert.True(x > state.Lower && x < state.Upper, $"Endpoint {x} must never be evaluated by Gauss-Legendre quadrature.");
                 return (3.0 * Math.Pow(x, 4)) - (2.0 * x * x) + 1.0;
             },
             new IntegralInput(lower, upper, 0.25));
@@ -38,7 +39,8 @@ public sealed class GaussLegendreIntegrationTests
 
         // Integral of (t - tau)^(-n) on [0, t] = t^(1 - n) / (1 - n) = 1 / 0.92
         double numerical = integration.Calculate(
-            tau => Math.Pow(t - tau, -n),
+            (T: t, N: n),
+            static (state, tau) => Math.Pow(state.T - tau, -state.N),
             new IntegralInput(0.0, t, 0.01));
 
         double analytical = Math.Pow(t, 1.0 - n) / (1.0 - n);
@@ -50,7 +52,22 @@ public sealed class GaussLegendreIntegrationTests
     public void Calculate_ZeroOrNonPositiveDomain_ReturnsZero()
     {
         GaussLegendreIntegration integration = new();
-        Assert.Equal(0.0, integration.Calculate(static x => x, new IntegralInput(0.0, 0.0, 0.1)));
-        Assert.Equal(0.0, integration.Calculate(static x => x, new IntegralInput(1.0, 0.5, 0.1)));
+        Assert.Equal(0.0, integration.Calculate(0, static (_, x) => x, new IntegralInput(0.0, 0.0, 0.1)));
+        Assert.Equal(0.0, integration.Calculate(0, static (_, x) => x, new IntegralInput(1.0, 0.5, 0.1)));
+    }
+
+    [Fact]
+    public void Calculate_WithState_ProducesExactIntegral()
+    {
+        GaussLegendreIntegration integration = new();
+        (double Scale, double Shift) coefficients = (3.0, 1.0);
+
+        // Integral of (3 * x^2 + 1) on [0, 2] = [x^3 + x]_0^2 = 10.0
+        double result = integration.Calculate(
+            coefficients,
+            static (state, x) => (state.Scale * x * x) + state.Shift,
+            new IntegralInput(0.0, 2.0, 0.25));
+
+        Assert.Equal(10.0, result, precision: 10);
     }
 }

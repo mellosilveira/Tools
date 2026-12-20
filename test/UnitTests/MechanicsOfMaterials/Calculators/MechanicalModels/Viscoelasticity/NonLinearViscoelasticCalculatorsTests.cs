@@ -45,7 +45,7 @@ public sealed class NonLinearViscoelasticCalculatorsTests
                 TransientRelaxationFunction = new PowerLaw([5.0, -0.2])
             },
             Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0001, Vector3D.Empty),
-            Strain = new MechanicalParameter(0.1, new PolynomialFunction([0.0, 0.05])),
+            Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.05])),
             Stress = new MechanicalParameter(1.5),
             TimeStep = 0.0625
         };
@@ -66,7 +66,7 @@ public sealed class NonLinearViscoelasticCalculatorsTests
                 StressRelaxationRate = new PolynomialFunction([0.2, 0.05])
             },
             Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0001, Vector3D.Empty),
-            Strain = new MechanicalParameter(0.1, new PolynomialFunction([0.0, 0.05])),
+            Strain = new MechanicalParameter(0.0, new PolynomialFunction([0.0, 0.05])),
             Stress = new MechanicalParameter(5.0),
             TimeStep = 0.0625
         };
@@ -104,6 +104,90 @@ public sealed class NonLinearViscoelasticCalculatorsTests
         MechanicalModelInput<SchaperyConstitutiveParameters> invalidRamp = CreateSchaperyInput(ViscoelasticEffect.Relaxation, (RampTimeConsideration)999);
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateForce(invalidRamp, 0.25));
         Assert.Throws<ArgumentOutOfRangeException>(() => calc.CalculateStress(invalidRamp, 0.25));
+    }
+
+    /// <summary>
+    /// Verifies <see cref="SchaperyModelCalculator.CalculateStress"/> returns the exact finite equilibrium stress
+    /// for constant strain with a positive power-law exponent when evaluated with closed <see cref="SimpsonRuleIntegration"/>.
+    /// </summary>
+    [Fact]
+    public void SchaperyModelCalculator_ConstantStrainWithPositivePowerLawExponent_ReturnsExactEquilibriumStress()
+    {
+        SchaperyModelCalculator calc = CreateSchaperyCalculator();
+        const double constantStrain = 0.02;
+        const double equilibriumModulus = 10.0;
+        PolynomialFunction he = new([1.0, 5.0]);
+
+        MechanicalModelInput<SchaperyConstitutiveParameters> input = new()
+        {
+            MechanicalModelName = nameof(MechanicalModel.Schapery),
+            AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
+            ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
+            RampTime = 1.0,
+            ConstitutiveParameters = new SchaperyConstitutiveParameters
+            {
+                Ge = equilibriumModulus,
+                He = he,
+                H1 = new ConstantFunction(1.0),
+                H2 = new ConstantFunction(1.0),
+                TransientRelaxationFunction = new PowerLaw([3.0, 0.15])
+            },
+            Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0001, Vector3D.Empty),
+            Strain = new MechanicalParameter(constantStrain),
+            Stress = new MechanicalParameter(0.0),
+            TimeStep = 0.0625
+        };
+
+        double expectedStress = he.Calculate(constantStrain) * equilibriumModulus * constantStrain;
+        double stressAtZero = calc.CalculateStress(input, 0.0);
+        double stressAtFive = calc.CalculateStress(input, 5.0);
+
+        Assert.True(double.IsFinite(stressAtZero));
+        Assert.Equal(expectedStress, stressAtZero, 10);
+        Assert.True(double.IsFinite(stressAtFive));
+        Assert.Equal(expectedStress, stressAtFive, 10);
+    }
+
+    /// <summary>
+    /// Verifies <see cref="SchaperyModelCalculator.CalculateStress"/> returns the non-zero pre-strain equilibrium stress
+    /// at <c>t = 0.0</c> under <see cref="RampTimeConsideration.ConsiderWithViscoelasticEffect"/>.
+    /// </summary>
+    [Fact]
+    public void SchaperyModelCalculator_ConsiderWithViscoelasticEffectAndPreStrainAtZeroTime_ReturnsPreStrainEquilibriumStress()
+    {
+        SchaperyModelCalculator calc = CreateSchaperyCalculator();
+        const double preStrain = 0.02;
+        const double equilibriumModulus = 10.0;
+        PolynomialFunction he = new([1.0, 5.0]);
+
+        MechanicalModelInput<SchaperyConstitutiveParameters> input = new()
+        {
+            MechanicalModelName = nameof(MechanicalModel.Schapery),
+            AcceptedStrainRange = new AcceptedRange(-1.0, 1.0),
+            ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
+            RampTime = 0.5,
+            ConstitutiveParameters = new SchaperyConstitutiveParameters
+            {
+                Ge = equilibriumModulus,
+                He = he,
+                H1 = new ConstantFunction(1.0),
+                H2 = new ConstantFunction(1.0),
+                TransientRelaxationFunction = new PowerLaw([3.0, 0.15])
+            },
+            Specimen = new SpecimenParameter(false, false, 0.0, 0.1, 0.0001, Vector3D.Empty),
+            Strain = new MechanicalParameter(preStrain, new PolynomialFunction([0.0, 0.05])),
+            Stress = new MechanicalParameter(0.0),
+            TimeStep = 0.0625
+        };
+
+        double expectedStress = he.Calculate(preStrain) * equilibriumModulus * preStrain;
+        double stressAtZero = calc.CalculateStress(input, 0.0);
+
+        Assert.True(double.IsFinite(stressAtZero));
+        Assert.True(stressAtZero > 0.0);
+        Assert.Equal(expectedStress, stressAtZero, 10);
     }
 
     [Fact]

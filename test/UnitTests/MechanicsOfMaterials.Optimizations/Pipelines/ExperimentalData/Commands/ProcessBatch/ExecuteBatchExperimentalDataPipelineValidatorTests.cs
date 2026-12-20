@@ -127,31 +127,4 @@ public sealed class ExecuteBatchExperimentalDataPipelineValidatorTests
         Assert.Contains("Group at index 0 requires a positive StrainStorageEntryId when specified.", invalidResult.Messages);
         Assert.Contains("Group at index 0 requires a positive StressStorageEntryId when specified.", invalidResult.Messages);
     }
-
-    [Fact]
-    public async Task Validate_CustomTargetSegmentsRule_AppliesInjectedRulesToBatchRequests()
-    {
-        ExecuteBatchExperimentalDataPipelineValidator validator = new([new QuasiLinearTargetSegmentsRule()]);
-
-        ExecuteBatchExperimentalDataPipelineRequest request = new()
-        {
-            MechanicalModelName = "Fung",
-            TargetSegments = [SegmentType.Relaxation],
-            Groups =
-            [
-                new ExperimentalDataGroupRequest
-                {
-                    StrainFileLocation = "strain.csv",
-                    StressFileLocation = "stress.csv"
-                }
-            ]
-        };
-
-        Result result = await validator.ValidateAsync(request);
-
-        Assert.False(result.Success);
-        Assert.Contains(
-            "TargetSegments for QLV models (Fung and SimplifiedFung) must be [Ramp, Relaxation], [Ramp, Relaxation, Descent], or [Ramp, Relaxation, Descent, Recovery].",
-            result.Messages);
-    }
 }

@@ -59,16 +59,16 @@ public sealed class OptimizationsExtensionsTests
         Assert.Equal([3.5, 10.0], times[1]);
 
         Assert.Equal(2.5, new CurveSegment[] { relax1, ramp1 }.GetFirstRampTime());
-        Assert.Null(new CurveSegment[] { relax1 }.GetFirstRampTime());
+        Assert.Throws<InvalidOperationException>(() => new CurveSegment[] { relax1 }.GetFirstRampTime());
 
-        CurveSegment emptyRamp = new()
+        CurveSegment zeroDurationRamp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
+            TimePoints = [1.0],
+            ExperimentalStrain = [0.01],
+            ExperimentalStress = [1.0]
         };
-        Assert.Null(new CurveSegment[] { emptyRamp }.GetFirstRampTime());
+        Assert.Equal(0.0, new CurveSegment[] { zeroDurationRamp }.GetFirstRampTime());
     }
 
     /// <summary>
@@ -107,7 +107,7 @@ public sealed class OptimizationsExtensionsTests
         Assert.Equal([5.0], noStepOrFactorWithFinal.GenerateValues());
 
         CurveSegment[] emptySegments = [];
-        Assert.Null(emptySegments.GetFirstRampTime());
+        Assert.Throws<InvalidOperationException>(() => emptySegments.GetFirstRampTime());
         Assert.Equal(0.0, emptySegments.CalculateAverageTimeStep());
 
         CurveSegment singlePointSegment = new()

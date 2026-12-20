@@ -15,6 +15,10 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -61,7 +65,7 @@ public sealed class MechanicalModelStepFactoryTests
     }
 
     /// <summary>
-    /// Verifies QLV models (Fung and SimplifiedFung) accept [Ramp, Relaxation], [Ramp, Relaxation, Descent], and [Ramp, Relaxation, Descent, Recovery].
+    /// Verifies QLV models (Fung and SimplifiedFung) return their unified step across [Ramp, Relaxation] and [Ramp, Relaxation, Descent, Recovery].
     /// </summary>
     [Theory]
     [InlineData(nameof(MechanicalModel.Fung), typeof(FungCurveFitterStep), CurveFitterType.Alglib, 0.95, 0.99)]
@@ -69,20 +73,18 @@ public sealed class MechanicalModelStepFactoryTests
     [InlineData(nameof(MechanicalModel.SimplifiedFung), typeof(SimplifiedFungCurveFitterStep), CurveFitterType.Alglib, 0.94, 0.95)]
     public void CreateCurveFitterStep_QlvSupportedCombinations_ReturnsExpectedStep(
         string modelName,
-        Type expectedType,
+        Type expectedStepType,
         CurveFitterType fitterType,
         double targetRSquared,
         double confidenceLevel)
     {
         MechanicalModelStepFactory factory = CreateFactory();
 
-        IMechanicalModelCurveFitterStep rampRelax = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation], fitterType, targetRSquared, confidenceLevel);
-        IMechanicalModelCurveFitterStep rampRelaxDescent = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent], fitterType, targetRSquared, confidenceLevel);
-        IMechanicalModelCurveFitterStep fullCycle = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery], fitterType, targetRSquared, confidenceLevel);
+        IMechanicalModelCurveFitterStep rampRelax = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation], fitterType, targetRSquared, confidenceLevel).Step;
+        IMechanicalModelCurveFitterStep fullCycle = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery], fitterType, targetRSquared, confidenceLevel).Step;
 
-        Assert.IsType(expectedType, rampRelax);
-        Assert.IsType(expectedType, rampRelaxDescent);
-        Assert.IsType(expectedType, fullCycle);
+        Assert.IsType(expectedStepType, rampRelax);
+        Assert.IsType(expectedStepType, fullCycle);
         MechanicalModelCurveFitterStepBase typedStep = Assert.IsAssignableFrom<MechanicalModelCurveFitterStepBase>(rampRelax);
         Assert.Equal(targetRSquared, typedStep.TargetRSquared);
         Assert.Equal(confidenceLevel, typedStep.ConfidenceLevel);
@@ -99,10 +101,10 @@ public sealed class MechanicalModelStepFactoryTests
     {
         MechanicalModelStepFactory factory = CreateFactory();
 
-        IMechanicalModelCurveFitterStep rampOnly = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp], CurveFitterType.Alglib, 0.95, 0.95);
-        IMechanicalModelCurveFitterStep relaxationOnly = factory.CreateCurveFitterStep(modelName, [SegmentType.Relaxation], CurveFitterType.MathNet, 0.93, 0.90);
-        IMechanicalModelCurveFitterStep coupled = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation], CurveFitterType.Alglib, 0.95);
-        IMechanicalModelCurveFitterStep fullCycle = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery], CurveFitterType.Alglib, 0.95);
+        IMechanicalModelCurveFitterStep rampOnly = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp], CurveFitterType.Alglib, 0.95, 0.95).Step;
+        IMechanicalModelCurveFitterStep relaxationOnly = factory.CreateCurveFitterStep(modelName, [SegmentType.Relaxation], CurveFitterType.MathNet, 0.93, 0.90).Step;
+        IMechanicalModelCurveFitterStep coupled = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation], CurveFitterType.Alglib, 0.95).Step;
+        IMechanicalModelCurveFitterStep fullCycle = factory.CreateCurveFitterStep(modelName, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery], CurveFitterType.Alglib, 0.95).Step;
 
         Assert.IsType(expectedType, rampOnly);
         Assert.IsType(expectedType, relaxationOnly);

@@ -212,45 +212,39 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
         ];
         Assert.NotEmpty(segments);
 
-        IMechanicalModelStepFactory stepFactory = _serviceProvider.GetRequiredService<IMechanicalModelStepFactory>();
+        MechanicalModelStepFactory stepFactory = _serviceProvider.GetRequiredService<MechanicalModelStepFactory>();
         IRepository repository = _serviceProvider.GetRequiredService<IRepository>();
         ILoggerFactory loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
 
         string expId = $"softtissue-fung-{Guid.NewGuid():N}";
-        await using IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
+        (IMechanicalModelCurveFitterStep fitterStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) = stepFactory.CreateCurveFitterStep(
             nameof(MechanicalModel.Fung),
             [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType.Alglib,
             targetRSquared: 0.85);
-        using CurveFitOutputIdentifierBuilderStep idBuilder = new();
-        await using CurveFitOutputPersistenceStep persistenceStep = new(
-            loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(),
-            repository,
-            expId,
-            nameof(MechanicalModel.Fung));
-
         List<MechanicalModelCurveFitOutput> outputs = [];
-        foreach (CurveSegment segment in segments)
+        await using (fitterStep)
         {
-            await foreach (MechanicalModelCurveFitOutput output in fitterStep.ExecuteAsync(segment, CancellationToken.None))
-            {
-                outputs.Add(output);
-                string fitId = idBuilder.Execute(output);
-                await persistenceStep.ExecuteAsync((fitId, output));
-            }
-        }
+            using CurveFitOutputIdentifierBuilderStep idBuilder = new();
+            await using CurveFitOutputPersistenceStep persistenceStep = new(
+                loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(),
+                repository,
+                expId,
+                nameof(MechanicalModel.Fung));
 
-        await foreach (MechanicalModelCurveFitOutput output in fitterStep.ExecuteAsync(new CurveSegment
-        {
-            Type = SegmentType.Unknown,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
-        }, CancellationToken.None))
-        {
-            outputs.Add(output);
-            string fitId = idBuilder.Execute(output);
-            await persistenceStep.ExecuteAsync((fitId, output));
+            foreach (CurveSegment segment in segments)
+            {
+                CurveSegment[]? completedCycle = aggregateSegments(segment);
+                if (completedCycle is null)
+                    continue;
+
+                await foreach (MechanicalModelCurveFitOutput output in fitterStep.ExecuteAsync(completedCycle, CancellationToken.None))
+                {
+                    outputs.Add(output);
+                    string fitId = idBuilder.Execute(output);
+                    await persistenceStep.ExecuteAsync((fitId, output));
+                }
+            }
         }
 
         Assert.NotEmpty(outputs);

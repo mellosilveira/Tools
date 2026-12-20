@@ -370,47 +370,38 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
         IReadOnlyList<(string GroupName, CurveSegment[] Segments)> groups = await AcceptanceTestHelpers.LoadSegmentGroupsForPrefixAsync($"{modelName}RelaxationOnly", useSharedFiles: true);
         (_, CurveSegment[] segments) = groups.First(g => g.Segments.Count(s => s.Type == SegmentType.Relaxation) >= 4);
 
-        IMechanicalModelStepFactory stepFactory = _serviceProvider.GetRequiredService<IMechanicalModelStepFactory>();
+        MechanicalModelStepFactory stepFactory = _serviceProvider.GetRequiredService<MechanicalModelStepFactory>();
         IRepository repository = _serviceProvider.GetRequiredService<IRepository>();
         ILoggerFactory loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
 
-        await using IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
+        (IMechanicalModelCurveFitterStep fitterStep, _) = stepFactory.CreateCurveFitterStep(
             modelName,
             [SegmentType.Relaxation],
             CurveFitterType.Alglib,
             targetRSquared: 0.85,
             confidenceLevel: 0.95);
-        using CurveFitOutputIdentifierBuilderStep idBuilder = new();
-        await using CurveFitOutputPersistenceStep fitPersistence = new(
-            loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(),
-            repository,
-            experimentalIdentifier,
-            modelName);
-
-        List<MechanicalModelCurveFitOutput> outputs = [];
-        foreach (CurveSegment segment in segments)
+        MechanicalModelCurveFitOutput selectedFit;
+        await using (fitterStep)
         {
-            await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(segment, CancellationToken.None))
+            using CurveFitOutputIdentifierBuilderStep idBuilder = new();
+            await using CurveFitOutputPersistenceStep fitPersistence = new(
+                loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(),
+                repository,
+                experimentalIdentifier,
+                modelName);
+
+            List<MechanicalModelCurveFitOutput> outputs = [];
+            await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(segments, CancellationToken.None))
             {
                 outputs.Add(fitOutput);
             }
+
+            Assert.NotEmpty(outputs);
+            selectedFit = outputs[^1];
+            string fitIdentifier = idBuilder.Execute(selectedFit);
+            await fitPersistence.ExecuteAsync((fitIdentifier, selectedFit));
         }
 
-        await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(new CurveSegment
-        {
-            Type = SegmentType.Unknown,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
-        }, CancellationToken.None))
-        {
-            outputs.Add(fitOutput);
-        }
-
-        Assert.NotEmpty(outputs);
-        MechanicalModelCurveFitOutput selectedFit = outputs[^1];
-        string fitIdentifier = idBuilder.Execute(selectedFit);
-        await fitPersistence.ExecuteAsync((fitIdentifier, selectedFit));
         Assert.Contains(_persistedCurveFits, c => c.ExternalIdentifier == experimentalIdentifier && c.MechanicalModelName == modelName);
 
         // Arrange Step 2: Run parametric sweep directly using the fitted constitutive baseline

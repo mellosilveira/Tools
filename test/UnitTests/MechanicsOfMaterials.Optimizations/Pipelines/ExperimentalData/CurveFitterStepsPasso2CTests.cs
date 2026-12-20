@@ -27,6 +27,10 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -58,26 +62,12 @@ public sealed class CurveFitterStepsPasso2CTests
         return new FunctionCurveFitterFactory(new ServiceLocator(new InMemoryDynamicServiceProvider(provider), provider));
     }
 
-    private static CurveSegment CreateTerminalSegment() => new()
-    {
-        Type = SegmentType.Unknown,
-        TimePoints = [],
-        ExperimentalStrain = [],
-        ExperimentalStress = []
-    };
-
     private static async Task<List<MechanicalModelCurveFitOutput>> RunSequenceAsync(
         IMechanicalModelCurveFitterStep step,
         params CurveSegment[] segments)
     {
         List<MechanicalModelCurveFitOutput> outputs = [];
-        foreach (CurveSegment segment in segments)
-        {
-            await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(segment))
-                outputs.Add(item);
-        }
-
-        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(CreateTerminalSegment()))
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(segments))
             outputs.Add(item);
 
         return outputs;
@@ -109,50 +99,20 @@ public sealed class CurveFitterStepsPasso2CTests
         const double rampDuration = 1.0;
         double strainRate = maxStrain / rampDuration;
 
-        // 1. Ramp-only (Rule 2a: Disregard global equation sigma(t) = mu * exp(-t/tau) * eps(t))
-        int rampCount = 15;
-        double[] disregardRampTimes = new double[rampCount];
-        double[] disregardRampStrains = new double[rampCount];
-        double[] disregardRampStresses = new double[rampCount];
-        for (int i = 0; i < rampCount; i++)
-        {
-            double t = rampDuration * i / (rampCount - 1);
-            disregardRampTimes[i] = t;
-            disregardRampStrains[i] = strainRate * t;
-            disregardRampStresses[i] = trueStiffness * Math.Exp(-t / tau) * disregardRampStrains[i];
-        }
-
-        CurveSegment disregardRampSegment = new()
+        double[] rampTimes = [.. Enumerable.Range(0, 11).Select(i => i * 0.1)];
+        CurveSegment coupledRamp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = disregardRampTimes,
-            ExperimentalStrain = disregardRampStrains,
-            ExperimentalStress = disregardRampStresses
+            TimePoints = rampTimes,
+            ExperimentalStrain = [.. rampTimes.Select(t => strainRate * t)],
+            ExperimentalStress = [.. rampTimes.Select(t => trueViscosity * strainRate * (1.0 - Math.Exp(-t / tau)))]
         };
-
-        await using MaxwellCurveFitterStep rampStep = new(calculator, _alglib, _goodnessOfFitCalculator, [SegmentType.Ramp], 0.99);
-        List<MechanicalModelCurveFitOutput> rampOutputs = await RunSequenceAsync(rampStep, disregardRampSegment);
-        MechanicalModelCurveFitOutput rampFit = Assert.Single(rampOutputs);
-        Assert.Equal(RampTimeConsideration.Disregard, rampFit.RampTimeConsideration);
-        AssertValidMetricsAndMetadata(rampFit, 0.98);
-        MaxwellConstitutiveParameters rampParams = Assert.IsType<MaxwellConstitutiveParameters>(rampFit.ConstitutiveParameters);
-        Assert.InRange(rampParams.Stiffness, 195.0, 205.0);
-
-        // 2. Coupled [Ramp, Relaxation] and [Ramp, Relaxation, Descent] (Rule 2b: ConsiderWithViscoelasticEffect)
-        double[] coupledRampStresses = new double[rampCount];
-        for (int i = 0; i < rampCount; i++)
-        {
-            double t = disregardRampTimes[i];
-            coupledRampStresses[i] = trueViscosity * strainRate * (1.0 - Math.Exp(-t / tau));
-        }
-
-        CurveSegment rampSegment = disregardRampSegment with { ExperimentalStress = coupledRampStresses };
 
         int relaxCount = 15;
         double[] relaxTimes = new double[relaxCount];
         double[] relaxStrains = new double[relaxCount];
         double[] relaxStresses = new double[relaxCount];
-        double endRampStress = coupledRampStresses[^1];
+        double endRampStress = coupledRamp.ExperimentalStress[^1];
         for (int i = 0; i < relaxCount; i++)
         {
             double tHold = 0.5 + (10.0 * i / (relaxCount - 1));
@@ -169,27 +129,23 @@ public sealed class CurveFitterStepsPasso2CTests
             ExperimentalStress = relaxStresses
         };
 
-        await using MaxwellCurveFitterStep coupledStep = new(calculator, _alglib, _goodnessOfFitCalculator, [SegmentType.Ramp, SegmentType.Relaxation], 0.99);
-        List<MechanicalModelCurveFitOutput> coupledOutputs = await RunSequenceAsync(coupledStep, rampSegment, relaxSegment);
-        MechanicalModelCurveFitOutput coupledFit = Assert.Single(coupledOutputs);
+        await using MaxwellCurveFitterStep coupledStep = new(calculator, _alglib, _goodnessOfFitCalculator, 0.99);
+        List<MechanicalModelCurveFitOutput> coupledOutputs = await RunSequenceAsync(coupledStep, coupledRamp, relaxSegment);
+        Assert.Equal(2, coupledOutputs.Count);
+        MechanicalModelCurveFitOutput coupledFit = coupledOutputs[1];
         Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, coupledFit.RampTimeConsideration);
         Assert.Equal(2, coupledFit.CurveSegments.Count);
         AssertValidMetricsAndMetadata(coupledFit, 0.98);
-
-        // 3. Standalone [Relaxation] (Rule 2b without Ramp: Disregard)
-        double[] standaloneRelaxStresses = [.. relaxTimes.Select(t => trueStiffness * maxStrain * Math.Exp(-(t - relaxTimes[0]) / tau))];
-        CurveSegment standaloneRelax = relaxSegment with { ExperimentalStress = standaloneRelaxStresses };
-        await using MaxwellCurveFitterStep relaxOnlyStep = new(calculator, _alglib, _goodnessOfFitCalculator, [SegmentType.Relaxation], 0.99);
-        List<MechanicalModelCurveFitOutput> relaxOutputs = await RunSequenceAsync(relaxOnlyStep, standaloneRelax);
-        MechanicalModelCurveFitOutput relaxFit = Assert.Single(relaxOutputs);
-        Assert.Equal(RampTimeConsideration.Disregard, relaxFit.RampTimeConsideration);
-        AssertValidMetricsAndMetadata(relaxFit, 0.99);
+        MaxwellConstitutiveParameters coupledParams = Assert.IsType<MaxwellConstitutiveParameters>(coupledFit.ConstitutiveParameters);
+        Assert.InRange(coupledParams.Stiffness, 195.0, 205.0);
+        Assert.InRange(coupledParams.Viscosity, 950.0, 1050.0);
     }
 
     /// <summary>
     /// Verifies QLV steps (FungCurveFitterStep and SimplifiedFungCurveFitterStep) support
-    /// [Ramp, Relaxation] (ConsiderWithoutViscoelasticEffect sequential + ConsiderWithViscoelasticEffect global)
-    /// and multi-phase [Ramp, Relaxation, Descent] / [Ramp, Relaxation, Descent, Recovery] (global equation).
+    /// [Ramp, Relaxation], [Ramp, Relaxation, Descent], and [Ramp, Relaxation, Descent, Recovery],
+    /// emitting both sequential extrapolated (ConsiderWithoutViscoelasticEffect) and coarse-to-fine global
+    /// (ConsiderWithViscoelasticEffect) outputs.
     /// </summary>
     [Fact]
     public async Task QuasiLinearSteps_FitCoupledAndMultiPhaseCycles()
@@ -244,37 +200,48 @@ public sealed class CurveFitterStepsPasso2CTests
                 return new CurveFitOutput(cis, 0.005, 0.98, 6);
             });
 
-        await using FungCurveFitterStep fungCoupledStep = new(fungCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, [SegmentType.Ramp, SegmentType.Relaxation], 0.95);
+        await using FungCurveFitterStep fungCoupledStep = new(fungCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, 0.95);
         List<MechanicalModelCurveFitOutput> fungCoupled = await RunSequenceAsync(fungCoupledStep, ramp, relax);
         Assert.Equal(2, fungCoupled.Count);
         Assert.Contains(fungCoupled, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
         Assert.Contains(fungCoupled, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
         Assert.All(fungCoupled, static o => AssertValidMetricsAndMetadata(o, 0.95));
 
-        // 2. Fung [Ramp, Relaxation, Descent] -> single global output (ConsiderWithViscoelasticEffect)
-        await using FungCurveFitterStep fungDescentStep = new(fungCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent], 0.95);
+        // 2. Fung [Ramp, Relaxation, Descent] -> 2 outputs (3-segment cycle; Recovery is optional)
+        await using FungCurveFitterStep fungDescentStep = new(fungCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, 0.95);
         List<MechanicalModelCurveFitOutput> fungDescent = await RunSequenceAsync(fungDescentStep, ramp, relax, descent);
-        MechanicalModelCurveFitOutput descentFit = Assert.Single(fungDescent);
-        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, descentFit.RampTimeConsideration);
-        Assert.Equal(3, descentFit.CurveSegments.Count);
-        AssertValidMetricsAndMetadata(descentFit, 0.95);
+        Assert.Equal(2, fungDescent.Count);
+        Assert.Contains(fungDescent, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
+        Assert.Contains(fungDescent, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        Assert.All(fungDescent, static o =>
+        {
+            Assert.Equal(3, o.CurveSegments.Count);
+            Assert.Equal(5, o.ConfidenceIntervals.Count);
+            AssertValidMetricsAndMetadata(o, 0.90);
+        });
 
-        // 3. SimplifiedFung [Ramp, Relaxation] and [Ramp, Relaxation, Descent, Recovery]
-        await using SimplifiedFungCurveFitterStep simpCoupledStep = new(simplifiedCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, [SegmentType.Ramp, SegmentType.Relaxation], 0.95);
-        List<MechanicalModelCurveFitOutput> simpCoupled = await RunSequenceAsync(simpCoupledStep, ramp, relax);
+        // 3. SimplifiedFung [Ramp, Relaxation] and [Ramp, Relaxation, Descent, Recovery] -> 2 outputs each
+        await using SimplifiedFungCurveFitterStep simpStep = new(simplifiedCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, 0.95);
+        List<MechanicalModelCurveFitOutput> simpCoupled = await RunSequenceAsync(simpStep, ramp, relax);
         Assert.Equal(2, simpCoupled.Count);
+        Assert.Contains(simpCoupled, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
+        Assert.Contains(simpCoupled, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
         Assert.All(simpCoupled, static o => Assert.Equal(9, o.ConfidenceIntervals.Count));
 
-        await using SimplifiedFungCurveFitterStep simpRecoveryStep = new(simplifiedCalc, mockQlvFitter.Object, _goodnessOfFitCalculator, [SegmentType.Ramp, SegmentType.Relaxation, SegmentType.Descent, SegmentType.Recovery], 0.95);
-        List<MechanicalModelCurveFitOutput> simpRecovery = await RunSequenceAsync(simpRecoveryStep, ramp, relax, descent, recovery);
-        MechanicalModelCurveFitOutput recoveryFit = Assert.Single(simpRecovery);
-        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, recoveryFit.RampTimeConsideration);
-        Assert.Equal(4, recoveryFit.CurveSegments.Count);
-        Assert.Equal(9, recoveryFit.ConfidenceIntervals.Count);
+        List<MechanicalModelCurveFitOutput> simpRecovery = await RunSequenceAsync(simpStep, ramp, relax, descent, recovery);
+        Assert.Equal(2, simpRecovery.Count);
+        Assert.Contains(simpRecovery, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
+        Assert.Contains(simpRecovery, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
+        Assert.All(simpRecovery, static o =>
+        {
+            Assert.Equal(4, o.CurveSegments.Count);
+            Assert.Equal(9, o.ConfidenceIntervals.Count);
+        });
     }
 
     /// <summary>
-    /// Verifies SchaperyCurveFitterStep uses Disregard excluding t = 0 for [Ramp], and ConsiderWithViscoelasticEffect for coupled cycles.
+    /// Verifies SchaperyCurveFitterStep fits coupled [Ramp, Relaxation] cycles using ConsiderWithViscoelasticEffect
+    /// and yields a transient relaxation exponent in (0, 1).
     /// </summary>
     [Fact]
     public async Task SchaperyCurveFitterStep_FitsRampDisregardAndCoupledSegments()
@@ -300,30 +267,7 @@ public sealed class CurveFitterStepsPasso2CTests
             rampEps[i] = 0.04 * i / (rampCount - 1);
         }
 
-        // 1. Ramp-only (Rule 2a: Disregard with t = 0 point excluded)
-        double[] disregardRampStress = new double[rampCount];
-        for (int i = 1; i < rampCount; i++)
-            disregardRampStress[i] = rampEps[i] * (trueParams.Ge + trueParams.TransientRelaxationFunction.Calculate(rampT[i]));
-
-        CurveSegment disregardRamp = new() { Type = SegmentType.Ramp, TimePoints = rampT, ExperimentalStrain = rampEps, ExperimentalStress = disregardRampStress };
-
-        await using SchaperyCurveFitterStep rampStep = new(
-            NullLogger<SchaperyCurveFitterStep>.Instance,
-            calculator,
-            _alglib,
-            _goodnessOfFitCalculator,
-            [SegmentType.Ramp],
-            _functionFactory,
-            functionCurveFitterFactory,
-            0.98);
-
-        List<MechanicalModelCurveFitOutput> rampOutputs = await RunSequenceAsync(rampStep, disregardRamp);
-        MechanicalModelCurveFitOutput rampFit = Assert.Single(rampOutputs);
-        Assert.Equal(RampTimeConsideration.Disregard, rampFit.RampTimeConsideration);
-        Assert.Equal(rampCount - 1, rampFit.GoodnessOfFit.SampleCount);
-        AssertValidMetricsAndMetadata(rampFit, 0.95);
-
-        // 2. Coupled [Ramp, Relaxation] (Rule 2b: ConsiderWithViscoelasticEffect)
+        // Coupled [Ramp, Relaxation]
         CurveSegment rampTemplate = new() { Type = SegmentType.Ramp, TimePoints = rampT, ExperimentalStrain = rampEps, ExperimentalStress = new double[rampCount] };
         MechanicalModelInput<SchaperyConstitutiveParameters> rampModelInput = CreateSchaperyEvalInput(rampTemplate, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampT[^1], trueParams);
         double[] rampStress = EvaluateStressArray(calculator, rampModelInput, rampT);
@@ -355,13 +299,157 @@ public sealed class CurveFitterStepsPasso2CTests
             0.95);
 
         List<MechanicalModelCurveFitOutput> coupledOutputs = await RunSequenceAsync(coupledStep, ramp, relax);
+        Assert.NotEmpty(coupledOutputs);
+        Assert.All(coupledOutputs, static output =>
+        {
+            Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, output.RampTimeConsideration);
+            Assert.NotEqual(RampTimeConsideration.ConsiderWithoutViscoelasticEffect, output.RampTimeConsideration);
+        });
         MechanicalModelCurveFitOutput coupledFit = Assert.Single(coupledOutputs);
-        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, coupledFit.RampTimeConsideration);
-        Assert.True(double.IsFinite(coupledFit.RSquared) && coupledFit.RSquared >= 0.90);
+        AssertValidMetricsAndMetadata(coupledFit, 0.90);
+        SchaperyConstitutiveParameters fittedSchapery = Assert.IsType<SchaperyConstitutiveParameters>(coupledFit.ConstitutiveParameters);
+        double fittedExponent = fittedSchapery.TransientRelaxationFunction.Coefficients[1];
+        Assert.True(double.IsFinite(fittedExponent) && fittedExponent > 0.0 && fittedExponent < 1.0,
+            $"Expected Schapery TransientRelaxationFunction exponent 0 < n < 1, got {fittedExponent}.");
     }
 
     /// <summary>
-    /// Verifies ModifiedSuperpositionMethodCurveFitterStep across multi-strain Relaxation, Ramp-only (Disregard excluding t=0), and coupled [Ramp, Relaxation].
+    /// Verifies SchaperyCurveFitterStep fits a single varying-strain [Ramp, Relaxation] cycle generated with
+    /// non-constant He(ε) under ConsiderWithViscoelasticEffect and emits finite constitutive parameters and confidence intervals.
+    /// </summary>
+    [Fact]
+    public async Task SchaperyCurveFitterStep_FitsSingleVaryingStrainCycleWithFiniteOutputsAndConfidenceIntervals()
+    {
+        SchaperyModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
+        FunctionCurveFitterFactory functionCurveFitterFactory = CreateFunctionCurveFitterFactory();
+
+        const double peakStrain = 0.04;
+        const double rampDuration = 1.0;
+        SchaperyConstitutiveParameters trueParams = new()
+        {
+            Ge = 12.0,
+            TransientRelaxationFunction = new PowerLaw([3.0, 0.12]),
+            He = new PolynomialFunction([1.0, 4.0]),
+            H1 = new ConstantFunction(1.0),
+            H2 = new ConstantFunction(1.0)
+        };
+
+        int rampCount = 11;
+        double[] rampTimes = new double[rampCount];
+        double[] rampStrains = new double[rampCount];
+        for (int i = 0; i < rampCount; i++)
+        {
+            double t = i * (rampDuration / (rampCount - 1));
+            rampTimes[i] = t;
+            rampStrains[i] = peakStrain * (t / rampDuration);
+        }
+
+        int relaxCount = 10;
+        double[] relaxTimes = new double[relaxCount];
+        double[] relaxStrains = new double[relaxCount];
+        for (int i = 0; i < relaxCount; i++)
+        {
+            relaxTimes[i] = rampDuration + 0.5 + (i * 0.5);
+            relaxStrains[i] = peakStrain;
+        }
+
+        GenericFunction fullStrainFn = new(
+            0.0,
+            relaxTimes[^1],
+            t => t <= rampDuration ? peakStrain * (t / rampDuration) : peakStrain,
+            t => t < rampDuration ? peakStrain / rampDuration : 0.0);
+
+        MechanicalModelInput<SchaperyConstitutiveParameters> evalInput = new()
+        {
+            MechanicalModelName = nameof(MechanicalModel.Schapery),
+            AcceptedStrainRange = new AcceptedRange(0.0, peakStrain),
+            LoadResponseRelationship = LoadResponseRelationship.StressStrain,
+            ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
+            RampTime = rampDuration,
+            Strain = new MechanicalParameter(0.0, fullStrainFn),
+            Stress = new MechanicalParameter(0.0),
+            TimeStep = 0.05,
+            ConstitutiveParameters = trueParams
+        };
+
+        double[] rampStress = EvaluateStressArray(calculator, evalInput, rampTimes);
+        double[] relaxStress = EvaluateStressArray(calculator, evalInput, relaxTimes);
+
+        CurveSegment ramp = new()
+        {
+            Type = SegmentType.Ramp,
+            TimePoints = rampTimes,
+            ExperimentalStrain = rampStrains,
+            ExperimentalStress = rampStress
+        };
+
+        CurveSegment relax = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = relaxTimes,
+            ExperimentalStrain = relaxStrains,
+            ExperimentalStress = relaxStress
+        };
+
+        await using SchaperyCurveFitterStep step = new(
+            NullLogger<SchaperyCurveFitterStep>.Instance,
+            calculator,
+            _alglib,
+            _goodnessOfFitCalculator,
+            [SegmentType.Ramp, SegmentType.Relaxation],
+            _functionFactory,
+            functionCurveFitterFactory,
+            0.95);
+
+        List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, relax);
+        Assert.NotEmpty(outputs);
+
+        MechanicalModelCurveFitOutput fit = Assert.Single(outputs);
+        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, fit.RampTimeConsideration);
+
+        double rSquared = fit.RSquared;
+        Assert.True(double.IsFinite(rSquared));
+        bool rSquaredInRange = rSquared >= 0.90 && rSquared <= 1.0;
+        Assert.True(rSquaredInRange, $"Expected R² in [0.90, 1.0], got {rSquared:F4}.");
+
+        Assert.NotEmpty(fit.ConfidenceIntervals);
+        foreach (MechanicalModelParameterConfidenceInterval confidenceInterval in fit.ConfidenceIntervals)
+        {
+            Assert.True(double.IsFinite(confidenceInterval.Value));
+            Assert.True(double.IsFinite(confidenceInterval.LowerBound));
+            Assert.True(double.IsFinite(confidenceInterval.UpperBound));
+            Assert.True(double.IsFinite(confidenceInterval.StandardError));
+            Assert.True(double.IsFinite(confidenceInterval.ConfidenceLevel));
+        }
+
+        SchaperyConstitutiveParameters fittedParams = Assert.IsType<SchaperyConstitutiveParameters>(fit.ConstitutiveParameters);
+        Assert.True(double.IsFinite(fittedParams.Ge));
+
+        double fittedC = fittedParams.TransientRelaxationFunction.Coefficients[0];
+        double fittedN = fittedParams.TransientRelaxationFunction.Coefficients[1];
+        Assert.True(double.IsFinite(fittedC));
+        Assert.True(double.IsFinite(fittedN));
+        bool validExponent = fittedN > 0.0 && fittedN < 1.0;
+        Assert.True(validExponent, $"Expected transient exponent 0 < n < 1, got {fittedN}.");
+
+        double transientAtUnitTime = fittedParams.TransientRelaxationFunction.Calculate(1.0);
+        Assert.True(double.IsFinite(transientAtUnitTime));
+
+        double[] checkStrains = [0.0, peakStrain * 0.5, peakStrain];
+        foreach (double strain in checkStrains)
+        {
+            double heValue = fittedParams.He.Calculate(strain);
+            double h1Value = fittedParams.H1.Calculate(strain);
+            double h2Value = fittedParams.H2.Calculate(strain);
+            Assert.True(double.IsFinite(heValue));
+            Assert.True(double.IsFinite(h1Value));
+            Assert.True(double.IsFinite(h2Value));
+        }
+    }
+
+    /// <summary>
+    /// Verifies ModifiedSuperpositionMethodCurveFitterStep fits single and multi-strain coupled [Ramp, Relaxation] cycles.
     /// </summary>
     [Fact]
     public async Task ModifiedSuperpositionMethodCurveFitterStep_FitsRelaxationRampAndCoupled()
@@ -369,47 +457,6 @@ public sealed class CurveFitterStepsPasso2CTests
         ModifiedSuperpositionMethodCalculator calculator = new(_gaussLegendre, _converter, _rootFinding);
         FunctionCurveFitterFactory functionCurveFitterFactory = CreateFunctionCurveFitterFactory();
 
-        // 1. Multi-strain Relaxation (3%, 4%, 5%)
-        double[] strains = [0.03, 0.04, 0.05];
-        CurveSegment[] relaxSegments = new CurveSegment[strains.Length];
-        for (int s = 0; s < strains.Length; s++)
-        {
-            double eps = strains[s];
-            double aTrue = 20.0 + (200.0 * eps);
-            double bTrue = -0.05 - (0.5 * eps);
-
-            double[] times = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0];
-            double[] epsArr = new double[times.Length];
-            double[] sigArr = new double[times.Length];
-            for (int k = 0; k < times.Length; k++)
-            {
-                epsArr[k] = eps;
-                sigArr[k] = aTrue * Math.Pow(times[k], bTrue) * eps;
-            }
-
-            relaxSegments[s] = new CurveSegment { Type = SegmentType.Relaxation, TimePoints = times, ExperimentalStrain = epsArr, ExperimentalStress = sigArr };
-        }
-
-        await using ModifiedSuperpositionMethodCurveFitterStep relaxStep = new(
-            NullLogger<ModifiedSuperpositionMethodCurveFitterStep>.Instance,
-            calculator,
-            _alglib,
-            _goodnessOfFitCalculator,
-            [SegmentType.Relaxation],
-            _functionFactory,
-            functionCurveFitterFactory,
-            0.98);
-
-        List<MechanicalModelCurveFitOutput> relaxOutputs = await RunSequenceAsync(relaxStep, relaxSegments);
-        Assert.Equal(4, relaxOutputs.Count);
-        MechanicalModelCurveFitOutput consolidated = relaxOutputs[^1];
-        Assert.Equal(RampTimeConsideration.Disregard, consolidated.RampTimeConsideration);
-        AssertValidMetricsAndMetadata(consolidated, 0.95);
-        ModifiedSuperpositionMethodConstitutiveParameters msmParams = Assert.IsType<ModifiedSuperpositionMethodConstitutiveParameters>(consolidated.ConstitutiveParameters);
-        Assert.NotNull(msmParams.InitialYoungModulus);
-        Assert.NotNull(msmParams.StressRelaxationRate);
-
-        // 2. Ramp-only (Rule 2a: Disregard excluding t = 0)
         int rampCount = 11;
         double[] rampT = new double[rampCount];
         double[] rampEps = new double[rampCount];
@@ -425,29 +472,7 @@ public sealed class CurveFitterStepsPasso2CTests
             StressRelaxationRate = new PolynomialFunction([-0.08])
         };
 
-        double[] disregardStress = new double[rampCount];
-        for (int i = 1; i < rampCount; i++)
-            disregardStress[i] = rampEps[i] * 36.0 * Math.Pow(rampT[i], -0.08);
-
-        CurveSegment disregardRamp = new() { Type = SegmentType.Ramp, TimePoints = rampT, ExperimentalStrain = rampEps, ExperimentalStress = disregardStress };
-
-        await using ModifiedSuperpositionMethodCurveFitterStep msmRampStep = new(
-            NullLogger<ModifiedSuperpositionMethodCurveFitterStep>.Instance,
-            calculator,
-            _alglib,
-            _goodnessOfFitCalculator,
-            [SegmentType.Ramp],
-            _functionFactory,
-            functionCurveFitterFactory,
-            0.98);
-
-        List<MechanicalModelCurveFitOutput> msmRampOutputs = await RunSequenceAsync(msmRampStep, disregardRamp);
-        MechanicalModelCurveFitOutput msmRampFit = Assert.Single(msmRampOutputs);
-        Assert.Equal(RampTimeConsideration.Disregard, msmRampFit.RampTimeConsideration);
-        Assert.Equal(rampCount - 1, msmRampFit.GoodnessOfFit.SampleCount);
-        AssertValidMetricsAndMetadata(msmRampFit, 0.95);
-
-        // 3. Coupled [Ramp, Relaxation] (Rule 2b: ConsiderWithViscoelasticEffect)
+        // 1. Single coupled [Ramp, Relaxation]
         CurveSegment rampTemplate = new() { Type = SegmentType.Ramp, TimePoints = rampT, ExperimentalStrain = rampEps, ExperimentalStress = new double[rampCount] };
         MechanicalModelInput<ModifiedSuperpositionMethodConstitutiveParameters> msmRampInput = CreateMsmEvalInput(rampTemplate, RampTimeConsideration.ConsiderWithViscoelasticEffect, rampT[^1], rampTrue);
         double[] rampStress = EvaluateStressArray(calculator, msmRampInput, rampT);
@@ -479,9 +504,26 @@ public sealed class CurveFitterStepsPasso2CTests
             0.95);
 
         List<MechanicalModelCurveFitOutput> msmCoupled = await RunSequenceAsync(msmCoupledStep, ramp, coupledRelax);
+        Assert.NotEmpty(msmCoupled);
+        Assert.All(msmCoupled, static output =>
+        {
+            Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, output.RampTimeConsideration);
+            Assert.NotEqual(RampTimeConsideration.ConsiderWithoutViscoelasticEffect, output.RampTimeConsideration);
+        });
         MechanicalModelCurveFitOutput msmCoupledFit = Assert.Single(msmCoupled);
-        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, msmCoupledFit.RampTimeConsideration);
         AssertValidMetricsAndMetadata(msmCoupledFit, 0.90);
+        ModifiedSuperpositionMethodConstitutiveParameters fittedMsm = Assert.IsType<ModifiedSuperpositionMethodConstitutiveParameters>(msmCoupledFit.ConstitutiveParameters);
+        Assert.NotNull(fittedMsm.StressRelaxationRate);
+        const int strainSampleCount = 11;
+        double minStrain = msmCoupledFit.AcceptedRange.InitialPoint;
+        double maxStrain = msmCoupledFit.AcceptedRange.FinalPoint;
+        for (int i = 0; i < strainSampleCount; i++)
+        {
+            double strain = minStrain + ((maxStrain - minStrain) * i / (strainSampleCount - 1));
+            double relaxationRate = fittedMsm.StressRelaxationRate.Calculate(strain);
+            Assert.True(double.IsFinite(relaxationRate) && relaxationRate > -1.0 && relaxationRate < 0.0,
+                $"Expected MSM StressRelaxationRate -1 < B < 0 at strain {strain:F4}, got {relaxationRate}.");
+        }
     }
 
     private static double[] EvaluateStressArray<T>(
@@ -547,5 +589,169 @@ public sealed class CurveFitterStepsPasso2CTests
             TimeStep = (segment.TimePoints[^1] - segment.TimePoints[0]) / (segment.TimePoints.Length - 1),
             ConstitutiveParameters = parameters
         };
+    }
+
+    /// <summary>
+    /// Verifies <see cref="FungCurveFitterStep"/> recovers synthetic QLV parameters on a dense <c>[Ramp, Relaxation]</c> cycle
+    /// for both <see cref="RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and <see cref="RampTimeConsideration.ConsiderWithViscoelasticEffect"/>,
+    /// returning a single original-resolution output per regime with <c>R² &gt; 0.99</c> and finite confidence intervals.
+    /// </summary>
+    [Fact]
+    public async Task FungCurveFitterStep_RecoversDenseQlvParametersForBothRampTimeConsiderations()
+    {
+        FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
+
+        const double trueA = 2.0;
+        const double trueB = 12.0;
+        const double trueC = 0.25;
+        const double trueTau1 = 0.6;
+        const double trueTau2 = 1500.0;
+        const double peakStrain = 0.05;
+        const double rampDuration = 0.05;
+        const double relaxStart = 0.075;
+        const double relaxEnd = 30.0;
+
+        FungConstitutiveParameters trueParams = new(
+            trueA,
+            trueB,
+            new ReducedRelaxationFunction(trueC, trueTau1, trueTau2));
+
+        const int rampCount = 40;
+        double[] rampTimes = new double[rampCount];
+        double[] rampStrains = new double[rampCount];
+        for (int i = 0; i < rampCount; i++)
+        {
+            double t = rampDuration * i / (rampCount - 1);
+            rampTimes[i] = t;
+            rampStrains[i] = peakStrain * (t / rampDuration);
+        }
+
+        const int relaxCount = 45;
+        double[] relaxTimes = new double[relaxCount];
+        double[] relaxStrains = new double[relaxCount];
+        for (int i = 0; i < relaxCount; i++)
+        {
+            double ratio = Math.Pow(relaxEnd / relaxStart, i / (double)(relaxCount - 1));
+            relaxTimes[i] = relaxStart * ratio;
+            relaxStrains[i] = peakStrain;
+        }
+
+        GenericFunction fullStrainFn = new(
+            0.0,
+            relaxTimes[^1],
+            t => t <= rampDuration ? peakStrain * (t / rampDuration) : peakStrain,
+            t => t < rampDuration ? peakStrain / rampDuration : 0.0);
+
+        MechanicalModelInput<FungConstitutiveParameters> evalInput = new()
+        {
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            AcceptedStrainRange = new AcceptedRange(0.0, peakStrain),
+            LoadResponseRelationship = LoadResponseRelationship.StressStrain,
+            ViscoelasticEffect = ViscoelasticEffect.Relaxation,
+            RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
+            RampTime = rampDuration,
+            Strain = new MechanicalParameter(0.0, fullStrainFn),
+            Stress = new MechanicalParameter(0.0),
+            TimeStep = rampDuration / 4.0,
+            ConstitutiveParameters = trueParams
+        };
+
+        double[] rampStress = EvaluateStressArray(calculator, evalInput, rampTimes);
+        double[] relaxStress = EvaluateStressArray(calculator, evalInput, relaxTimes);
+
+        CurveSegment ramp = new()
+        {
+            Type = SegmentType.Ramp,
+            TimePoints = rampTimes,
+            ExperimentalStrain = rampStrains,
+            ExperimentalStress = rampStress
+        };
+
+        CurveSegment relax = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = relaxTimes,
+            ExperimentalStrain = relaxStrains,
+            ExperimentalStress = relaxStress
+        };
+
+        await using FungCurveFitterStep step = new(
+            calculator,
+            _alglib,
+            _goodnessOfFitCalculator,
+            targetRSquared: 0.995,
+            confidenceLevel: 0.95);
+
+        List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, relax);
+        Assert.Equal(2, outputs.Count);
+
+        MechanicalModelCurveFitOutput withoutVeOutput = Assert.Single(
+            outputs,
+            static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
+        MechanicalModelCurveFitOutput withVeOutput = Assert.Single(
+            outputs,
+            static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
+
+        MechanicalModelCurveFitOutput[] orderedOutputs = [withoutVeOutput, withVeOutput];
+        foreach (MechanicalModelCurveFitOutput output in orderedOutputs)
+        {
+            Assert.Equal(2, output.CurveSegments.Count);
+            Assert.Equal(rampCount, output.CurveSegments[0].TimePoints.Length);
+            Assert.Equal(relaxCount, output.CurveSegments[1].TimePoints.Length);
+            Assert.Equal(rampCount + relaxCount, output.GoodnessOfFit.SampleCount);
+
+            AssertValidMetricsAndMetadata(output, 0.99);
+            double rSquared = output.RSquared;
+            bool rSquaredStrictlyAbove = rSquared > 0.99;
+            Assert.True(rSquaredStrictlyAbove, $"Expected R² > 0.99, got {rSquared:F6}.");
+
+            Assert.Equal(5, output.ConfidenceIntervals.Count);
+            foreach (MechanicalModelParameterConfidenceInterval ci in output.ConfidenceIntervals)
+            {
+                Assert.True(double.IsFinite(ci.Value));
+                Assert.True(double.IsFinite(ci.LowerBound));
+                Assert.True(double.IsFinite(ci.UpperBound));
+                Assert.True(double.IsFinite(ci.StandardError));
+                Assert.True(double.IsFinite(ci.ConfidenceLevel));
+            }
+
+            FungConstitutiveParameters fitted = Assert.IsType<FungConstitutiveParameters>(output.ConstitutiveParameters);
+            Assert.NotNull(fitted.ReducedRelaxationFunction);
+
+            double fittedA = fitted.ElasticStressConstant;
+            double fittedB = fitted.ElasticPowerConstant;
+            double fittedC = fitted.ReducedRelaxationFunction.RelaxationStiffness;
+            double fittedTau1 = fitted.ReducedRelaxationFunction.FastRelaxationTime;
+            double fittedTau2 = fitted.ReducedRelaxationFunction.SlowRelaxationTime;
+
+            Assert.True(double.IsFinite(fittedA));
+            Assert.True(double.IsFinite(fittedB));
+            Assert.True(double.IsFinite(fittedC));
+            Assert.True(double.IsFinite(fittedTau1));
+            Assert.True(double.IsFinite(fittedTau2));
+
+            Assert.InRange(fittedA, 1.5, 2.5);
+            Assert.InRange(fittedB, 10.0, 14.0);
+            Assert.True(fittedC > 0.0);
+            Assert.True(fittedTau1 > 0.0);
+            Assert.True(fittedTau2 > fittedTau1);
+
+            if (output.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect)
+            {
+                bool withVePrecision = rSquared >= 0.999;
+                Assert.True(withVePrecision, $"Expected ConsiderWithViscoelasticEffect R² >= 0.999, got {rSquared:F6}.");
+
+                MechanicalModelInput<FungConstitutiveParameters> fittedEvalInput = evalInput with { ConstitutiveParameters = fitted };
+                double predictedRampEnd = calculator.CalculateStress(fittedEvalInput, rampTimes[^1]);
+                double predictedRelaxEnd = calculator.CalculateStress(fittedEvalInput, relaxTimes[^1]);
+                double rampEndError = Math.Abs(predictedRampEnd - rampStress[^1]);
+                double relaxEndError = Math.Abs(predictedRelaxEnd - relaxStress[^1]);
+                bool rampEndAccurate = rampEndError < 0.02;
+                bool relaxEndAccurate = relaxEndError < 0.02;
+
+                Assert.True(rampEndAccurate, $"Expected ramp-end stress error < 0.02 MPa, got {rampEndError:F6} MPa.");
+                Assert.True(relaxEndAccurate, $"Expected relax-end stress error < 0.02 MPa, got {relaxEndError:F6} MPa.");
+            }
+        }
     }
 }

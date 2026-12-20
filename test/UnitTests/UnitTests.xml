@@ -835,6 +835,12 @@
             Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.Extensions.DoubleExtensions"/> and <see cref="T:MelloSilveiraTools.Mathematics.Extensions.Vector3DExtensions"/>.
             </summary>
         </member>
+        <member name="M:UnitTests.Mathematics.Functions.ExponentialIntegralFunctionTests.Calculate_WithLowerLimitBetweenMachineEpsilonAndTolerance_ShouldReturnFinitePositiveValue">
+            <summary>
+            Verifies that <see cref="M:MelloSilveiraTools.Mathematics.Functions.ExponentialIntegralFunction.Calculate(System.Double,System.Double,System.Nullable{System.Double})"/> returns finite positive values
+            matching <c>Calculate(lower) - Calculate(upper)</c> when the lower limit lies between machine epsilon and tolerance.
+            </summary>
+        </member>
         <member name="T:UnitTests.Mathematics.Functions.MathematicalFunctionsTests">
             <summary>
             Unit tests for all <see cref="T:MelloSilveiraTools.Mathematics.Functions.Function"/> implementations covering evaluation, derivatives, integrals, and conversions.
@@ -1049,18 +1055,33 @@
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.QuasiLinearSteps_FitCoupledAndMultiPhaseCycles">
             <summary>
             Verifies QLV steps (FungCurveFitterStep and SimplifiedFungCurveFitterStep) support
-            [Ramp, Relaxation] (ConsiderWithoutViscoelasticEffect sequential + ConsiderWithViscoelasticEffect global)
-            and multi-phase [Ramp, Relaxation, Descent] / [Ramp, Relaxation, Descent, Recovery] (global equation).
+            [Ramp, Relaxation], [Ramp, Relaxation, Descent], and [Ramp, Relaxation, Descent, Recovery],
+            emitting both sequential extrapolated (ConsiderWithoutViscoelasticEffect) and coarse-to-fine global
+            (ConsiderWithViscoelasticEffect) outputs.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.SchaperyCurveFitterStep_FitsRampDisregardAndCoupledSegments">
             <summary>
-            Verifies SchaperyCurveFitterStep uses Disregard excluding t = 0 for [Ramp], and ConsiderWithViscoelasticEffect for coupled cycles.
+            Verifies SchaperyCurveFitterStep fits coupled [Ramp, Relaxation] cycles using ConsiderWithViscoelasticEffect
+            and yields a transient relaxation exponent in (0, 1).
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.SchaperyCurveFitterStep_FitsSingleVaryingStrainCycleWithFiniteOutputsAndConfidenceIntervals">
+            <summary>
+            Verifies SchaperyCurveFitterStep fits a single varying-strain [Ramp, Relaxation] cycle generated with
+            non-constant He(ε) under ConsiderWithViscoelasticEffect and emits finite constitutive parameters and confidence intervals.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.ModifiedSuperpositionMethodCurveFitterStep_FitsRelaxationRampAndCoupled">
             <summary>
-            Verifies ModifiedSuperpositionMethodCurveFitterStep across multi-strain Relaxation, Ramp-only (Disregard excluding t=0), and coupled [Ramp, Relaxation].
+            Verifies ModifiedSuperpositionMethodCurveFitterStep fits single and multi-strain coupled [Ramp, Relaxation] cycles.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.FungCurveFitterStep_RecoversDenseQlvParametersForBothRampTimeConsiderations">
+            <summary>
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> recovers synthetic QLV parameters on a dense <c>[Ramp, Relaxation]</c> cycle
+            for both <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>,
+            returning a single original-resolution output per regime with <c>R² &gt; 0.99</c> and finite confidence intervals.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests">
@@ -1075,10 +1096,10 @@
             skips below-threshold/mismatched/non-positive rows, flushes buffers, and appends a terminal Unknown point.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.ExperimentalDataSegmenterStep_InvalidStrainPattern_ThrowsInvalidOperationException">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.ExperimentalDataSegmenterStep_NonMonotonicTimestamps_SkipsOutOfOrderPointsCleanly">
             <summary>
-            Verifies ExperimentalDataSegmenterStep throws InvalidOperationException on incoherent strain pattern
-            where startIndex > endIndex during buffer slicing.
+            Verifies ExperimentalDataSegmenterStep skips out-of-order/non-increasing timestamps cleanly
+            and emits only strictly monotonic normalized points followed by end-of-stream Unknown.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.DownsamplerAndCurveSegmentBuilder_FilterAndGroupCorrectly">
@@ -1112,8 +1133,8 @@
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.MaxwellCurveFitterStep_RecoversRelaxationParametersAndSkipsNonRelaxationSegments">
             <summary>
-            Verifies MaxwellCurveFitterStep recovers synthetic exponential relaxation parameters,
-            skips non-relaxation segments, and handles non-decaying initial-parameter fallback cleanly.
+            Verifies MaxwellCurveFitterStep recovers synthetic exponential relaxation parameters
+            and handles non-decaying initial-parameter fallback cleanly.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests">
@@ -1124,7 +1145,7 @@
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_QlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
             <summary>
-            Verifies QLV models (Fung and SimplifiedFung) accept [Ramp, Relaxation], [Ramp, Relaxation, Descent], and [Ramp, Relaxation, Descent, Recovery].
+            Verifies QLV models (Fung and SimplifiedFung) return their unified step across [Ramp, Relaxation] and [Ramp, Relaxation, Descent, Recovery].
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_NonQlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type)">
@@ -1135,6 +1156,66 @@
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_UnsupportedConfiguration_ThrowsArgumentException">
             <summary>
             Verifies that unknown mechanical model names throw ArgumentException.
+            </summary>
+        </member>
+        <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests">
+            <summary>
+            Black-box unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> verifying QLV parameter recovery,
+            warm-start boundary/fallback behavior, and graceful handling of degenerate relaxation segments.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_SyntheticFungCycle_RecoversPhysicalParametersWithHighRSquared">
+            <summary>
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> recovers positive physical QLV parameters with high <c>R²</c>
+            for both <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and
+            <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/> on synthetic <c>[Ramp, Relaxation]</c> data.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FlatNonDecayingRelaxation_CompletesGracefullyWithPhysicalBounds">
+            <summary>
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
+            when given flat/non-decaying relaxation stress that triggers default warm-start fallback.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_MinimalTwoPointRelaxation_CompletesGracefullyWithPhysicalBounds">
+            <summary>
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
+            when given a minimal 2-point relaxation segment below the logarithmic regression sample minimum.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_RelaxationWarmStart_RespectsPhysicalBoundsAndFallbackDefaults">
+            <summary>
+            Verifies via <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter"/> contract observation that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/>
+            supplies bounded adaptive logarithmic warm-starts on clean Fung decay and falls back to
+            <c>[0.1, 0.01, 1000.0]</c> on non-decaying or insufficient-point relaxation segments.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_RampFitting_DelegatesToCalculatorElasticResponseAndStress">
+            <summary>
+            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> delegates ramp fitting to
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/> <c>CalculateElasticResponse</c> with
+            <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and <c>ramp.TimePoints</c>,
+            and delegates relaxation and global fitting to <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/> <c>CalculateStress</c>.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FourSegmentCycleMeetingTargetRSquared_SkipsCascadeAndUsesBaselineIterationsOnly">
+            <summary>
+            Verifies that when sequential extrapolation on a 4-segment cycle already meets <c>TargetRSquared</c>,
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> skips the cascade fallback and executes only stages (a) and (b).
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FourSegmentCycleBelowTargetRSquared_RunsCoordinatedCascadeAndRecoversBetterFit">
+            <summary>
+            Verifies that when baseline sequential extrapolation on a 4-segment cycle falls below <c>TargetRSquared</c>,
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> executes the full Coordinated Cascade in order
+            (post-ramp <c>G</c>, full-cycle <c>(A,B)</c>, <c>G</c> re-polish, joint <c>(A,B,G)</c>),
+            recovers the higher-<c>R²</c> fit, accumulates iterations, and emits properly labeled <c>ConfidenceIntervals</c>.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_CascadeThrowsOrReturnsWorseFit_RetainsBestRSquaredCandidate">
+            <summary>
+            Verifies keep-best safety: when cascade stages return worse parameters or throw <see cref="T:System.InvalidOperationException"/>,
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes without failing and retains the highest-<c>R²</c> candidate.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests">
@@ -1205,6 +1286,18 @@
         <member name="T:UnitTests.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinearViscoelasticCalculatorsTests">
             <summary>
             Unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCalculator"/>.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinearViscoelasticCalculatorsTests.SchaperyModelCalculator_ConstantStrainWithPositivePowerLawExponent_ReturnsExactEquilibriumStress">
+            <summary>
+            Verifies <see cref="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)"/> returns the exact finite equilibrium stress
+            for constant strain with a positive power-law exponent when evaluated with closed <see cref="T:MelloSilveiraTools.Mathematics.NumericalMethods.Integrals.SimpsonRuleIntegration"/>.
+            </summary>
+        </member>
+        <member name="M:UnitTests.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinearViscoelasticCalculatorsTests.SchaperyModelCalculator_ConsiderWithViscoelasticEffectAndPreStrainAtZeroTime_ReturnsPreStrainEquilibriumStress">
+            <summary>
+            Verifies <see cref="M:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyModelCalculator.CalculateStress(MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput{MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery.SchaperyConstitutiveParameters},System.Double)"/> returns the non-zero pre-strain equilibrium stress
+            at <c>t = 0.0</c> under <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinearAndFungModelCalculatorTests">

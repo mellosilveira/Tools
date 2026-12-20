@@ -77,8 +77,7 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
     }
 
     /// <summary>
-    /// Executes the curve fitter step by feeding all input curve segments sequentially,
-    /// followed by a terminal unknown segment to drain multi-segment batch pipelines.
+    /// Executes the curve fitter step by feeding all input curve segments as a batch array.
     /// </summary>
     /// <param name="segments">The input curve segments.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
@@ -87,24 +86,7 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
     {
         List<MechanicalModelCurveFitOutput> outputs = [];
 
-        foreach (CurveSegment segment in segments)
-        {
-            await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(segment, cancellationToken))
-            {
-                outputs.Add(output);
-            }
-        }
-
-        // Emit terminal unknown segment to trigger multi-segment batch completion if applicable
-        CurveSegment terminalSegment = new()
-        {
-            Type = SegmentType.Unknown,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
-        };
-
-        await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(terminalSegment, cancellationToken))
+        await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(segments, cancellationToken))
         {
             outputs.Add(output);
         }
