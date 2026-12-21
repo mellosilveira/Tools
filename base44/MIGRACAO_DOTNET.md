@@ -229,4 +229,9 @@ As **Fases 1 a 6** descritas neste documento — mais os micro-ajustes finais e 
 | Segurança NuGet | `43a8791` | Upgrade `10.0.16` / `8.25.0` — `0` pacotes vulneráveis e `0` warnings `NU1903` em 16/16 projetos. |
 
 ### Próximos Passos Auditados
-O planejamento detalhado pós-Fase 6 — incluindo **Fase E.0** (correções críticas detectadas na auditoria), **Fase E** (extração do módulo financeiro apartado `src/Finance/` + `legal_finance_links` + `RunGroupOrder` no DbUp), **Fase A/B** (Go-Live Stone OpenBank + Pagar.me V5), **Fase F** (`src/Accounting/` + retenções IRRF/CSRF/ISS/Simples + NFS-e), **Fase C** (`IPayoutProvider` com FIDO2/WebAuthn ou OCRA + *Maker-Checker*) e **Fase D** (Banco Inter PJ, Cora PJ e Open Finance BYOK) — está consolidado em [`STONE_BANKING_ROADMAP.md`](STONE_BANKING_ROADMAP.md).
+O planejamento detalhado pós-Fase 6 — incluindo **Fase E.0** (correções críticas detectadas na auditoria), **Fase E** (extração do módulo financeiro apartado `src/Finance/` + `legal_finance_links` + `RunGroupOrder` no DbUp), **Fase A/B** (Go-Live Stone OpenBank + Pagar.me V5), **Fase F** (`src/Accounting/` + retenções IRRF/CSRF/ISS/Simples + NFS-e), **Fase C** (`IPayoutProvider` com FIDO2/WebAuthn ou OCRA + *Maker-Checker*) e **Fase D** (Banco Inter PJ, Cora PJ e Open Finance BYOK) — está consolidado em [`stone-banking-roadmap.md`](../.agents/prompts/feature-planning/stone-banking-roadmap.md).
+
+A cópia canônica deste planejamento, o registro de progresso e o relatório completo da auditoria pós-migração (4 ondas) também estão centralizados em `.agents/prompts/feature-planning/`:
+- [`jurisvault-dotnet-migration-plan.md`](../.agents/prompts/feature-planning/jurisvault-dotnet-migration-plan.md)
+- [`jurisvault-dotnet-migration-progress.md`](../.agents/prompts/feature-planning/jurisvault-dotnet-migration-progress.md)
+- [`jurisvault-post-migration-audit-and-optimizations.md`](../.agents/prompts/feature-planning/jurisvault-post-migration-audit-and-optimizations.md)
