@@ -40,6 +40,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Removed optional scalar override parameters (`displacement`, `strain`, `force`, `stress`) from `IMechanicalModelCalculator<T>`, `IViscoelasticModelCalculator<T>`, `IQuasiLinearModelCalculator<T, TReduced>`, `IMechanicalModelCalculatorFacade`, and all concrete calculator implementations so every constitutive evaluation operates exclusively on `(input, time)` and full temporal history.
 - Removed all residual `Creep` execution paths, creep-only methods/properties, attributes, and compliance properties across `MelloSilveiraTools.MechanicsOfMaterials` and `MelloSilveiraTools.MechanicsOfMaterials.Optimizations`: `CalculateCreepCompliance` (`IViscoelasticModelCalculator`, `LinearModelCalculator`, `MaxwellModelCalculator`, `QuasiLinearModelCalculator`, `ModifiedSuperpositionMethodCalculator`, `SchaperyModelCalculator`), `ISchaperyModelCalculator` creep methods (`CalculateTransientCreepCompliance`, `CalculateRetardationTimeFunction`, `CalculateTemperatureShiftFactor`), `IElasticModelCalculator.CalculateStiffnessThroughForce`, `IMechanicalParameterConverter.CalculateStressDerivativeFromForce`, `MechanicalModelOutput.{StressDerivative,ForceDerivative}`, `ViscoelasticModelOutput.CreepCompliance`, `SchaperyModelOutput.TransientCreepCompliance`, `SchaperyConstitutiveParameters` creep constants (`G0`, `G1`, `G2`, `J0`, `TransientCreepCompliance`), `SchaperyParametricSweepGeneratorStep` creep variations, `MechanicalModelCalculatorFacade` / `ExecuteSpecimenAnalysisCommand` `Creep` branches, and `[MechanicalModelParameter*(..., ViscoelasticEffect.Creep)]` attributes.
 
+## [3.0.1] - 2026-12-14
+### Added
+- `NOTICE` file containing project copyright and the third-party ALGLIB attribution notice, packed into NuGet packages via `Directory.Build.props` and registered in `MelloSilveiraTools.sln`.
+- JOSS submission status badge and `NOTICE` reference in `README.md`.
+### Changed
+- Standardized `LICENSE` to the canonical GNU GPL v3.0 text (moving custom header and third-party notices to `NOTICE`) for automated OSI license recognition.
+- Updated `paper/paper.bib` with the verified DOI for `Silveira2022` (`10.26678/ABCM.ENEBI2022.EEB22-0070`) and the proceedings URL for `Blandford2017`.
+- Refined `# Research impact statement` in `paper/paper.md` to focus on `MelloSilveiraTools` adoption and ongoing PPEMM/UFCIRJ thesis workflows without reporting unpublished numerical results from a manuscript in preparation.
+### Removed
+- Removed third-party book markdown `.agents/soft-tissue-biomechanics/base-literature/markdown-books/fung-biomechanics-base.md` from version control and updated `.agents/soft-tissue-biomechanics/base-literature/README.md`.
+
 ## [3.0.1] - 2026-11-30
 ### Added
 - `StorageEntryType` (`File`, `Directory`) in `MelloSilveiraTools.Core.Files.Models`.
