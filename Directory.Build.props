@@ -17,7 +17,7 @@
 		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
 		<!-- Versioning (common). -->
-		<VersionPrefix>3.0.1</VersionPrefix>
+		<VersionPrefix>3.0.2</VersionPrefix>
 		<PackageReleaseNotes>See CHANGELOG.md for the full list of changes.</PackageReleaseNotes>
 
 		<!-- Setup initial variables if not defined. -->
@@ -61,11 +61,12 @@
 		<DocumentationFile>..\$(MSBuildProjectName)\$(MSBuildProjectName).xml</DocumentationFile>
 	</PropertyGroup>
 
-	<!-- README, CHANGELOG and LICENSE are packed into every NuGet produced from this repository. -->
+	<!-- README, CHANGELOG, LICENSE and NOTICE are packed into every NuGet produced from this repository. -->
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
 		<None Include="$(MSBuildThisFileDirectory)CHANGELOG.md" Pack="true" PackagePath="\" Visible="false" />
 		<None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="\" Visible="false" />
+		<None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="\" Visible="false" />
 	</ItemGroup>
 
 </Project>

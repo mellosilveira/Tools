@@ -7,7 +7,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorit
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 
-namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung;
+namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 
 /// <summary>
 /// Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model

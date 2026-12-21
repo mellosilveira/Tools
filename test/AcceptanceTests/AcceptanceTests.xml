@@ -1011,7 +1011,7 @@
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
@@ -1226,7 +1226,7 @@
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep"/> validating end-to-end coupled curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
@@ -1385,7 +1385,7 @@
         </member>
         <member name="T:AcceptanceTests.MechanicsOfMaterials.SpecimenAnalysisDownloadAndDeleteAcceptanceTests">
             <summary>
-            End-to-end Kestrel + physical disk acceptance tests verifying that <c>POST /api/v1/mechanics/specimen-analysis/execute</c>
+            End-to-end Kestrel + physical disk acceptance tests verifying that <c>POST /api/v1/engineering/mechanics/specimen-analysis/execute</c>
             computes and persists the generated CSV file and metadata record, streams the persisted CSV through
             <c>GET /api/v1/storage-entry-metadata/{fileId}/download</c>, and cleanly deletes both metadata and physical file
             via <c>DELETE /api/v1/storage-entry-metadata/{fileId}</c>.
@@ -1407,6 +1407,18 @@
             <summary>
             Central dependency injection container for all acceptance tests. 
             Created exactly once per application domain (eliminates duplication across generic types).
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Legal.LegalBankingIntegrationTests">
+            <summary>
+            PostgreSQL integration tests validating Fase 6 migration <c>0006_create_banking_and_reconciliation.sql</c>,
+            all 5 banking tables, <c>enqueue_webhook_event</c> idempotency, and strict RLS blocking for <c>cliente</c>.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.Legal.LegalSchemaAndRlsIntegrationTests">
+            <summary>
+            PostgreSQL integration tests validating <see cref="F:MelloSilveiraTools.Database.Migrator.MigrationContext.Legal"/> schema creation,
+            soft deletion, and strict <c>ClientPortal</c> (<c>cliente</c> role) Row-Level Security isolation.
             </summary>
         </member>
     </members>

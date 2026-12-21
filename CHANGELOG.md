@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Security
 - Upgraded `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.Components.WebAssembly`, `Microsoft.Extensions.DependencyInjection.Abstractions` to `10.0.16`, `Microsoft.IdentityModel.JsonWebTokens` to `8.25.0`, and pinned patched transitive packages `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.Bcl.Cryptography`, and `Microsoft.Extensions.Validation` to `10.0.16` — eliminating all `NU1903` high-severity vulnerability warnings across all 16 projects.
 - Eliminated `+Infinity`/`NaN` endpoint evaluations (`τ = t`) in power-law hereditary integrals through the open 3-point `GaussLegendreIntegration` implementation (`IIntegration`) and restricted coupled Schapery/MSM ramp+relaxation fitting to `RampTimeConsideration.ConsiderWithViscoelasticEffect`.
+### Security
+- Upgraded `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.Components.WebAssembly`, `Microsoft.Extensions.DependencyInjection.Abstractions` to `10.0.16`, `Microsoft.IdentityModel.JsonWebTokens` to `8.25.0`, and pinned patched transitive packages `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.Bcl.Cryptography`, and `Microsoft.Extensions.Validation` to `10.0.16` — eliminating all `NU1903` high-severity vulnerability warnings across all projects.
 ### Breaking
 - Changed `CurveSegmentExtensions.GetFirstRampTime()` return type from `double?` to `double` (now throws `InvalidOperationException` when no `SegmentType.Ramp` segment is present, enforcing mandatory ramp duration).
 - Changed `IntegralInput` from a heap-allocated `public record` to `public readonly record struct` in `MelloSilveiraTools.Mathematics`, and replaced `IIntegration.Calculate(Func<double, double>, IntegralInput)` with `IIntegration.Calculate<TState>(TState state, Func<TState, double, double> equation, IntegralInput integralInput)`.
@@ -54,6 +56,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Removed optional scalar override parameters (`displacement`, `strain`, `force`, `stress`) from `IMechanicalModelCalculator<T>`, `IViscoelasticModelCalculator<T>`, `IQuasiLinearModelCalculator<T, TReduced>`, `IMechanicalModelCalculatorFacade`, and all concrete calculator implementations so every constitutive evaluation operates exclusively on `(input, time)` and full temporal history.
 - Removed all residual `Creep` execution paths, creep-only methods/properties, attributes, and compliance properties across `MelloSilveiraTools.MechanicsOfMaterials` and `MelloSilveiraTools.MechanicsOfMaterials.Optimizations`: `CalculateCreepCompliance` (`IViscoelasticModelCalculator`, `LinearModelCalculator`, `MaxwellModelCalculator`, `QuasiLinearModelCalculator`, `ModifiedSuperpositionMethodCalculator`, `SchaperyModelCalculator`), `ISchaperyModelCalculator` creep methods (`CalculateTransientCreepCompliance`, `CalculateRetardationTimeFunction`, `CalculateTemperatureShiftFactor`), `IElasticModelCalculator.CalculateStiffnessThroughForce`, `IMechanicalParameterConverter.CalculateStressDerivativeFromForce`, `MechanicalModelOutput.{StressDerivative,ForceDerivative}`, `ViscoelasticModelOutput.CreepCompliance`, `SchaperyModelOutput.TransientCreepCompliance`, `SchaperyConstitutiveParameters` creep constants (`G0`, `G1`, `G2`, `J0`, `TransientCreepCompliance`), `SchaperyParametricSweepGeneratorStep` creep variations, `MechanicalModelCalculatorFacade` / `ExecuteSpecimenAnalysisCommand` `Creep` branches, and `[MechanicalModelParameter*(..., ViscoelasticEffect.Creep)]` attributes.
 - Consolidated `FungLogarithmicEstimator` and `FungLogarithmicEstimationResult` privately inside `FungCurveFitterStep` (deleting both single-consumer public types and migrating unit coverage to black-box `FungCurveFitterStepTests`).
+
+## [3.0.1] - 2026-12-14
+### Added
+- `NOTICE` file containing project copyright and the third-party ALGLIB attribution notice, packed into NuGet packages via `Directory.Build.props` and registered in `MelloSilveiraTools.sln`.
+- JOSS submission status badge and `NOTICE` reference in `README.md`.
+### Changed
+- Standardized `LICENSE` to the canonical GNU GPL v3.0 text (moving custom header and third-party notices to `NOTICE`) for automated OSI license recognition.
+- Updated `paper/paper.bib` with the verified DOI for `Silveira2022` (`10.26678/ABCM.ENEBI2022.EEB22-0070`) and the proceedings URL for `Blandford2017`.
+- Refined `# Research impact statement` in `paper/paper.md` to focus on `MelloSilveiraTools` adoption and ongoing PPEMM/UFCIRJ thesis workflows without reporting unpublished numerical results from a manuscript in preparation.
+### Removed
+- Removed third-party book markdown `.agents/soft-tissue-biomechanics/base-literature/markdown-books/fung-biomechanics-base.md` from version control and updated `.agents/soft-tissue-biomechanics/base-literature/README.md`.
 
 ## [3.0.1] - 2026-11-30
 ### Added

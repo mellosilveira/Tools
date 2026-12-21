@@ -1092,7 +1092,7 @@
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.CurveFitterStepsPasso2CTests.FungCurveFitterStep_RecoversDenseQlvParametersForBothRampTimeConsiderations">
             <summary>
-            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> recovers synthetic QLV parameters on a dense <c>[Ramp, Relaxation]</c> cycle
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> recovers synthetic QLV parameters on a dense <c>[Ramp, Relaxation]</c> cycle
             for both <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>,
             returning a single original-resolution output per regime with <c>R² &gt; 0.99</c> and finite confidence intervals.
             </summary>
@@ -1173,39 +1173,39 @@
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests">
             <summary>
-            Black-box unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> verifying QLV parameter recovery,
+            Black-box unit tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> verifying QLV parameter recovery,
             warm-start boundary/fallback behavior, and graceful handling of degenerate relaxation segments.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_SyntheticFungCycle_RecoversPhysicalParametersWithHighRSquared">
             <summary>
-            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> recovers positive physical QLV parameters with high <c>R²</c>
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> recovers positive physical QLV parameters with high <c>R²</c>
             for both <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and
             <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/> on synthetic <c>[Ramp, Relaxation]</c> data.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FlatNonDecayingRelaxation_CompletesGracefullyWithPhysicalBounds">
             <summary>
-            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
             when given flat/non-decaying relaxation stress that triggers default warm-start fallback.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_MinimalTwoPointRelaxation_CompletesGracefullyWithPhysicalBounds">
             <summary>
-            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
+            Verifies <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> completes gracefully and emits finite bounded parameters
             when given a minimal 2-point relaxation segment below the logarithmic regression sample minimum.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_RelaxationWarmStart_RespectsPhysicalBoundsAndFallbackDefaults">
             <summary>
-            Verifies via <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter"/> contract observation that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/>
+            Verifies via <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter"/> contract observation that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/>
             supplies bounded adaptive logarithmic warm-starts on clean Fung decay and falls back to
             <c>[0.1, 0.01, 1000.0]</c> on non-decaying or insufficient-point relaxation segments.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_RampFitting_DelegatesToCalculatorElasticResponseAndStress">
             <summary>
-            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> delegates ramp fitting to
+            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> delegates ramp fitting to
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/> <c>CalculateElasticResponse</c> with
             <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/> and <c>ramp.TimePoints</c>,
             and delegates relaxation and global fitting to <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator"/> <c>CalculateStress</c>.
@@ -1214,13 +1214,13 @@
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FourSegmentCycleMeetingTargetRSquared_SkipsCascadeAndUsesBaselineIterationsOnly">
             <summary>
             Verifies that when sequential extrapolation on a 4-segment cycle already meets <c>TargetRSquared</c>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> skips the cascade fallback and executes only stages (a) and (b).
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> skips the cascade fallback and executes only stages (a) and (b).
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FourSegmentCycleBelowTargetRSquared_RunsCoordinatedCascadeAndRecoversBetterFit">
             <summary>
             Verifies that when baseline sequential extrapolation on a 4-segment cycle falls below <c>TargetRSquared</c>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> executes the full Coordinated Cascade in order
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> executes the full Coordinated Cascade in order
             (post-ramp <c>G</c>, full-cycle <c>(A,B)</c>, <c>G</c> re-polish, joint <c>(A,B,G)</c>),
             recovers the higher-<c>R²</c> fit, accumulates iterations, and emits properly labeled <c>ConfidenceIntervals</c>.
             </summary>
@@ -1228,7 +1228,7 @@
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_CascadeThrowsOrReturnsWorseFit_RetainsBestRSquaredCandidate">
             <summary>
             Verifies keep-best safety: when cascade stages return worse parameters or throw <see cref="T:System.InvalidOperationException"/>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep"/> completes without failing and retains the highest-<c>R²</c> candidate.
+            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> completes without failing and retains the highest-<c>R²</c> candidate.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests">
@@ -1346,9 +1346,16 @@
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.AnalysisParameter"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.Asymptote"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange"/>, and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput"/>.
             </summary>
         </member>
+        <member name="T:UnitTests.Legal.LegalBankingAndReconciliationTests">
+            <summary>
+            Fast DB-free unit tests covering Fase 6 OFX 1.x/2.x parsing, Pagar.me V5 mock provider,
+            HMAC-SHA256 webhook verification, 202/200 status override, read-only Stone provider,
+            and pure reconciliation scoring/allocation math.
+            </summary>
+        </member>
         <member name="T:UnitTests.MetaDependencyInjectionTests">
             <summary>
-            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,MelloSilveiraTools.Mathematics.MathematicsSettings,System.Boolean)"/> verifying meta-package registration
+            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,MelloSilveiraTools.Mathematics.MathematicsSettings,System.Boolean,System.Boolean,MelloSilveiraTools.Legal.LegalSettings,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)"/> verifying meta-package registration
             across Core, Database, WebApi, Plugins, Mathematics, MechanicsOfMaterials, and Optimizations.
             </summary>
         </member>
