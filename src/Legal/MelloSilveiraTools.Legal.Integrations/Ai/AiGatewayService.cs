@@ -62,7 +62,8 @@ public sealed partial class AiGatewayService(
         SaveAiProviderConfigRequest request,
         long companyId,
         long actorUserId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        long? existingConfigId = null)
     {
         if (companyId <= 0)
             return Result.CreateBadRequest("Identificador de empresa inválido.");
@@ -80,10 +81,25 @@ public sealed partial class AiGatewayService(
             return Result.CreateBadRequest("Informe a URL base do servidor compatível com OpenAI.");
 
         string plainApiKey = (request.ApiKey ?? string.Empty).Trim();
-        AiProviderConfigFilter existingFilter = new() { CompanyId = companyId, Provider = provider };
-        AiProviderConfigEntity? existing = await repository
-            .GetFirstOrDefaultAsync<AiProviderConfigEntity, AiProviderConfigFilter>(existingFilter, cancellationToken: cancellationToken)
+        AiProviderConfigFilter providerFilter = new() { CompanyId = companyId, Provider = provider };
+        AiProviderConfigEntity? byProvider = await repository
+            .GetFirstOrDefaultAsync<AiProviderConfigEntity, AiProviderConfigFilter>(providerFilter, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+
+        AiProviderConfigEntity? existing;
+        if (existingConfigId.HasValue && existingConfigId.Value > 0)
+        {
+            existing = await repository.GetAsync<AiProviderConfigEntity>(existingConfigId.Value, cancellationToken).ConfigureAwait(false);
+            if (existing is null || existing.CompanyId != companyId)
+                return Result.CreateNotFound($"Configuração de IA '{existingConfigId.Value}' não encontrada.");
+
+            if (byProvider is not null && byProvider.Id != existing.Id)
+                return Result.CreateConflict($"Já existe uma configuração de IA para o provedor '{provider}' nesta empresa.");
+        }
+        else
+        {
+            existing = byProvider;
+        }
 
         if (string.IsNullOrEmpty(plainApiKey) && string.IsNullOrEmpty(existing?.ApiKeyEncrypted))
             return Result.CreateBadRequest("Informe a chave de API do provedor.");

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Scale, FileText, CalendarClock, LogOut, ShieldCheck, ClipboardList } from 'lucide-react';
 import { useAccessControl } from '@/hooks/useAccessControl';
+import { useAuth } from '@/lib/AuthContext';
 import PortalCaseCard from '@/components/portal/PortalCaseCard';
 import PortalPendingRequests from '@/components/portal/PortalPendingRequests';
 import PortalDocuments from '@/components/portal/PortalDocuments';
@@ -13,6 +14,7 @@ import PortalAppointments from '@/components/portal/PortalAppointments';
 
 export default function ClientPortal() {
   const { currentUser, isLoading: loadingUser } = useAccessControl();
+  const { logout } = useAuth();
   const clientId = currentUser?.linked_client_id;
 
   const { data: cases = [], isLoading: loadingCases } = useQuery({
@@ -82,7 +84,7 @@ export default function ClientPortal() {
               </h1>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => apiClient.auth.logout()}>
+          <Button variant="ghost" size="sm" onClick={() => logout()}>
             <LogOut className="h-4 w-4 mr-1.5" /> Sair
           </Button>
         </div>

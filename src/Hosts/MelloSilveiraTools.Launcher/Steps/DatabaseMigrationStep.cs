@@ -123,7 +123,8 @@ public sealed class DatabaseMigrationStep(
             "legal_deadlines", "court_holidays", "monitored_oabs", "official_publications",
             "document_templates", "documents", "contract_documents", "document_comments", "document_requests",
             "fee_agreements", "financial_transactions", "time_entries", "user_access_levels", "ai_provider_configs", "integration_settings",
-            "exam_contests", "questions", "question_options", "question_answers", "study_trails", "user_progress"
+            "exam_contests", "questions", "question_options", "question_answers", "study_trails", "user_progress",
+            "bank_accounts", "bank_connections", "bank_transactions", "financial_reconciliations", "webhook_events"
         ],
         LauncherMigrationContext.All => ["schemaversions", "users", "storage_entry_metadata", "mechanical_model_curve_fit_outputs", "mechanical_model_simulations", "parametric_sweeps", "plugin_cache", "plugin_submissions"],
         _ => ["schemaversions"]

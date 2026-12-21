@@ -103,6 +103,19 @@ public sealed class LauncherInfrastructureTests
     }
 
     [Fact]
+    public void GetExpectedTables_LegalContext_IncludesAll41TablesIncludingBanking()
+    {
+        string[] actualTables = DatabaseMigrationStep.GetExpectedTables(LauncherMigrationContext.Legal);
+
+        Assert.Equal(41, actualTables.Length);
+        Assert.Contains("bank_accounts", actualTables);
+        Assert.Contains("bank_connections", actualTables);
+        Assert.Contains("bank_transactions", actualTables);
+        Assert.Contains("financial_reconciliations", actualTables);
+        Assert.Contains("webhook_events", actualTables);
+    }
+
+    [Fact]
     public void WithPostgresPort_AndBuildDockerConnectionString_MapLoopbackAndHostGatewayCorrectly()
     {
         LauncherInfrastructureOptions? options = LauncherInfrastructureResolver.Resolve(NullLogger.Instance, ["--port", "26000"]);

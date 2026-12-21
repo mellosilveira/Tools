@@ -246,8 +246,9 @@ export const apiClient = {
     },
   },
   users: {
-    async inviteUser(email, role = 'profissional') {
-      return authApi.companies.inviteMember({ email, role, accessLevel: 'interno' });
+    async inviteUser(email, role = 'advogado') {
+      const normalizedRole = !role || role === 'profissional' ? 'advogado' : role;
+      return authApi.companies.inviteMember({ email, role: normalizedRole, accessLevel: 'interno' });
     },
   },
   http: httpClient,

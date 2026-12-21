@@ -20,17 +20,21 @@ public interface IAiGatewayService
 
     /// <summary>
     /// Validates, encrypts credentials for, and persists a tenant's BYOK AI provider configuration.
+    /// When <paramref name="existingConfigId"/> is provided, updates that record in place (including provider renames)
+    /// and returns a conflict if another record already uses the target provider for the same company.
     /// </summary>
     /// <param name="request">Provider configuration details.</param>
     /// <param name="companyId">Tenant company identifier.</param>
     /// <param name="actorUserId">Identifier of the administrator performing the update.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <param name="existingConfigId">Optional identifier of an existing configuration record to update in place.</param>
     /// <returns>Summary of the saved AI provider configuration.</returns>
     Task<Result<AiProviderConfigSummary>> SaveConfigAsync(
         SaveAiProviderConfigRequest request,
         long companyId,
         long actorUserId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        long? existingConfigId = null);
 
     /// <summary>
     /// Performs a lightweight connectivity check against the tenant's active AI provider.

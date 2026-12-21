@@ -235,18 +235,12 @@ public static class LegalIntegrationsEndpoints
 
                 long actorUserId = currentUserProvider.GetCurrentUserId() ?? 0L;
                 Result<AiProviderConfigSummary> saveResult = await aiGateway
-                    .SaveConfigAsync(saveRequest, existing.CompanyId, actorUserId, httpContext.RequestAborted)
+                    .SaveConfigAsync(saveRequest, existing.CompanyId, actorUserId, httpContext.RequestAborted, existingConfigId: id)
                     .ConfigureAwait(false);
                 if (!saveResult.Success || saveResult.Data is null)
                     return await Task.FromResult<Result>(Result.CreateError(saveResult.StatusCode, saveResult.JoinedMessages)).ToHttpResultAsync().ConfigureAwait(false);
 
-                AiProviderConfigEntity? persisted = string.Equals(saveResult.Data.Provider, existing.Provider, StringComparison.OrdinalIgnoreCase)
-                    ? await repository.GetAsync<AiProviderConfigEntity>(id, httpContext.RequestAborted).ConfigureAwait(false)
-                    : await repository
-                        .GetFirstOrDefaultAsync<AiProviderConfigEntity, AiProviderConfigFilter>(
-                            new AiProviderConfigFilter { CompanyId = existing.CompanyId, Provider = saveResult.Data.Provider },
-                            cancellationToken: httpContext.RequestAborted)
-                        .ConfigureAwait(false);
+                AiProviderConfigEntity? persisted = await repository.GetAsync<AiProviderConfigEntity>(id, httpContext.RequestAborted).ConfigureAwait(false);
                 if (persisted is null)
                     return await Task.FromResult<Result>(Result.CreateNotFound($"AI config '{id}' was not found.")).ToHttpResultAsync().ConfigureAwait(false);
 

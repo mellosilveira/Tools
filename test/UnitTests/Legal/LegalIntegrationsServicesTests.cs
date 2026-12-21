@@ -786,6 +786,136 @@ public sealed class LegalIntegrationsServicesTests
             Times.Once);
     }
 
+    [Fact]
+    public async Task AiGatewayService_SaveConfigAsync_UpdatesExistingRecordInPlaceOnProviderChange()
+    {
+        // Arrange
+        FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        LegalSecretProtector protector = new("byok-master-key");
+        string existingEncryptedKey = protector.Encrypt("sk-existing-1234");
+        AiProviderConfigEntity existing = new()
+        {
+            Id = 55,
+            CompanyId = 10,
+            Provider = AiGatewayConstants.ProviderOpenAi,
+            ModelName = "gpt-4o-mini",
+            ApiKeyEncrypted = existingEncryptedKey,
+            ApiKeyLast4 = "1234",
+            MaxAllowedConfidentiality = "confidencial",
+            MaskPiiBeforeSend = true,
+            Active = true
+        };
+
+        AiProviderConfigEntity? updatedEntity = null;
+        Mock<IRepository> repoMock = new();
+        repoMock
+            .Setup(r => r.GetAsync<AiProviderConfigEntity>(55L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        repoMock
+            .Setup(r => r.GetFirstOrDefaultAsync<AiProviderConfigEntity, AiProviderConfigFilter>(
+                It.Is<AiProviderConfigFilter>(f => f.CompanyId == 10 && f.Provider == AiGatewayConstants.ProviderGemini),
+                SortOrder.Asc,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AiProviderConfigEntity?)null);
+        repoMock
+            .Setup(r => r.TryUpdateAsync(It.IsAny<AiProviderConfigEntity>(), It.IsAny<CancellationToken>()))
+            .Callback<AiProviderConfigEntity, CancellationToken>((e, _) => updatedEntity = e)
+            .ReturnsAsync(true);
+
+        AiGatewayService service = new(
+            NullLogger<AiGatewayService>.Instance,
+            repoMock.Object,
+            protector,
+            CreateStubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.OK)),
+            timeProvider,
+            CreateNoRetryPipeline(),
+            new LegalIntegrationsSettings { UseMockIntegrations = true });
+
+        // Act
+        Result<AiProviderConfigSummary> result = await service.SaveConfigAsync(
+            new SaveAiProviderConfigRequest
+            {
+                Provider = AiGatewayConstants.ProviderGemini,
+                ModelName = "gemini-2.5-flash",
+                ApiKey = string.Empty
+            },
+            companyId: 10,
+            actorUserId: 1,
+            existingConfigId: 55);
+
+        // Assert
+        Assert.True(result.Success);
+        Assert.NotNull(updatedEntity);
+        Assert.Equal(55L, updatedEntity.Id);
+        Assert.Equal(AiGatewayConstants.ProviderGemini, updatedEntity.Provider);
+        Assert.Equal(existingEncryptedKey, updatedEntity.ApiKeyEncrypted);
+        repoMock.Verify(r => r.InsertAsync(It.IsAny<AiProviderConfigEntity>(), It.IsAny<CancellationToken>()), Times.Never);
+        repoMock.Verify(r => r.TryUpdateAsync(It.IsAny<AiProviderConfigEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AiGatewayService_SaveConfigAsync_ReturnsConflictWhenTargetProviderAlreadyExistsOnAnotherId()
+    {
+        // Arrange
+        FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        LegalSecretProtector protector = new("byok-master-key");
+        AiProviderConfigEntity existing = new()
+        {
+            Id = 55,
+            CompanyId = 10,
+            Provider = AiGatewayConstants.ProviderOpenAi,
+            ModelName = "gpt-4o-mini",
+            ApiKeyEncrypted = protector.Encrypt("sk-existing-1234"),
+            ApiKeyLast4 = "1234"
+        };
+        AiProviderConfigEntity conflicting = new()
+        {
+            Id = 77,
+            CompanyId = 10,
+            Provider = AiGatewayConstants.ProviderGemini,
+            ModelName = "gemini-2.5-flash",
+            ApiKeyEncrypted = protector.Encrypt("AIza-other-5678"),
+            ApiKeyLast4 = "5678"
+        };
+
+        Mock<IRepository> repoMock = new();
+        repoMock
+            .Setup(r => r.GetAsync<AiProviderConfigEntity>(55L, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        repoMock
+            .Setup(r => r.GetFirstOrDefaultAsync<AiProviderConfigEntity, AiProviderConfigFilter>(
+                It.Is<AiProviderConfigFilter>(f => f.CompanyId == 10 && f.Provider == AiGatewayConstants.ProviderGemini),
+                SortOrder.Asc,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(conflicting);
+
+        AiGatewayService service = new(
+            NullLogger<AiGatewayService>.Instance,
+            repoMock.Object,
+            protector,
+            CreateStubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.OK)),
+            timeProvider,
+            CreateNoRetryPipeline(),
+            new LegalIntegrationsSettings { UseMockIntegrations = true });
+
+        // Act
+        Result<AiProviderConfigSummary> result = await service.SaveConfigAsync(
+            new SaveAiProviderConfigRequest
+            {
+                Provider = AiGatewayConstants.ProviderGemini,
+                ModelName = "gemini-2.5-flash"
+            },
+            companyId: 10,
+            actorUserId: 1,
+            existingConfigId: 55);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal(StatusCode.Conflict, result.StatusCode);
+        repoMock.Verify(r => r.TryUpdateAsync(It.IsAny<AiProviderConfigEntity>(), It.IsAny<CancellationToken>()), Times.Never);
+        repoMock.Verify(r => r.InsertAsync(It.IsAny<AiProviderConfigEntity>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

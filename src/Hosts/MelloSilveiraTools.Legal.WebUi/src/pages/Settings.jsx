@@ -14,8 +14,10 @@ import ThemeToggle from '@/components/ThemeToggle';
 import DatajudKeyCard from '@/components/settings/DatajudKeyCard';
 import DataExportCard from '@/components/settings/DataExportCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function Settings() {
+    const { logout } = useAuth();
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [confirmText, setConfirmText] = useState('');
     const [deleting, setDeleting] = useState(false);
@@ -38,7 +40,7 @@ export default function Settings() {
         try {
             await apiClient.entities.User.delete(user.id);
             toast.success('Conta excluída com sucesso');
-            await apiClient.auth.logout('/');
+            await logout();
         } catch (err) {
             toast.error('Não foi possível excluir a conta. Entre em contato com o suporte.');
             setDeleting(false);
@@ -145,7 +147,7 @@ export default function Settings() {
                             <Button
                                 variant="outline"
                                 className="w-full"
-                                onClick={() => apiClient.auth.logout('/')}
+                                onClick={() => logout()}
                             >
                                 <LogOut className="h-4 w-4 mr-2" /> Sair da conta
                             </Button>
