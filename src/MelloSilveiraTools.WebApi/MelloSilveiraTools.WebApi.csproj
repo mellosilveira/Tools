@@ -16,8 +16,10 @@
 		<ProjectReference Include="..\MelloSilveiraTools.Database\MelloSilveiraTools.Database.csproj" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
-		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
 		<PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="10.3.1" />
 	</ItemGroup>
