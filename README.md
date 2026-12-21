@@ -101,26 +101,25 @@ docker compose up --build
 
 ### Core Endpoints
 - **Aggregated Health Check (`GET /api/health`):** Executes registered `FileStorageHealthCheck` and `PostgresHealthCheck` probes, returning `HealthCheckResultData` (`200 OK` or `503 Service Unavailable`).
-- **JWE Authentication (`POST /api/v1/auth/register`, `/login`, `/refresh`, `/validate`, `GET /api/v1/auth/me`):** Issues, refreshes, and validates signed and encrypted JWE bearer tokens and inspects active user/superuser sessions.
-- **Bundled Samples (`GET /api/v1/samples`):** Lists pre-loaded knee ligament datasets (`LCA_02_07_21_L38_D11`).
+- **JWE Authentication, MFA & External OAuth/OIDC (`/api/v1/auth/*`, `/mfa/*`, `/external/*`, `/public-config`):** Register/login/refresh/validate, TOTP RFC 6238 MFA, account recovery, PKCE OAuth/OIDC (Google, Outlook, Apple ES256, LinkedIn, ORCID Engineering-only secondary link), and host module flags.
+- **Multi-Tenant Companies & Audit Logs (`/api/v1/companies/*`, `/api/v1/audit-logs`):** Workspace creation/switching, membership invitations/approvals, RBAC roles, `require_mfa` policy, and domain audit trail.
+- **Bundled Samples (`GET /api/v1/engineering/samples`):** Lists pre-loaded knee ligament datasets (`LCA_02_07_21_L38_D11`).
 - **Storage Entries & Artifacts (`POST/GET/PUT/DELETE /api/v1/storage-entry-metadata`, `GET /api/v1/storage-entry-metadata/{id}/download`):** Multipart storage, metadata queries, updates/deletes, and file streaming.
-- **Experimental Data Pipelines (`POST /api/v1/experimental-data/upload`, `/process`, `/process/batch`):** Uploads CSV pairs and executes single or batch experimental segmentation, curve fitting, and simulation, returning `202 Accepted` with the execution identifier.
-- **Parametric Sweeps (`POST /api/v1/parametric-sweeps/process`, `/process/experimental-data`):** Triggers OAAT sensitivity sweeps across baseline parameters or calibrated experimental models *(MVC controller also exposes `/process-from-experimental-data`)*.
-- **Mechanics of Materials (`GET /api/v1/mechanics/models`, `POST /api/v1/mechanics/specimen-analysis/execute`, `/fatigue/calculate`, `/fatigue/calculate/endurance-limit`):** Discovers constitutive models and executes deterministic specimen analysis and Goodman/Marin fatigue evaluations.
+- **Experimental Data Pipelines (`POST /api/v1/engineering/experimental-data/upload`, `/process`, `/process/batch`):** Uploads CSV pairs and executes single or batch experimental segmentation, curve fitting, and simulation, returning `202 Accepted` with the execution identifier.
+- **Parametric Sweeps (`POST /api/v1/engineering/parametric-sweeps/process`, `/process/experimental-data`):** Triggers OAAT sensitivity sweeps across baseline parameters or calibrated experimental models *(MVC controller also exposes `/process-from-experimental-data`)*.
+- **Mechanics of Materials (`GET /api/v1/engineering/mechanics/models`, `POST /api/v1/engineering/mechanics/specimen-analysis/execute`, `/fatigue/calculate`, `/fatigue/calculate/endurance-limit`):** Discovers constitutive models and executes deterministic specimen analysis and Goodman/Marin fatigue evaluations.
 - **Dynamic Plugins (`GET /api/v1/plugins`, `/inspect`, `POST/GET/DELETE /api/v1/plugins/submissions`, `POST /upload`):** Public plugin catalog, superuser assembly partition inspection, community submission moderation, and runtime cache/load management.
-- **Real-Time Progress Streaming (`GET /api/v1/pipelines/{pipelineId}/progress`):** Emits `application/x-ndjson` streams providing item-level progress counters and DAG step topology updates.
-- **Persisted Result Queries (`GET /api/v1/curve-fit-outputs`, `/api/v1/mechanical-model-simulations`, `/api/v1/parametric-sweeps`):** Paginated queries and NDJSON streaming for stored computational outputs.
+- **Real-Time Progress Streaming (`GET /api/v1/engineering/pipelines/{pipelineId}/progress`):** Emits `application/x-ndjson` streams providing item-level progress counters and DAG step topology updates.
+- **Persisted Result Queries (`GET /api/v1/engineering/curve-fit-outputs`, `/api/v1/engineering/mechanical-model-simulations`, `/api/v1/engineering/parametric-sweeps`):** Paginated queries and NDJSON streaming for stored computational outputs.
+- **Legal Suite (`/api/v1/legal/*`, `/finance/*`, `/integrations/*`, `/banking/*`, `/webhooks/{provider}`, `/training/*`):** Multi-tenant law-office CRM/cases/docs/contracts, atomic finance & timesheet billing, BYOK AI/BCB/BrasilAPI/DataJud/DJEN integrations, OFX 1.x/2.x + Stone Banking + Pagar.me V5 charge/reconciliation + idempotent webhook inbox (`202 Accepted` / configurable `200 OK`), and optional `EnableTraining`-gated training APIs.
 
 ---
 
-## 6. Frontend Usage (`MelloSilveiraTools.WebUi`)
+## 6. Frontends Usage (`MelloSilveiraTools.WebUi` & `MelloSilveiraTools.Legal.WebUi`)
 
-An interactive **Blazor WebAssembly (.NET 10)** workbench (`src/Hosts/MelloSilveiraTools.WebUi`, served directly by `MelloSilveiraTools.WebApi.Host` at `http://localhost:5080` locally or `http://localhost:24263` via Docker Compose) using Canvas-accelerated **Apache ECharts** provides:
-- **JWE Session Management:** User registration, login, JWE token refresh, and live session/role inspection.
-- **Sample & CSV Ingestion:** Instant selection of bundled knee ligament samples or browser CSV pair upload.
-- **Live NDJSON Telemetry:** Step-by-step progress table (`Pending`, `Started`, `Completed`) during pipeline execution.
-- **Experimental Segmentation & Model Fit Overlay:** Interactive zoomable plotting of `Ramp`, `Relaxation`, `Descent`, and `Recovery` phases overlaid with calibrated constitutive model simulations (`Fung`, `SimplifiedFung`, `Schapery`).
-- **Parametric Sensitivity & Workbench Tabs:** Dedicated tabs for Experimental Pipelines, Mechanics of Materials (Specimen Analysis & Fatigue), Storage Entry Metadata management, and Plugin catalog/moderation.
+Both frontends are served same-origin by `MelloSilveiraTools.WebApi.Host`:
+- **Engineering Workbench (`/engineering/`):** Interactive **Blazor WebAssembly (.NET 10)** workbench (`src/Hosts/MelloSilveiraTools.WebUi`, Apache ECharts) providing JWE auth, sample/CSV ingestion, live NDJSON telemetry, viscoelastic curve fitting overlays, parametric sweeps, mechanics calculators, storage, and plugins.
+- **Legal Workbench (`/legal/`):** **React 18 + Vite + Tailwind + Radix/shadcn** SPA (`src/Hosts/MelloSilveiraTools.Legal.WebUi`, zero `@base44` dependencies, built via the `node:22-alpine` stage in `WebApi.Host/Dockerfile` keeping local `dotnet build` Node-free) covering cases, CRM, deadlines, documents/signed URLs, contracts, finance + `"Conciliação & Cobranças"` (OFX, Stone/Pagar.me V5 PIX/Boleto, 1-click hybrid reconciliation), ClientPortal, publications, AI settings, RBAC, and optional training.
 
 ---
 

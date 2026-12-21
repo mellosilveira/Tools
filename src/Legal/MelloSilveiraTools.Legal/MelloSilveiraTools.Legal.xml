@@ -1651,6 +1651,326 @@
         <member name="P:MelloSilveiraTools.Legal.Filters.UserAccessLevelFilter.UserId">
             <summary>Optional target user identifier filter.</summary>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.BankProviders">
+            <summary>
+            Canonical bank statement and open-banking provider identifiers constrained by <c>ck_bank_accounts_provider</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankProviders.Ofx">
+            <summary>Manual OFX file import provider.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankProviders.Stone">
+            <summary>Stone banking API provider.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankProviders.OpenFinance">
+            <summary>Open Finance Brazil provider.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankProviders.Manual">
+            <summary>Manual cash or internal ledger account.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankProviders.All">
+            <summary>All valid bank provider identifiers.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.BankConnectionStatuses">
+            <summary>
+            Canonical bank connection lifecycle statuses constrained by <c>ck_bank_connections_status</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankConnectionStatuses.Active">
+            <summary>Connection is active and ready for sync.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankConnectionStatuses.Error">
+            <summary>Connection encountered a synchronization or authentication error.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankConnectionStatuses.Disconnected">
+            <summary>Connection has been explicitly disconnected.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankConnectionStatuses.All">
+            <summary>All valid bank connection statuses.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.BankTransactionDirections">
+            <summary>
+            Canonical bank statement entry directions constrained by <c>ck_bank_transactions_direction</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankTransactionDirections.Credit">
+            <summary>Inbound credit entry.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankTransactionDirections.Debit">
+            <summary>Outbound debit entry.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.BankTransactionDirections.All">
+            <summary>All valid bank transaction directions.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails">
+            <summary>
+            Canonical payment rails constrained by <c>ck_bank_transactions_payment_rail</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Pix">
+            <summary>PIX instant payment rail.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Ted">
+            <summary>TED interbank transfer.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Doc">
+            <summary>DOC interbank transfer.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Boleto">
+            <summary>Boleto bancário.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Card">
+            <summary>Credit or debit card.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Internal">
+            <summary>Internal book transfer.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Ofx">
+            <summary>Imported via OFX without a finer-grained rail.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.Other">
+            <summary>Any other payment rail.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.PaymentRails.All">
+            <summary>All valid payment rails.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons">
+            <summary>
+            Canonical reconciliation adjustment reasons constrained by <c>ck_financial_reconciliations_adjustment_reason</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons.JurosMulta">
+            <summary>Interest or late-payment penalty.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons.TarifaBancaria">
+            <summary>Bank fee or payment gateway tariff.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons.Desconto">
+            <summary>Commercial or early-payment discount.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons.PagamentoParcial">
+            <summary>Partial payment leaving an open balance.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.AdjustmentReasons.All">
+            <summary>All valid adjustment reasons.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses">
+            <summary>
+            Canonical reconciliation statuses constrained by <c>ck_bank_transactions_reconciliation_status</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses.Pending">
+            <summary>Awaiting reconciliation.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses.Reconciled">
+            <summary>Fully reconciled.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses.Ignored">
+            <summary>Explicitly ignored by finance staff.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses.Partial">
+            <summary>Partially allocated with open remainder.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationStatuses.All">
+            <summary>All valid reconciliation statuses.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationMatchTypes">
+            <summary>
+            Canonical reconciliation match types constrained by <c>ck_financial_reconciliations_match_type</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationMatchTypes.Auto">
+            <summary>Automatically matched by exact external charge identifier.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationMatchTypes.Manual">
+            <summary>Manually confirmed by a finance operator.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.ReconciliationMatchTypes.All">
+            <summary>All valid reconciliation match types.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Constants.WebhookStatuses">
+            <summary>
+            Canonical webhook inbox statuses constrained by <c>ck_webhook_events_status</c>.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.WebhookStatuses.Pending">
+            <summary>Queued and waiting for inbox processing.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.WebhookStatuses.Processed">
+            <summary>Successfully processed.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.WebhookStatuses.Failed">
+            <summary>Processing failed.</summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Finance.Constants.WebhookStatuses.All">
+            <summary>All valid webhook inbox statuses.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity">
+            <summary>
+            Represents a logical tenant bank account persisted in the <c>bank_accounts</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.InstitutionName">
+            <summary>
+            Financial institution display name.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.Provider">
+            <summary>
+            Banking provider identifier (<c>ofx</c>, <c>stone</c>, <c>open_finance</c>, or <c>manual</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.ExternalAccountId">
+            <summary>
+            Optional provider-assigned account identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.AccountLabel">
+            <summary>
+            Human-readable label identifying the account inside the tenant workspace.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.CurrentBalance">
+            <summary>
+            Latest known ledger balance (<c>NUMERIC(18,2)</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.SyncCursor">
+            <summary>
+            Optional provider pagination or sync cursor from the last successful statement sync.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.LastSyncedAt">
+            <summary>
+            Optional UTC timestamp of the last successful balance or statement synchronization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity.IsActive">
+            <summary>
+            Indicates whether the bank account is active for synchronization and selection.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity">
+            <summary>
+            Represents encrypted credentials and certificate references for a tenant bank account
+            persisted in the <c>bank_connections</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.BankAccountId">
+            <summary>
+            Associated bank account identifier (<c>bank_accounts.id</c>). Unique per connection.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.Provider">
+            <summary>
+            Provider key matching the connected bank integration (e.g., <c>stone</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.CredentialsEncrypted">
+            <summary>
+            AES-256-GCM encrypted credentials envelope protected via <c>ILegalSecretProtector</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.CertificateReferenceEncrypted">
+            <summary>
+            Optional AES-256-GCM encrypted certificate reference envelope (e.g., mTLS key/thumbprint reference).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.Status">
+            <summary>
+            Connection status (<c>active</c>, <c>error</c>, or <c>disconnected</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.LastError">
+            <summary>
+            Optional error message recorded during the most recent failed sync attempt.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity.UpdatedAt">
+            <summary>
+            UTC timestamp when the connection record was last updated.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity">
+            <summary>
+            Represents an immutable append-only bank statement entry persisted in the <c>bank_transactions</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.BankAccountId">
+            <summary>
+            Owning bank account identifier (<c>bank_accounts.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.ExternalTransactionId">
+            <summary>
+            Provider or OFX unique transaction identifier (<c>FITID</c>). Unique per <see cref="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.BankAccountId"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.OccurredAt">
+            <summary>
+            UTC timestamp when the bank movement occurred or posted.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.Amount">
+            <summary>
+            Absolute monetary value (<c>NUMERIC(18,2)</c>). Direction is specified by <see cref="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.Direction"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.Direction">
+            <summary>
+            Movement direction (<c>credit</c> or <c>debit</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.PaymentRail">
+            <summary>
+            Optional payment rail (<c>pix</c>, <c>ted</c>, <c>doc</c>, <c>boleto</c>, <c>card</c>, <c>internal</c>, <c>ofx</c>, or <c>other</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.CounterpartyName">
+            <summary>
+            Optional counterparty name from the bank statement or webhook payload.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.CounterpartyDocument">
+            <summary>
+            Optional counterparty CPF/CNPJ document digits from the bank statement or webhook payload.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.Description">
+            <summary>
+            Optional statement memo or description.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.ExternalChargeId">
+            <summary>
+            Optional linked external charge identifier enabling exact auto-reconciliation.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.RawPayloadJson">
+            <summary>
+            Optional raw JSON payload captured from the banking provider or OFX parser.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity.ReconciliationStatus">
+            <summary>
+            Reconciliation status (<c>pending</c>, <c>reconciled</c>, <c>ignored</c>, or <c>partial</c>).
+            </summary>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity">
             <summary>
             Represents a client fee agreement persisted in the <c>fee_agreements</c> table.
@@ -1719,6 +2039,57 @@
         <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity.Notes">
             <summary>
             Optional free-form notes.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity">
+            <summary>
+            Represents an N:M reconciliation allocation linking a <c>bank_transactions</c> row
+            to a <c>financial_transactions</c> row, persisted in <c>financial_reconciliations</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.BankTransactionId">
+            <summary>
+            Linked bank statement entry identifier (<c>bank_transactions.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.FinancialTransactionId">
+            <summary>
+            Linked ledger transaction identifier (<c>financial_transactions.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.AllocatedAmount">
+            <summary>
+            Positive monetary amount allocated from the bank transaction to the financial transaction (<c>NUMERIC(18,2)</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.AdjustmentAmount">
+            <summary>
+            Optional cent-exact adjustment amount (<c>NUMERIC(18,2)</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.AdjustmentReason">
+            <summary>
+            Optional adjustment reason (<c>juros_multa</c>, <c>tarifa_bancaria</c>, <c>desconto</c>, or <c>pagamento_parcial</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.MatchType">
+            <summary>
+            Matching mode (<c>auto</c> or <c>manual</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.ReconciledByUserId">
+            <summary>
+            Optional user identifier who confirmed the reconciliation (<c>users.id</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity.ReconciledAt">
+            <summary>
+            UTC timestamp when the reconciliation link was created.
             </summary>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity">
@@ -1806,6 +2177,41 @@
             Optional creator user identifier.
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.ExternalChargeId">
+            <summary>
+            Optional external charge identifier emitted by a payment provider (e.g., Pagar.me charge ID).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PaymentProvider">
+            <summary>
+            Optional payment provider key associated with the emitted charge (e.g., <c>pagarme</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PaymentLinkUrl">
+            <summary>
+            Optional hosted payment link URL returned by the payment provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PixQrCode">
+            <summary>
+            Optional PIX QR code image URL or Base64 payload returned by the payment provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.PixCopyPaste">
+            <summary>
+            Optional PIX copy-and-paste EMV payload returned by the payment provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.BoletoBarcode">
+            <summary>
+            Optional boleto digitable line / barcode returned by the payment provider.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.FinancialTransactionEntity.BoletoUrl">
+            <summary>
+            Optional boleto PDF/HTML URL returned by the payment provider.
+            </summary>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Entities.TimeEntryEntity">
             <summary>
             Represents a billable or non-billable timesheet entry persisted in the <c>time_entries</c> table.
@@ -1871,6 +2277,134 @@
             Billing lifecycle status (<c>nao_faturado</c>, <c>faturado</c>, or <c>nao_cobravel</c>).
             </summary>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity">
+            <summary>
+            Represents an idempotent webhook inbox event persisted in the <c>webhook_events</c> table.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.#ctor">
+            <summary>
+            Initializes a new instance of <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity"/> for persistence mapping and deserialization.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.CompanyId">
+            <summary>
+            Optional owning company tenant identifier resolved during inbox processing.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.Provider">
+            <summary>
+            Webhook provider key (e.g., <c>pagarme</c> or <c>stone</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.ExternalEventId">
+            <summary>
+            Provider-assigned unique event identifier used for idempotent deduplication.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.EventType">
+            <summary>
+            Provider event type string (e.g., <c>charge.paid</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.SignatureHeader">
+            <summary>
+            Optional raw signature header received with the HTTP request.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.PayloadJson">
+            <summary>
+            Raw JSON webhook body captured verbatim.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.Status">
+            <summary>
+            Processing status (<c>pending</c>, <c>processed</c>, or <c>failed</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.Attempts">
+            <summary>
+            Number of processing attempts performed on this event.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.LastError">
+            <summary>
+            Optional error message recorded on the most recent failed processing attempt.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.ReceivedAt">
+            <summary>
+            UTC timestamp when the webhook request was received and persisted.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity.ProcessedAt">
+            <summary>
+            Optional UTC timestamp when the webhook event finished processing.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankAccountEntity"/> records in the <c>bank_accounts</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter.Provider">
+            <summary>Optional banking provider filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter.ExternalAccountId">
+            <summary>Optional external account identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter.IsActive">
+            <summary>Optional active flag filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankAccountFilter.IsDeleted">
+            <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.BankConnectionFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankConnectionEntity"/> records in the <c>bank_connections</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankConnectionFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankConnectionFilter.BankAccountId">
+            <summary>Optional bank account identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankConnectionFilter.Provider">
+            <summary>Optional banking provider filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankConnectionFilter.Status">
+            <summary>Optional connection status filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.BankTransactionEntity"/> records in the <c>bank_transactions</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.BankAccountId">
+            <summary>Optional bank account identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.ExternalTransactionId">
+            <summary>Optional external transaction identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.Direction">
+            <summary>Optional direction filter (<c>credit</c> or <c>debit</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.PaymentRail">
+            <summary>Optional payment rail filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.ExternalChargeId">
+            <summary>Optional external charge identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.BankTransactionFilter.ReconciliationStatus">
+            <summary>Optional reconciliation status filter.</summary>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter">
             <summary>
             Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FeeAgreementEntity"/> records in the <c>fee_agreements</c> table.
@@ -1893,6 +2427,26 @@
         </member>
         <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FeeAgreementFilter.IsDeleted">
             <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.FinancialReconciliationEntity"/> records in the <c>financial_reconciliations</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter.BankTransactionId">
+            <summary>Optional bank transaction identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter.FinancialTransactionId">
+            <summary>Optional financial transaction identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter.MatchType">
+            <summary>Optional match type filter (<c>auto</c> or <c>manual</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.FinancialReconciliationFilter.AdjustmentReason">
+            <summary>Optional adjustment reason filter.</summary>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Filters.FinancialTransactionFilter">
             <summary>
@@ -1960,6 +2514,26 @@
         </member>
         <member name="P:MelloSilveiraTools.Legal.Finance.Filters.TimeEntryFilter.IsDeleted">
             <summary>Optional soft-deletion filter.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter">
+            <summary>
+            Filter model used to query <see cref="T:MelloSilveiraTools.Legal.Finance.Entities.WebhookEventEntity"/> records in the <c>webhook_events</c> table.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter.CompanyId">
+            <summary>Optional company tenant identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter.Provider">
+            <summary>Optional webhook provider filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter.ExternalEventId">
+            <summary>Optional external event identifier filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter.EventType">
+            <summary>Optional event type filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Finance.Filters.WebhookEventFilter.Status">
+            <summary>Optional processing status filter.</summary>
         </member>
         <member name="T:MelloSilveiraTools.Legal.Finance.Models.FinancialTransactionReadDto">
             <summary>

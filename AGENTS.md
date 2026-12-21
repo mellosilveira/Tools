@@ -22,13 +22,14 @@ src/Common/MelloSilveiraTools.Plugins/                             — Storage-a
 src/Engineering/MelloSilveiraTools.Mathematics/                    — Function hierarchy, PronySeries, Simpson/Gauss-Legendre integration, differentiation, Brent/Bisection, Newmark-β
 src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/           — Fatigue, profiles, 3D forces, specimen analysis commands/endpoints, constitutive calculators (Elastic, Maxwell, Fung, SimplifiedFung, Schapery, MSM)
 src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/ — Experimental segmentation/fitting pipelines (ALGLIB/MathNet), OAAT parametric sweep, API controllers & Minimal API endpoints
-src/Legal/MelloSilveiraTools.Legal/                                — Multi-tenant legal domain entities (27), filters, JOIN read DTOs, settings, and DI (CRM, cases, CLM, finance, training)
-src/Legal/MelloSilveiraTools.Legal.Integrations/                   — External legal provider settings and DI skeleton (DataJud, DJEN, AI providers)
-src/Hosts/MelloSilveiraTools.WebApi.Host/                          — Turnkey executable ASP.NET Core host serving REST/NDJSON endpoints, Swagger, and WebUi (exempt from broad coverage)
-src/Hosts/MelloSilveiraTools.WebUi/                                — Interactive Blazor WASM + Apache ECharts workbench (exempt from broad coverage)
+src/Legal/MelloSilveiraTools.Legal/                                — Multi-tenant legal domain entities (32 incl. banking), filters, JOIN read DTOs, transactional finance, signed document tokens, training, and `/api/v1/legal` endpoints
+src/Legal/MelloSilveiraTools.Legal.Integrations/                   — External legal & banking integrations (DataJud, DJEN + worker, BrasilAPI, BCB, AI BYOK, access sync, OFX 1.x/2.x, Stone Banking, Pagar.me V5, webhook inbox & hybrid reconciliation)
+src/Hosts/MelloSilveiraTools.WebApi.Host/                          — Turnkey executable ASP.NET Core host serving REST/NDJSON endpoints, Swagger, `/engineering` (Blazor), and `/legal` (React) (exempt from broad coverage)
+src/Hosts/MelloSilveiraTools.WebUi/                                — Interactive Blazor WASM + Apache ECharts workbench served at `/engineering/` (exempt from broad coverage)
+src/Hosts/MelloSilveiraTools.Legal.WebUi/                          — React 18 + Vite + Radix/shadcn JurisVault SPA served at `/legal/` (zero `@base44` dependencies; built via Docker `node:22-alpine` stage)
 src/Hosts/MelloSilveiraTools.Launcher/                             — Cross-platform CLI infrastructure bootstrapper & orchestrator (exempt from broad coverage)
-test/UnitTests/                                                    — Fast in-memory xUnit test suite grouped into `Common/` and `Engineering/` (no external dependencies)
-test/AcceptanceTests/                                              — End-to-end tests grouped into `Common/` and `Engineering/`; PostgreSQL integration tests via Testcontainers (Docker)
+test/UnitTests/                                                    — Fast in-memory xUnit test suite grouped into `Common/`, `Engineering/`, and `Legal/` (no external dependencies)
+test/AcceptanceTests/                                              — End-to-end tests grouped into `Common/`, `Engineering/`, and `Legal/`; PostgreSQL integration tests via Testcontainers (Docker)
 build/                                                 — Centralized bin/obj output via Directory.Build.props
 paper/                                                 — JOSS manuscript (paper.md, paper.bib), compiled by .github/workflows/draft-pdf.yml
 Directory.Build.targets / coverlet.runsettings         — SDK NuGet package validation (`EnablePackageValidation=true`) and Coverlet coverage exclusions (ALGLIB, `*.g.cs`, non-core hosts/UI/CLI)

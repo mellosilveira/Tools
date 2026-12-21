@@ -44,13 +44,18 @@ public sealed class LegalEntitiesAndSqlGenerationTests
         { typeof(ContractDocumentEntity), "contract_documents", true, true },
         { typeof(DocumentCommentEntity), "document_comments", true, false },
         { typeof(DocumentRequestEntity), "document_requests", true, false },
-        // Finance & Settings (6)
+        // Finance & Settings (6) + Banking & Reconciliation (5)
         { typeof(FeeAgreementEntity), "fee_agreements", true, true },
         { typeof(FinancialTransactionEntity), "financial_transactions", true, true },
         { typeof(TimeEntryEntity), "time_entries", true, true },
         { typeof(UserAccessLevelEntity), "user_access_levels", true, false },
         { typeof(AiProviderConfigEntity), "ai_provider_configs", true, false },
         { typeof(IntegrationSettingEntity), "integration_settings", true, false },
+        { typeof(BankAccountEntity), "bank_accounts", true, true },
+        { typeof(BankConnectionEntity), "bank_connections", true, false },
+        { typeof(BankTransactionEntity), "bank_transactions", true, false },
+        { typeof(FinancialReconciliationEntity), "financial_reconciliations", true, false },
+        { typeof(WebhookEventEntity), "webhook_events", false, false },
         // Training (6)
         { typeof(ExamContestEntity), "exam_contests", false, false },
         { typeof(QuestionEntity), "questions", false, false },
@@ -61,13 +66,13 @@ public sealed class LegalEntitiesAndSqlGenerationTests
     };
 
     [Fact]
-    public void LegalAssembly_ContainsExactly27TableEntities()
+    public void LegalAssembly_ContainsExactly32TableEntities()
     {
         Assembly legalAssembly = typeof(ClientEntity).Assembly;
         Type[] entityTypes = [.. legalAssembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract && t.GetCustomAttribute<TableAttribute>() is not null)];
 
-        Assert.Equal(27, entityTypes.Length);
-        Assert.Equal(27, AllLegalEntities.Count());
+        Assert.Equal(32, entityTypes.Length);
+        Assert.Equal(32, AllLegalEntities.Count());
     }
 
     [Theory]
@@ -173,9 +178,9 @@ public sealed class LegalEntitiesAndSqlGenerationTests
         // Finance: FinancialTransactionEntity
         string expectedFinInsert =
             "INSERT INTO financial_transactions\r\n(\t\r\n\t" +
-            "company_id, is_deleted, deleted_at, client_id, case_id, fee_agreement_id, transaction_type, category, description, amount, due_date, paid_at, payment_method, status, is_reimbursable, receipt_document_id, receipt_storage_entry_id, created_by_user_id\r\n)\r\n" +
+            "company_id, is_deleted, deleted_at, client_id, case_id, fee_agreement_id, transaction_type, category, description, amount, due_date, paid_at, payment_method, status, is_reimbursable, receipt_document_id, receipt_storage_entry_id, created_by_user_id, external_charge_id, payment_provider, payment_link_url, pix_qr_code, pix_copy_paste, boleto_barcode, boleto_url\r\n)\r\n" +
             "VALUES\r\n(\r\n\t" +
-            "@CompanyId, @IsDeleted, @DeletedAt, @ClientId, @CaseId, @FeeAgreementId, @TransactionType, @Category, @Description, @Amount, @DueDate, @PaidAt, @PaymentMethod, @Status, @IsReimbursable, @ReceiptDocumentId, @ReceiptStorageEntryId, @CreatedByUserId\r\n)\r\n" +
+            "@CompanyId, @IsDeleted, @DeletedAt, @ClientId, @CaseId, @FeeAgreementId, @TransactionType, @Category, @Description, @Amount, @DueDate, @PaidAt, @PaymentMethod, @Status, @IsReimbursable, @ReceiptDocumentId, @ReceiptStorageEntryId, @CreatedByUserId, @ExternalChargeId, @PaymentProvider, @PaymentLinkUrl, @PixQrCode, @PixCopyPaste, @BoletoBarcode, @BoletoUrl\r\n)\r\n" +
             "RETURNING id;";
         string actualFinInsert = _provider.GetInsertSql<FinancialTransactionEntity>();
         Assert.Equal(expectedFinInsert, actualFinInsert);

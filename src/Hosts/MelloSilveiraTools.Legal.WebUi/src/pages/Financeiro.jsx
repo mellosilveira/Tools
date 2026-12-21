@@ -15,6 +15,7 @@ import AgreementList from '@/components/finance/AgreementList';
 import TimesheetPanel from '@/components/finance/TimesheetPanel';
 import TransactionForm from '@/components/finance/TransactionForm';
 import ProfessionalFinanceView from '@/components/finance/ProfessionalFinanceView';
+import ReconciliationPanel from '@/components/finance/ReconciliationPanel';
 
 export default function Financeiro() {
   const { canAccessFinance, canManageFinance, isLoading: loadingAccess } = useAccessControl();
@@ -88,6 +89,7 @@ export default function Financeiro() {
             <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
             <TabsTrigger value="contratos">Contratos</TabsTrigger>
             <TabsTrigger value="timesheet">Timesheet</TabsTrigger>
+            <TabsTrigger value="conciliacao">Conciliação &amp; Cobranças</TabsTrigger>
           </TabsList>
 
           <TabsContent value="visao" className="mt-4">
@@ -104,6 +106,10 @@ export default function Financeiro() {
 
           <TabsContent value="timesheet" className="mt-4">
             <TimesheetPanel entries={entries} canManage={canManageFinance} />
+          </TabsContent>
+
+          <TabsContent value="conciliacao" className="mt-4">
+            <ReconciliationPanel transactions={transactions} agreements={agreements} />
           </TabsContent>
         </Tabs>
       )}

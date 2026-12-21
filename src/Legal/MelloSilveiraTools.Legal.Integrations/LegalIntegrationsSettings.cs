@@ -99,4 +99,9 @@ public sealed record LegalIntegrationsSettings
     /// Optional Polly v8 resilience pipeline settings dedicated to outbound legal HTTP integrations.
     /// </summary>
     public ResiliencePipelineSettings? ResiliencePipeline { get; init; }
+
+    /// <summary>
+    /// Optional banking, reconciliation, Stone, and Pagar.me V5 integration settings.
+    /// </summary>
+    public Banking.BankingSettings? Banking { get; init; }
 }

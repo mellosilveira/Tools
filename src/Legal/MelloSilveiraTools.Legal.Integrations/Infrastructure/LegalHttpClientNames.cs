@@ -29,4 +29,14 @@ public static class LegalHttpClientNames
     /// Named client for CNJ DJEN communications API calls.
     /// </summary>
     public const string Djen = "Legal.Djen";
+
+    /// <summary>
+    /// Named client for Stone Open Banking read-only API calls.
+    /// </summary>
+    public const string StoneBanking = "Legal.StoneBanking";
+
+    /// <summary>
+    /// Named client for Pagar.me API V5 payment charge and subscription calls.
+    /// </summary>
+    public const string PagarMe = "Legal.PagarMe";
 }

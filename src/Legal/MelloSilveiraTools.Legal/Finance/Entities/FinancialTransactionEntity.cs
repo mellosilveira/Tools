@@ -109,4 +109,46 @@ public record FinancialTransactionEntity : SoftDeletableCompanyScopedEntityBase
     /// </summary>
     [Column]
     public long? CreatedByUserId { get; init; }
+
+    /// <summary>
+    /// Optional external charge identifier emitted by a payment provider (e.g., Pagar.me charge ID).
+    /// </summary>
+    [Column]
+    public string? ExternalChargeId { get; init; }
+
+    /// <summary>
+    /// Optional payment provider key associated with the emitted charge (e.g., <c>pagarme</c>).
+    /// </summary>
+    [Column]
+    public string? PaymentProvider { get; init; }
+
+    /// <summary>
+    /// Optional hosted payment link URL returned by the payment provider.
+    /// </summary>
+    [Column]
+    public string? PaymentLinkUrl { get; init; }
+
+    /// <summary>
+    /// Optional PIX QR code image URL or Base64 payload returned by the payment provider.
+    /// </summary>
+    [Column]
+    public string? PixQrCode { get; init; }
+
+    /// <summary>
+    /// Optional PIX copy-and-paste EMV payload returned by the payment provider.
+    /// </summary>
+    [Column]
+    public string? PixCopyPaste { get; init; }
+
+    /// <summary>
+    /// Optional boleto digitable line / barcode returned by the payment provider.
+    /// </summary>
+    [Column]
+    public string? BoletoBarcode { get; init; }
+
+    /// <summary>
+    /// Optional boleto PDF/HTML URL returned by the payment provider.
+    /// </summary>
+    [Column]
+    public string? BoletoUrl { get; init; }
 }

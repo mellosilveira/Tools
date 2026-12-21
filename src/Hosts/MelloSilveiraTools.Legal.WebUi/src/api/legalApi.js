@@ -187,6 +187,78 @@ export const legalApi = {
     },
   },
 
+  // Banking & Reconciliation (OFX, Stone, Pagar.me V5)
+  banking: {
+    async listAccounts() {
+      const data = await httpClient.get('/api/v1/legal/banking/accounts');
+      return Array.isArray(data) ? data.map(withDualCase) : [];
+    },
+    async createAccount(payload) {
+      const data = await httpClient.post('/api/v1/legal/banking/accounts', keysToCamel(payload));
+      return withDualCase(data);
+    },
+    async deleteAccount(id) {
+      return httpClient.delete(`/api/v1/legal/banking/accounts/${id}`);
+    },
+    async saveConnection(id, payload) {
+      const data = await httpClient.post(`/api/v1/legal/banking/accounts/${id}/connection`, keysToCamel(payload));
+      return withDualCase(data);
+    },
+    async syncAccount(id) {
+      const data = await httpClient.post(`/api/v1/legal/banking/accounts/${id}/sync`, {});
+      return withDualCase(data);
+    },
+    async importOfx(id, file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const data = await httpClient.upload(`/api/v1/legal/banking/accounts/${id}/import-ofx`, formData);
+      return withDualCase(data);
+    },
+    async listTransactions({ bankAccountId, status } = {}) {
+      const data = await httpClient.get('/api/v1/legal/banking/transactions', {
+        query: { bankAccountId, status },
+      });
+      return Array.isArray(data) ? data.map(withDualCase) : [];
+    },
+    async getCandidates(bankAccountId) {
+      const data = await httpClient.get('/api/v1/legal/banking/reconciliation/candidates', {
+        query: bankAccountId ? { bankAccountId } : undefined,
+      });
+      return Array.isArray(data) ? data.map(withDualCase) : [];
+    },
+    async matchReconciliation(payload) {
+      const data = await httpClient.post('/api/v1/legal/banking/reconciliation/match', keysToCamel(payload));
+      return withDualCase(data);
+    },
+    async ignoreTransaction(bankTransactionId) {
+      return httpClient.post(`/api/v1/legal/banking/reconciliation/ignore/${bankTransactionId}`, {});
+    },
+    async processInbox() {
+      const data = await httpClient.post('/api/v1/legal/banking/reconciliation/process-inbox', {});
+      return withDualCase(data);
+    },
+    async createCharge(financialTransactionId, payload = {}) {
+      const data = await httpClient.post(
+        `/api/v1/legal/banking/charges/${financialTransactionId}`,
+        keysToCamel(payload)
+      );
+      return withDualCase(data);
+    },
+    async createSubscription(feeAgreementId, payload = {}) {
+      const data = await httpClient.post(
+        `/api/v1/legal/banking/subscriptions/${feeAgreementId}`,
+        keysToCamel(payload)
+      );
+      return withDualCase(data);
+    },
+    async listWebhooks(status) {
+      const data = await httpClient.get('/api/v1/legal/banking/webhooks', {
+        query: status ? { status } : undefined,
+      });
+      return Array.isArray(data) ? data.map(withDualCase) : [];
+    },
+  },
+
   // Integrations & secret-safe configs
   aiConfigs: createCrudResource('/api/v1/legal/ai-configs'),
   integrationSettings: createCrudResource('/api/v1/legal/integration-settings'),

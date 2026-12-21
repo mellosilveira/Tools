@@ -508,6 +508,1879 @@
             <param name="cancellationToken">Token used to cancel the operation.</param>
             <returns>Generated text and optional extracted structured JSON payload.</returns>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext">
+            <summary>
+            Context passed to read-only <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/> operations for a tenant bank account.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="BankAccountId">Internal bank account identifier (<c>bank_accounts.id</c>).</param>
+            <param name="ExternalAccountId">Provider-assigned external account identifier.</param>
+            <param name="DecryptedCredentials">Optional decrypted credential JSON/token envelope resolved from <c>bank_connections</c>.</param>
+            <param name="DecryptedCertificateReference">Optional decrypted certificate reference resolved from <c>bank_connections</c>.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.#ctor(System.Int64,System.Int64,System.String,System.String,System.String)">
+            <summary>
+            Context passed to read-only <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/> operations for a tenant bank account.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="BankAccountId">Internal bank account identifier (<c>bank_accounts.id</c>).</param>
+            <param name="ExternalAccountId">Provider-assigned external account identifier.</param>
+            <param name="DecryptedCredentials">Optional decrypted credential JSON/token envelope resolved from <c>bank_connections</c>.</param>
+            <param name="DecryptedCertificateReference">Optional decrypted certificate reference resolved from <c>bank_connections</c>.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.CompanyId">
+            <summary>Owning tenant company identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.BankAccountId">
+            <summary>Internal bank account identifier (<c>bank_accounts.id</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.ExternalAccountId">
+            <summary>Provider-assigned external account identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.DecryptedCredentials">
+            <summary>Optional decrypted credential JSON/token envelope resolved from <c>bank_connections</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext.DecryptedCertificateReference">
+            <summary>Optional decrypted certificate reference resolved from <c>bank_connections</c>.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest">
+            <summary>
+            Request parameters for fetching a page of bank statement entries from an <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="Context">Account and credential context.</param>
+            <param name="StartDate">Inclusive UTC start date filter.</param>
+            <param name="EndDate">Inclusive UTC end date filter.</param>
+            <param name="Cursor">Optional provider pagination cursor.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest.#ctor(MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String)">
+            <summary>
+            Request parameters for fetching a page of bank statement entries from an <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="Context">Account and credential context.</param>
+            <param name="StartDate">Inclusive UTC start date filter.</param>
+            <param name="EndDate">Inclusive UTC end date filter.</param>
+            <param name="Cursor">Optional provider pagination cursor.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest.Context">
+            <summary>Account and credential context.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest.StartDate">
+            <summary>Inclusive UTC start date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest.EndDate">
+            <summary>Inclusive UTC end date filter.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest.Cursor">
+            <summary>Optional provider pagination cursor.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot">
+            <summary>
+            Read-only balance snapshot returned by an <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="Balance">Current ledger balance (<c>NUMERIC(18,2)</c>).</param>
+            <param name="Currency">ISO 4217 currency code (defaults to <c>BRL</c>).</param>
+            <param name="AsOf">UTC timestamp of the snapshot.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot.#ctor(System.Decimal,System.String,System.DateTimeOffset)">
+            <summary>
+            Read-only balance snapshot returned by an <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="Balance">Current ledger balance (<c>NUMERIC(18,2)</c>).</param>
+            <param name="Currency">ISO 4217 currency code (defaults to <c>BRL</c>).</param>
+            <param name="AsOf">UTC timestamp of the snapshot.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot.Balance">
+            <summary>Current ledger balance (<c>NUMERIC(18,2)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot.Currency">
+            <summary>ISO 4217 currency code (defaults to <c>BRL</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot.AsOf">
+            <summary>UTC timestamp of the snapshot.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry">
+            <summary>
+            Normalized statement entry emitted by <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/> or <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser"/>.
+            </summary>
+            <param name="ExternalTransactionId">Unique provider or OFX <c>FITID</c> identifier.</param>
+            <param name="OccurredAt">UTC timestamp when the movement occurred or posted.</param>
+            <param name="Amount">Absolute positive monetary amount rounded to 2 decimal places.</param>
+            <param name="Direction">Movement direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional normalized payment rail (<c>pix</c>, <c>ted</c>, <c>doc</c>, <c>boleto</c>, <c>card</c>, <c>ofx</c>, <c>other</c>).</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional statement memo/description.</param>
+            <param name="ExternalChargeId">Optional external charge identifier for exact auto-reconciliation.</param>
+            <param name="RawPayloadJson">Optional serialized raw line payload.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.#ctor(System.String,System.DateTimeOffset,System.Decimal,System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Normalized statement entry emitted by <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/> or <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser"/>.
+            </summary>
+            <param name="ExternalTransactionId">Unique provider or OFX <c>FITID</c> identifier.</param>
+            <param name="OccurredAt">UTC timestamp when the movement occurred or posted.</param>
+            <param name="Amount">Absolute positive monetary amount rounded to 2 decimal places.</param>
+            <param name="Direction">Movement direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional normalized payment rail (<c>pix</c>, <c>ted</c>, <c>doc</c>, <c>boleto</c>, <c>card</c>, <c>ofx</c>, <c>other</c>).</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional statement memo/description.</param>
+            <param name="ExternalChargeId">Optional external charge identifier for exact auto-reconciliation.</param>
+            <param name="RawPayloadJson">Optional serialized raw line payload.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.ExternalTransactionId">
+            <summary>Unique provider or OFX <c>FITID</c> identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.OccurredAt">
+            <summary>UTC timestamp when the movement occurred or posted.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.Amount">
+            <summary>Absolute positive monetary amount rounded to 2 decimal places.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.Direction">
+            <summary>Movement direction (<c>credit</c> or <c>debit</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.PaymentRail">
+            <summary>Optional normalized payment rail (<c>pix</c>, <c>ted</c>, <c>doc</c>, <c>boleto</c>, <c>card</c>, <c>ofx</c>, <c>other</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.CounterpartyName">
+            <summary>Optional counterparty name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.CounterpartyDocument">
+            <summary>Optional counterparty CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.Description">
+            <summary>Optional statement memo/description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.ExternalChargeId">
+            <summary>Optional external charge identifier for exact auto-reconciliation.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry.RawPayloadJson">
+            <summary>Optional serialized raw line payload.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementPage">
+            <summary>
+            Paginated statement response returned by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider.GetStatementAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest,System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="Entries">Normalized statement entries in this page.</param>
+            <param name="NextCursor">Optional cursor for subsequent pages.</param>
+            <param name="Balance">Optional updated balance snapshot returned alongside the statement.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementPage.#ctor(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry},System.String,System.Nullable{MelloSilveiraTools.Legal.Integrations.Banking.BankBalanceSnapshot})">
+            <summary>
+            Paginated statement response returned by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider.GetStatementAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest,System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="Entries">Normalized statement entries in this page.</param>
+            <param name="NextCursor">Optional cursor for subsequent pages.</param>
+            <param name="Balance">Optional updated balance snapshot returned alongside the statement.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementPage.Entries">
+            <summary>Normalized statement entries in this page.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementPage.NextCursor">
+            <summary>Optional cursor for subsequent pages.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankStatementPage.Balance">
+            <summary>Optional updated balance snapshot returned alongside the statement.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement">
+            <summary>
+            Parsed OFX bank statement containing normalized lines and optional ledger balance metadata.
+            </summary>
+            <param name="Format">Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</param>
+            <param name="BankId">Optional OFX <c>BANKID</c>.</param>
+            <param name="AccountId">Optional OFX <c>ACCTID</c>.</param>
+            <param name="Currency">Optional OFX <c>CURDEF</c>.</param>
+            <param name="LedgerBalance">Optional OFX <c>LEDGERBAL/BALAMT</c>.</param>
+            <param name="LedgerBalanceDate">Optional OFX <c>LEDGERBAL/DTASOF</c>.</param>
+            <param name="Transactions">Parsed statement entries.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.#ctor(System.String,System.String,System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.DateTimeOffset},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Banking.BankStatementEntry})">
+            <summary>
+            Parsed OFX bank statement containing normalized lines and optional ledger balance metadata.
+            </summary>
+            <param name="Format">Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</param>
+            <param name="BankId">Optional OFX <c>BANKID</c>.</param>
+            <param name="AccountId">Optional OFX <c>ACCTID</c>.</param>
+            <param name="Currency">Optional OFX <c>CURDEF</c>.</param>
+            <param name="LedgerBalance">Optional OFX <c>LEDGERBAL/BALAMT</c>.</param>
+            <param name="LedgerBalanceDate">Optional OFX <c>LEDGERBAL/DTASOF</c>.</param>
+            <param name="Transactions">Parsed statement entries.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.Format">
+            <summary>Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.BankId">
+            <summary>Optional OFX <c>BANKID</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.AccountId">
+            <summary>Optional OFX <c>ACCTID</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.Currency">
+            <summary>Optional OFX <c>CURDEF</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.LedgerBalance">
+            <summary>Optional OFX <c>LEDGERBAL/BALAMT</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.LedgerBalanceDate">
+            <summary>Optional OFX <c>LEDGERBAL/DTASOF</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxParsedStatement.Transactions">
+            <summary>Parsed statement entries.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest">
+            <summary>
+            Provider request payload to create a PIX, Boleto, or Card charge for a financial transaction.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="FinancialTransactionId">Target ledger transaction identifier.</param>
+            <param name="Amount">Charge amount in BRL (<c>NUMERIC(18,2)</c>).</param>
+            <param name="PaymentMethod">Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</param>
+            <param name="Description">Human-readable charge description.</param>
+            <param name="DueDate">Optional due date for boleto/invoice expiration.</param>
+            <param name="CustomerName">Optional customer full name or legal name.</param>
+            <param name="CustomerDocument">Optional customer CPF/CNPJ digits.</param>
+            <param name="CustomerEmail">Optional customer email address.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.#ctor(System.Int64,System.Int64,System.Decimal,System.String,System.String,System.Nullable{System.DateOnly},System.String,System.String,System.String)">
+            <summary>
+            Provider request payload to create a PIX, Boleto, or Card charge for a financial transaction.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="FinancialTransactionId">Target ledger transaction identifier.</param>
+            <param name="Amount">Charge amount in BRL (<c>NUMERIC(18,2)</c>).</param>
+            <param name="PaymentMethod">Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</param>
+            <param name="Description">Human-readable charge description.</param>
+            <param name="DueDate">Optional due date for boleto/invoice expiration.</param>
+            <param name="CustomerName">Optional customer full name or legal name.</param>
+            <param name="CustomerDocument">Optional customer CPF/CNPJ digits.</param>
+            <param name="CustomerEmail">Optional customer email address.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.CompanyId">
+            <summary>Owning tenant company identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.FinancialTransactionId">
+            <summary>Target ledger transaction identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.Amount">
+            <summary>Charge amount in BRL (<c>NUMERIC(18,2)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.PaymentMethod">
+            <summary>Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.Description">
+            <summary>Human-readable charge description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.DueDate">
+            <summary>Optional due date for boleto/invoice expiration.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.CustomerName">
+            <summary>Optional customer full name or legal name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.CustomerDocument">
+            <summary>Optional customer CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest.CustomerEmail">
+            <summary>Optional customer email address.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult">
+            <summary>
+            Normalized result returned by <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> when creating or querying a charge.
+            </summary>
+            <param name="ExternalChargeId">Provider charge identifier.</param>
+            <param name="Provider">Provider key (e.g., <c>pagarme</c>).</param>
+            <param name="Status">Normalized provider status string.</param>
+            <param name="Amount">Charge amount in BRL.</param>
+            <param name="PaymentLinkUrl">Optional hosted checkout/payment URL.</param>
+            <param name="PixQrCode">Optional PIX QR code URL or payload.</param>
+            <param name="PixCopyPaste">Optional PIX copy-and-paste EMV code.</param>
+            <param name="BoletoBarcode">Optional boleto digitable line/barcode.</param>
+            <param name="BoletoUrl">Optional boleto PDF/HTML URL.</param>
+            <param name="PaidAt">Optional UTC timestamp when settled.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.#ctor(System.String,System.String,System.String,System.Decimal,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Normalized result returned by <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> when creating or querying a charge.
+            </summary>
+            <param name="ExternalChargeId">Provider charge identifier.</param>
+            <param name="Provider">Provider key (e.g., <c>pagarme</c>).</param>
+            <param name="Status">Normalized provider status string.</param>
+            <param name="Amount">Charge amount in BRL.</param>
+            <param name="PaymentLinkUrl">Optional hosted checkout/payment URL.</param>
+            <param name="PixQrCode">Optional PIX QR code URL or payload.</param>
+            <param name="PixCopyPaste">Optional PIX copy-and-paste EMV code.</param>
+            <param name="BoletoBarcode">Optional boleto digitable line/barcode.</param>
+            <param name="BoletoUrl">Optional boleto PDF/HTML URL.</param>
+            <param name="PaidAt">Optional UTC timestamp when settled.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.ExternalChargeId">
+            <summary>Provider charge identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.Provider">
+            <summary>Provider key (e.g., <c>pagarme</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.Status">
+            <summary>Normalized provider status string.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.Amount">
+            <summary>Charge amount in BRL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.PaymentLinkUrl">
+            <summary>Optional hosted checkout/payment URL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.PixQrCode">
+            <summary>Optional PIX QR code URL or payload.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.PixCopyPaste">
+            <summary>Optional PIX copy-and-paste EMV code.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.BoletoBarcode">
+            <summary>Optional boleto digitable line/barcode.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.BoletoUrl">
+            <summary>Optional boleto PDF/HTML URL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentChargeResult.PaidAt">
+            <summary>Optional UTC timestamp when settled.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest">
+            <summary>
+            Provider request payload to create a recurring subscription for a <c>partido_mensal</c> fee agreement.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="FeeAgreementId">Target fee agreement identifier.</param>
+            <param name="Amount">Monthly recurring amount in BRL.</param>
+            <param name="PaymentMethod">Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</param>
+            <param name="Description">Human-readable subscription description.</param>
+            <param name="FirstDueDate">First billing date.</param>
+            <param name="BillingCycles">Optional total number of billing cycles.</param>
+            <param name="CustomerName">Optional customer name.</param>
+            <param name="CustomerDocument">Optional customer CPF/CNPJ digits.</param>
+            <param name="CustomerEmail">Optional customer email address.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.#ctor(System.Int64,System.Int64,System.Decimal,System.String,System.String,System.DateOnly,System.Nullable{System.Int32},System.String,System.String,System.String)">
+            <summary>
+            Provider request payload to create a recurring subscription for a <c>partido_mensal</c> fee agreement.
+            </summary>
+            <param name="CompanyId">Owning tenant company identifier.</param>
+            <param name="FeeAgreementId">Target fee agreement identifier.</param>
+            <param name="Amount">Monthly recurring amount in BRL.</param>
+            <param name="PaymentMethod">Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</param>
+            <param name="Description">Human-readable subscription description.</param>
+            <param name="FirstDueDate">First billing date.</param>
+            <param name="BillingCycles">Optional total number of billing cycles.</param>
+            <param name="CustomerName">Optional customer name.</param>
+            <param name="CustomerDocument">Optional customer CPF/CNPJ digits.</param>
+            <param name="CustomerEmail">Optional customer email address.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.CompanyId">
+            <summary>Owning tenant company identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.FeeAgreementId">
+            <summary>Target fee agreement identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.Amount">
+            <summary>Monthly recurring amount in BRL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.PaymentMethod">
+            <summary>Requested payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.Description">
+            <summary>Human-readable subscription description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.FirstDueDate">
+            <summary>First billing date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.BillingCycles">
+            <summary>Optional total number of billing cycles.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.CustomerName">
+            <summary>Optional customer name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.CustomerDocument">
+            <summary>Optional customer CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest.CustomerEmail">
+            <summary>Optional customer email address.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult">
+            <summary>
+            Normalized result returned by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.CreateSubscriptionAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest,System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="ExternalSubscriptionId">Provider subscription identifier.</param>
+            <param name="Provider">Provider key (e.g., <c>pagarme</c>).</param>
+            <param name="Status">Normalized subscription status.</param>
+            <param name="Amount">Recurring charge amount in BRL.</param>
+            <param name="NextBillingDate">Optional next scheduled billing date.</param>
+            <param name="PaymentLinkUrl">Optional hosted payment URL.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.#ctor(System.String,System.String,System.String,System.Decimal,System.Nullable{System.DateOnly},System.String)">
+            <summary>
+            Normalized result returned by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.CreateSubscriptionAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest,System.Threading.CancellationToken)"/>.
+            </summary>
+            <param name="ExternalSubscriptionId">Provider subscription identifier.</param>
+            <param name="Provider">Provider key (e.g., <c>pagarme</c>).</param>
+            <param name="Status">Normalized subscription status.</param>
+            <param name="Amount">Recurring charge amount in BRL.</param>
+            <param name="NextBillingDate">Optional next scheduled billing date.</param>
+            <param name="PaymentLinkUrl">Optional hosted payment URL.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.ExternalSubscriptionId">
+            <summary>Provider subscription identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.Provider">
+            <summary>Provider key (e.g., <c>pagarme</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.Status">
+            <summary>Normalized subscription status.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.Amount">
+            <summary>Recurring charge amount in BRL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.NextBillingDate">
+            <summary>Optional next scheduled billing date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PaymentSubscriptionResult.PaymentLinkUrl">
+            <summary>Optional hosted payment URL.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent">
+            <summary>
+            Normalized event parsed from a raw payment or banking webhook payload.
+            </summary>
+            <param name="ExternalEventId">Provider unique event identifier.</param>
+            <param name="EventType">Provider event type (e.g., <c>charge.paid</c>).</param>
+            <param name="ExternalChargeId">Optional external charge identifier associated with the event.</param>
+            <param name="Amount">Optional settled/charged amount in BRL.</param>
+            <param name="Direction">Normalized direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional normalized payment rail.</param>
+            <param name="OccurredAt">UTC timestamp when the event occurred.</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional event description.</param>
+            <param name="IsSettlementEvent">Indicates whether this event represents a paid/settled charge.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.#ctor(System.String,System.String,System.String,System.Nullable{System.Decimal},System.String,System.String,System.DateTimeOffset,System.String,System.String,System.String,System.Boolean)">
+            <summary>
+            Normalized event parsed from a raw payment or banking webhook payload.
+            </summary>
+            <param name="ExternalEventId">Provider unique event identifier.</param>
+            <param name="EventType">Provider event type (e.g., <c>charge.paid</c>).</param>
+            <param name="ExternalChargeId">Optional external charge identifier associated with the event.</param>
+            <param name="Amount">Optional settled/charged amount in BRL.</param>
+            <param name="Direction">Normalized direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional normalized payment rail.</param>
+            <param name="OccurredAt">UTC timestamp when the event occurred.</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional event description.</param>
+            <param name="IsSettlementEvent">Indicates whether this event represents a paid/settled charge.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.ExternalEventId">
+            <summary>Provider unique event identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.EventType">
+            <summary>Provider event type (e.g., <c>charge.paid</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.ExternalChargeId">
+            <summary>Optional external charge identifier associated with the event.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.Amount">
+            <summary>Optional settled/charged amount in BRL.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.Direction">
+            <summary>Normalized direction (<c>credit</c> or <c>debit</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.PaymentRail">
+            <summary>Optional normalized payment rail.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.OccurredAt">
+            <summary>UTC timestamp when the event occurred.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.CounterpartyName">
+            <summary>Optional counterparty name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.CounterpartyDocument">
+            <summary>Optional counterparty CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.Description">
+            <summary>Optional event description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ParsedWebhookEvent.IsSettlementEvent">
+            <summary>Indicates whether this event represents a paid/settled charge.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest">
+            <summary>
+            Request payload to create a new logical bank account.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest.InstitutionName">
+            <summary>Financial institution display name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest.Provider">
+            <summary>Banking provider identifier (<c>ofx</c>, <c>stone</c>, <c>open_finance</c>, or <c>manual</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest.ExternalAccountId">
+            <summary>Optional external account identifier assigned by the provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest.AccountLabel">
+            <summary>Human-readable account label.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest.CurrentBalance">
+            <summary>Optional initial known ledger balance.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest">
+            <summary>
+            Request payload to store or rotate encrypted banking connection credentials for an account.
+            Plaintext credentials are encrypted via <c>ILegalSecretProtector</c> and never returned.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest.Provider">
+            <summary>Provider identifier matching the account connection (e.g., <c>stone</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest.Credentials">
+            <summary>Plaintext credentials JSON/token payload to encrypt at rest.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest.CertificateReference">
+            <summary>Optional plaintext mTLS certificate reference to encrypt at rest.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto">
+            <summary>
+            Non-sensitive projection of a stored bank connection without exposing plaintext or ciphertext secrets.
+            </summary>
+            <param name="Id">Connection identifier.</param>
+            <param name="BankAccountId">Linked bank account identifier.</param>
+            <param name="Provider">Provider identifier.</param>
+            <param name="HasCredentials">Always <see langword="true"/> when credentials are stored.</param>
+            <param name="HasCertificateReference">Indicates whether a certificate reference is stored.</param>
+            <param name="Status">Connection status (<c>active</c>, <c>error</c>, or <c>disconnected</c>).</param>
+            <param name="LastError">Optional last error message.</param>
+            <param name="UpdatedAt">UTC timestamp of last update.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.#ctor(System.Int64,System.Int64,System.String,System.Boolean,System.Boolean,System.String,System.String,System.DateTimeOffset)">
+            <summary>
+            Non-sensitive projection of a stored bank connection without exposing plaintext or ciphertext secrets.
+            </summary>
+            <param name="Id">Connection identifier.</param>
+            <param name="BankAccountId">Linked bank account identifier.</param>
+            <param name="Provider">Provider identifier.</param>
+            <param name="HasCredentials">Always <see langword="true"/> when credentials are stored.</param>
+            <param name="HasCertificateReference">Indicates whether a certificate reference is stored.</param>
+            <param name="Status">Connection status (<c>active</c>, <c>error</c>, or <c>disconnected</c>).</param>
+            <param name="LastError">Optional last error message.</param>
+            <param name="UpdatedAt">UTC timestamp of last update.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.Id">
+            <summary>Connection identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.BankAccountId">
+            <summary>Linked bank account identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.Provider">
+            <summary>Provider identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.HasCredentials">
+            <summary>Always <see langword="true"/> when credentials are stored.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.HasCertificateReference">
+            <summary>Indicates whether a certificate reference is stored.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.Status">
+            <summary>Connection status (<c>active</c>, <c>error</c>, or <c>disconnected</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.LastError">
+            <summary>Optional last error message.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankConnectionStatusDto.UpdatedAt">
+            <summary>UTC timestamp of last update.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary">
+            <summary>
+            Result summary returned after importing an OFX bank statement.
+            </summary>
+            <param name="BankAccountId">Target bank account identifier.</param>
+            <param name="Format">Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</param>
+            <param name="TotalParsed">Total statement lines parsed from the OFX file.</param>
+            <param name="ImportedCount">New statement rows inserted into <c>bank_transactions</c>.</param>
+            <param name="SkippedCount">Duplicate statement rows skipped idempotently.</param>
+            <param name="UpdatedBalance">Optional ledger balance extracted from <c>LEDGERBAL</c>.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.#ctor(System.Int64,System.String,System.Int32,System.Int32,System.Int32,System.Nullable{System.Decimal})">
+            <summary>
+            Result summary returned after importing an OFX bank statement.
+            </summary>
+            <param name="BankAccountId">Target bank account identifier.</param>
+            <param name="Format">Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</param>
+            <param name="TotalParsed">Total statement lines parsed from the OFX file.</param>
+            <param name="ImportedCount">New statement rows inserted into <c>bank_transactions</c>.</param>
+            <param name="SkippedCount">Duplicate statement rows skipped idempotently.</param>
+            <param name="UpdatedBalance">Optional ledger balance extracted from <c>LEDGERBAL</c>.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.BankAccountId">
+            <summary>Target bank account identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.Format">
+            <summary>Detected OFX format (<c>sgml-1.x</c> or <c>xml-2.x</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.TotalParsed">
+            <summary>Total statement lines parsed from the OFX file.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.ImportedCount">
+            <summary>New statement rows inserted into <c>bank_transactions</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.SkippedCount">
+            <summary>Duplicate statement rows skipped idempotently.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.OfxImportSummary.UpdatedBalance">
+            <summary>Optional ledger balance extracted from <c>LEDGERBAL</c>.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary">
+            <summary>
+            Result summary returned after synchronizing a bank account with its <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="BankAccountId">Target bank account identifier.</param>
+            <param name="Provider">Banking provider key.</param>
+            <param name="Balance">Latest balance fetched from the provider.</param>
+            <param name="FetchedCount">Total statement lines returned by the provider.</param>
+            <param name="ImportedCount">New statement rows inserted into <c>bank_transactions</c>.</param>
+            <param name="SkippedCount">Duplicate statement rows skipped idempotently.</param>
+            <param name="SyncedAt">UTC timestamp of the sync run.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.#ctor(System.Int64,System.String,System.Decimal,System.Int32,System.Int32,System.Int32,System.DateTimeOffset)">
+            <summary>
+            Result summary returned after synchronizing a bank account with its <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+            <param name="BankAccountId">Target bank account identifier.</param>
+            <param name="Provider">Banking provider key.</param>
+            <param name="Balance">Latest balance fetched from the provider.</param>
+            <param name="FetchedCount">Total statement lines returned by the provider.</param>
+            <param name="ImportedCount">New statement rows inserted into <c>bank_transactions</c>.</param>
+            <param name="SkippedCount">Duplicate statement rows skipped idempotently.</param>
+            <param name="SyncedAt">UTC timestamp of the sync run.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.BankAccountId">
+            <summary>Target bank account identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.Provider">
+            <summary>Banking provider key.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.Balance">
+            <summary>Latest balance fetched from the provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.FetchedCount">
+            <summary>Total statement lines returned by the provider.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.ImportedCount">
+            <summary>New statement rows inserted into <c>bank_transactions</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.SkippedCount">
+            <summary>Duplicate statement rows skipped idempotently.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncSummary.SyncedAt">
+            <summary>UTC timestamp of the sync run.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxSummary">
+            <summary>
+            Result summary returned after processing pending rows from the <c>webhook_events</c> inbox.
+            </summary>
+            <param name="ProcessedCount">Number of webhook events marked <c>processed</c>.</param>
+            <param name="AutoReconciledCount">Number of charges automatically reconciled with open ledger rows.</param>
+            <param name="FailedCount">Number of webhook events that threw errors and were recorded as <c>failed</c> or retried.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxSummary.#ctor(System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Result summary returned after processing pending rows from the <c>webhook_events</c> inbox.
+            </summary>
+            <param name="ProcessedCount">Number of webhook events marked <c>processed</c>.</param>
+            <param name="AutoReconciledCount">Number of charges automatically reconciled with open ledger rows.</param>
+            <param name="FailedCount">Number of webhook events that threw errors and were recorded as <c>failed</c> or retried.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxSummary.ProcessedCount">
+            <summary>Number of webhook events marked <c>processed</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxSummary.AutoReconciledCount">
+            <summary>Number of charges automatically reconciled with open ledger rows.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxSummary.FailedCount">
+            <summary>Number of webhook events that threw errors and were recorded as <c>failed</c> or retried.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult">
+            <summary>
+            Result returned when enqueueing an incoming signed webhook into <c>webhook_events</c>.
+            </summary>
+            <param name="EventId">Database identifier of the new or existing webhook event row.</param>
+            <param name="Inserted"><see langword="true"/> if newly inserted; <see langword="false"/> if duplicate.</param>
+            <param name="Provider">Normalized webhook provider key.</param>
+            <param name="ExternalEventId">Provider external event identifier.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult.#ctor(System.Int64,System.Boolean,System.String,System.String)">
+            <summary>
+            Result returned when enqueueing an incoming signed webhook into <c>webhook_events</c>.
+            </summary>
+            <param name="EventId">Database identifier of the new or existing webhook event row.</param>
+            <param name="Inserted"><see langword="true"/> if newly inserted; <see langword="false"/> if duplicate.</param>
+            <param name="Provider">Normalized webhook provider key.</param>
+            <param name="ExternalEventId">Provider external event identifier.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult.EventId">
+            <summary>Database identifier of the new or existing webhook event row.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult.Inserted">
+            <summary><see langword="true"/> if newly inserted; <see langword="false"/> if duplicate.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult.Provider">
+            <summary>Normalized webhook provider key.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.EnqueueWebhookResult.ExternalEventId">
+            <summary>Provider external event identifier.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem">
+            <summary>
+            Scored candidate match linking a pending bank statement line to an open financial ledger entry.
+            </summary>
+            <param name="FinancialTransactionId">Open <c>financial_transactions.id</c>.</param>
+            <param name="Description">Ledger entry description.</param>
+            <param name="Amount">Ledger entry monetary amount.</param>
+            <param name="DueDate">Optional ledger entry due date.</param>
+            <param name="ClientName">Optional client name.</param>
+            <param name="ClientDocument">Optional client CPF/CNPJ digits.</param>
+            <param name="ExternalChargeId">Optional external charge identifier.</param>
+            <param name="Score">Match score (<c>100</c> exact charge ID, <c>90</c> amount+window+CPF/CNPJ, <c>75</c> amount+window, <c>50</c> close/partial).</param>
+            <param name="Reason">Short human-readable rationale for the score.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.#ctor(System.Int64,System.String,System.Decimal,System.Nullable{System.DateOnly},System.String,System.String,System.String,System.Int32,System.String)">
+            <summary>
+            Scored candidate match linking a pending bank statement line to an open financial ledger entry.
+            </summary>
+            <param name="FinancialTransactionId">Open <c>financial_transactions.id</c>.</param>
+            <param name="Description">Ledger entry description.</param>
+            <param name="Amount">Ledger entry monetary amount.</param>
+            <param name="DueDate">Optional ledger entry due date.</param>
+            <param name="ClientName">Optional client name.</param>
+            <param name="ClientDocument">Optional client CPF/CNPJ digits.</param>
+            <param name="ExternalChargeId">Optional external charge identifier.</param>
+            <param name="Score">Match score (<c>100</c> exact charge ID, <c>90</c> amount+window+CPF/CNPJ, <c>75</c> amount+window, <c>50</c> close/partial).</param>
+            <param name="Reason">Short human-readable rationale for the score.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.FinancialTransactionId">
+            <summary>Open <c>financial_transactions.id</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.Description">
+            <summary>Ledger entry description.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.Amount">
+            <summary>Ledger entry monetary amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.DueDate">
+            <summary>Optional ledger entry due date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.ClientName">
+            <summary>Optional client name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.ClientDocument">
+            <summary>Optional client CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.ExternalChargeId">
+            <summary>Optional external charge identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.Score">
+            <summary>Match score (<c>100</c> exact charge ID, <c>90</c> amount+window+CPF/CNPJ, <c>75</c> amount+window, <c>50</c> close/partial).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem.Reason">
+            <summary>Short human-readable rationale for the score.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup">
+            <summary>
+            Pending bank statement line paired with its ranked 1-click reconciliation suggestions.
+            </summary>
+            <param name="BankTransactionId">Pending <c>bank_transactions.id</c>.</param>
+            <param name="BankAccountId">Owning bank account identifier.</param>
+            <param name="OccurredAt">UTC timestamp when the bank entry occurred.</param>
+            <param name="Amount">Bank entry monetary amount.</param>
+            <param name="Direction">Movement direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional payment rail.</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional statement memo.</param>
+            <param name="ExternalChargeId">Optional external charge identifier.</param>
+            <param name="Candidates">Scored candidate ledger entries ordered by descending score.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.#ctor(System.Int64,System.Int64,System.DateTimeOffset,System.Decimal,System.String,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateItem})">
+            <summary>
+            Pending bank statement line paired with its ranked 1-click reconciliation suggestions.
+            </summary>
+            <param name="BankTransactionId">Pending <c>bank_transactions.id</c>.</param>
+            <param name="BankAccountId">Owning bank account identifier.</param>
+            <param name="OccurredAt">UTC timestamp when the bank entry occurred.</param>
+            <param name="Amount">Bank entry monetary amount.</param>
+            <param name="Direction">Movement direction (<c>credit</c> or <c>debit</c>).</param>
+            <param name="PaymentRail">Optional payment rail.</param>
+            <param name="CounterpartyName">Optional counterparty name.</param>
+            <param name="CounterpartyDocument">Optional counterparty CPF/CNPJ digits.</param>
+            <param name="Description">Optional statement memo.</param>
+            <param name="ExternalChargeId">Optional external charge identifier.</param>
+            <param name="Candidates">Scored candidate ledger entries ordered by descending score.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.BankTransactionId">
+            <summary>Pending <c>bank_transactions.id</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.BankAccountId">
+            <summary>Owning bank account identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.OccurredAt">
+            <summary>UTC timestamp when the bank entry occurred.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.Amount">
+            <summary>Bank entry monetary amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.Direction">
+            <summary>Movement direction (<c>credit</c> or <c>debit</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.PaymentRail">
+            <summary>Optional payment rail.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.CounterpartyName">
+            <summary>Optional counterparty name.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.CounterpartyDocument">
+            <summary>Optional counterparty CPF/CNPJ digits.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.Description">
+            <summary>Optional statement memo.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.ExternalChargeId">
+            <summary>Optional external charge identifier.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationCandidateGroup.Candidates">
+            <summary>Scored candidate ledger entries ordered by descending score.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput">
+            <summary>
+            Single N:M allocation link submitted to <c>POST /api/v1/legal/banking/reconciliation/match</c>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput.BankTransactionId">
+            <summary>Target <c>bank_transactions.id</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput.FinancialTransactionId">
+            <summary>Target <c>financial_transactions.id</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput.AllocatedAmount">
+            <summary>Positive allocated monetary amount (<c>NUMERIC(18,2)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput.AdjustmentAmount">
+            <summary>Optional signed adjustment amount (<c>NUMERIC(18,2)</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput.AdjustmentReason">
+            <summary>Optional adjustment reason (<c>juros_multa</c>, <c>tarifa_bancaria</c>, <c>desconto</c>, or <c>pagamento_parcial</c>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileRequest">
+            <summary>
+            Request payload for manual or 1-click N:M bank reconciliation.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileRequest.Allocations">
+            <summary>One or more N:M allocation lines to apply atomically.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse">
+            <summary>
+            Result returned after atomically applying a manual reconciliation batch.
+            </summary>
+            <param name="CreatedReconciliationIds">Identifiers of created <c>financial_reconciliations</c> rows.</param>
+            <param name="BankTransactionIdsUpdated">Bank transaction IDs updated.</param>
+            <param name="FinancialTransactionIdsUpdated">Financial transaction IDs updated.</param>
+            <param name="IsPartial">Indicates whether the allocation was recorded as a partial payment.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse.#ctor(System.Collections.Generic.IReadOnlyList{System.Int64},System.Collections.Generic.IReadOnlyList{System.Int64},System.Collections.Generic.IReadOnlyList{System.Int64},System.Boolean)">
+            <summary>
+            Result returned after atomically applying a manual reconciliation batch.
+            </summary>
+            <param name="CreatedReconciliationIds">Identifiers of created <c>financial_reconciliations</c> rows.</param>
+            <param name="BankTransactionIdsUpdated">Bank transaction IDs updated.</param>
+            <param name="FinancialTransactionIdsUpdated">Financial transaction IDs updated.</param>
+            <param name="IsPartial">Indicates whether the allocation was recorded as a partial payment.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse.CreatedReconciliationIds">
+            <summary>Identifiers of created <c>financial_reconciliations</c> rows.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse.BankTransactionIdsUpdated">
+            <summary>Bank transaction IDs updated.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse.FinancialTransactionIdsUpdated">
+            <summary>Financial transaction IDs updated.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileResponse.IsPartial">
+            <summary>Indicates whether the allocation was recorded as a partial payment.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.CreateChargeEndpointRequest">
+            <summary>
+            Request payload to emit a PIX, Boleto, or Card charge for an open <c>financial_transactions</c> row.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateChargeEndpointRequest.PaymentMethod">
+            <summary>Optional override payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>). Defaults to transaction method or <c>pix</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateChargeEndpointRequest.Provider">
+            <summary>Optional provider override (defaults to <c>pagarme</c>).</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.CreateSubscriptionEndpointRequest">
+            <summary>
+            Request payload to create a recurring subscription for a <c>partido_mensal</c> fee agreement.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateSubscriptionEndpointRequest.PaymentMethod">
+            <summary>Optional payment method (<c>pix</c>, <c>boleto</c>, or <c>cartao</c>). Defaults to <c>pix</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateSubscriptionEndpointRequest.Provider">
+            <summary>Optional provider override (defaults to <c>pagarme</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.CreateSubscriptionEndpointRequest.BillingCycles">
+            <summary>Optional billing cycles override.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult">
+            <summary>
+            Result of validating cent-exact N:M reconciliation allocation math.
+            </summary>
+            <param name="IsValid"><see langword="true"/> when the allocation satisfies cent-exact rules.</param>
+            <param name="IsPartial"><see langword="true"/> when a <c>pagamento_parcial</c> adjustment is present.</param>
+            <param name="TotalAllocated">Rounded sum of <c>allocated_amount</c>.</param>
+            <param name="TotalAdjustment">Rounded sum of <c>adjustment_amount</c>.</param>
+            <param name="EffectiveTotal">Rounded <c>TotalAllocated + TotalAdjustment</c>.</param>
+            <param name="ErrorMessage">Validation failure message when <paramref name="IsValid"/> is <see langword="false"/>.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.#ctor(System.Boolean,System.Boolean,System.Decimal,System.Decimal,System.Decimal,System.String)">
+            <summary>
+            Result of validating cent-exact N:M reconciliation allocation math.
+            </summary>
+            <param name="IsValid"><see langword="true"/> when the allocation satisfies cent-exact rules.</param>
+            <param name="IsPartial"><see langword="true"/> when a <c>pagamento_parcial</c> adjustment is present.</param>
+            <param name="TotalAllocated">Rounded sum of <c>allocated_amount</c>.</param>
+            <param name="TotalAdjustment">Rounded sum of <c>adjustment_amount</c>.</param>
+            <param name="EffectiveTotal">Rounded <c>TotalAllocated + TotalAdjustment</c>.</param>
+            <param name="ErrorMessage">Validation failure message when <paramref name="IsValid"/> is <see langword="false"/>.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.IsValid">
+            <summary><see langword="true"/> when the allocation satisfies cent-exact rules.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.IsPartial">
+            <summary><see langword="true"/> when a <c>pagamento_parcial</c> adjustment is present.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.TotalAllocated">
+            <summary>Rounded sum of <c>allocated_amount</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.TotalAdjustment">
+            <summary>Rounded sum of <c>adjustment_amount</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.EffectiveTotal">
+            <summary>Rounded <c>TotalAllocated + TotalAdjustment</c>.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationValidationResult.ErrorMessage">
+            <summary>Validation failure message when <paramref name="IsValid"/> is <see langword="false"/>.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput">
+            <summary>
+            Input snapshot for pure DB-free reconciliation candidate scoring.
+            </summary>
+            <param name="BankAmount">Bank statement monetary amount.</param>
+            <param name="BankOccurredAt">UTC timestamp of bank movement.</param>
+            <param name="BankExternalChargeId">Optional external charge identifier on bank entry.</param>
+            <param name="BankCounterpartyDocument">Optional counterparty CPF/CNPJ digits on bank entry.</param>
+            <param name="FinancialAmount">Financial ledger entry monetary amount.</param>
+            <param name="FinancialDueDate">Optional financial ledger entry due date.</param>
+            <param name="FinancialExternalChargeId">Optional external charge identifier on financial entry.</param>
+            <param name="ClientDocument">Optional client CPF/CNPJ digits linked to the financial entry.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.#ctor(System.Decimal,System.DateTimeOffset,System.String,System.String,System.Decimal,System.Nullable{System.DateOnly},System.String,System.String)">
+            <summary>
+            Input snapshot for pure DB-free reconciliation candidate scoring.
+            </summary>
+            <param name="BankAmount">Bank statement monetary amount.</param>
+            <param name="BankOccurredAt">UTC timestamp of bank movement.</param>
+            <param name="BankExternalChargeId">Optional external charge identifier on bank entry.</param>
+            <param name="BankCounterpartyDocument">Optional counterparty CPF/CNPJ digits on bank entry.</param>
+            <param name="FinancialAmount">Financial ledger entry monetary amount.</param>
+            <param name="FinancialDueDate">Optional financial ledger entry due date.</param>
+            <param name="FinancialExternalChargeId">Optional external charge identifier on financial entry.</param>
+            <param name="ClientDocument">Optional client CPF/CNPJ digits linked to the financial entry.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.BankAmount">
+            <summary>Bank statement monetary amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.BankOccurredAt">
+            <summary>UTC timestamp of bank movement.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.BankExternalChargeId">
+            <summary>Optional external charge identifier on bank entry.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.BankCounterpartyDocument">
+            <summary>Optional counterparty CPF/CNPJ digits on bank entry.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.FinancialAmount">
+            <summary>Financial ledger entry monetary amount.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.FinancialDueDate">
+            <summary>Optional financial ledger entry due date.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.FinancialExternalChargeId">
+            <summary>Optional external charge identifier on financial entry.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput.ClientDocument">
+            <summary>Optional client CPF/CNPJ digits linked to the financial entry.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreResult">
+            <summary>
+            Pure score outcome produced by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ScoreCandidate(MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput)"/>.
+            </summary>
+            <param name="Score">Score value (<c>100</c>, <c>90</c>, <c>75</c>, <c>50</c>, or <c>0</c>).</param>
+            <param name="Reason">Short human-readable rationale for the score.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreResult.#ctor(System.Int32,System.String)">
+            <summary>
+            Pure score outcome produced by <see cref="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ScoreCandidate(MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput)"/>.
+            </summary>
+            <param name="Score">Score value (<c>100</c>, <c>90</c>, <c>75</c>, <c>50</c>, or <c>0</c>).</param>
+            <param name="Reason">Short human-readable rationale for the score.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreResult.Score">
+            <summary>Score value (<c>100</c>, <c>90</c>, <c>75</c>, <c>50</c>, or <c>0</c>).</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreResult.Reason">
+            <summary>Short human-readable rationale for the score.</summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCreateOrderRequest">
+            <summary>
+            Minimal JSON DTO for serializing Pagar.me V5 charge requests under Native AOT.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCreateOrderRequest.#ctor(MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCustomerDto,MelloSilveiraTools.Legal.Integrations.Banking.PagarMeItemDto[],MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentDto[])">
+            <summary>
+            Minimal JSON DTO for serializing Pagar.me V5 charge requests under Native AOT.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCustomerDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 customer payloads.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCustomerDto.#ctor(System.String,System.String,System.String,System.String)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 customer payloads.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeItemDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 order item payloads.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeItemDto.#ctor(System.Int32,System.String,System.Int32,System.String)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 order item payloads.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 payment method payloads.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentDto.#ctor(System.String,MelloSilveiraTools.Legal.Integrations.Banking.PagarMePixDto,MelloSilveiraTools.Legal.Integrations.Banking.PagarMeBoletoDto)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 payment method payloads.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePixDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 PIX payment details.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePixDto.#ctor(System.Int32)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 PIX payment details.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeBoletoDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 boleto payment details.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeBoletoDto.#ctor(System.String,System.String)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 boleto payment details.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCreateSubscriptionRequest">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 subscription requests.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCreateSubscriptionRequest.#ctor(System.String,System.String,System.Int32,System.String,System.String,System.Nullable{System.Int32},MelloSilveiraTools.Legal.Integrations.Banking.PagarMeCustomerDto,MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSubscriptionItemDto[])">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 subscription requests.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSubscriptionItemDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 subscription item payloads.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSubscriptionItemDto.#ctor(System.String,System.Int32,MelloSilveiraTools.Legal.Integrations.Banking.PagarMePricingSchemeDto)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 subscription item payloads.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePricingSchemeDto">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 pricing scheme payloads.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePricingSchemeDto.#ctor(System.Int32)">
+            <summary>
+            Minimal JSON DTO for Pagar.me V5 pricing scheme payloads.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankingAuditDetails">
+            <summary>
+            Internal JSON payload stored inside <c>audit_logs.details_json</c> for banking and reconciliation actions.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingAuditDetails.#ctor(System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.String,System.Nullable{System.Decimal},System.String)">
+            <summary>
+            Internal JSON payload stored inside <c>audit_logs.details_json</c> for banking and reconciliation actions.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxRawLinePayload">
+            <summary>
+            Internal raw JSON snapshot persisted inside <c>bank_transactions.raw_payload_json</c> for OFX imports.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxRawLinePayload.#ctor(System.String,System.String,System.String,System.Decimal,System.String,System.String)">
+            <summary>
+            Internal raw JSON snapshot persisted inside <c>bank_transactions.raw_payload_json</c> for OFX imports.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService">
+            <summary>
+            Thread-safe, Native AOT-compatible banking and financial reconciliation engine orchestrating
+            OFX imports, read-only Stone statement sync, Pagar.me V5 charges/subscriptions, idempotent
+            webhook inbox ingestion/draining, and cent-exact N:M reconciliation over pure Npgsql transactions.
+            </summary>
+            <param name="logger">Structured logger.</param>
+            <param name="repository">Repository providing RLS-scoped entities and ACID transactions.</param>
+            <param name="secretProtector">AES-256-GCM protector for bank connection credentials.</param>
+            <param name="bankProviders">Registered read-only banking providers.</param>
+            <param name="paymentProviders">Registered payment charge/subscription providers.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Legal.Integrations.Infrastructure.ILegalSecretProtector,System.Collections.Generic.IEnumerable{MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider},System.Collections.Generic.IEnumerable{MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider},System.TimeProvider)">
+            <summary>
+            Thread-safe, Native AOT-compatible banking and financial reconciliation engine orchestrating
+            OFX imports, read-only Stone statement sync, Pagar.me V5 charges/subscriptions, idempotent
+            webhook inbox ingestion/draining, and cent-exact N:M reconciliation over pure Npgsql transactions.
+            </summary>
+            <param name="logger">Structured logger.</param>
+            <param name="repository">Repository providing RLS-scoped entities and ACID transactions.</param>
+            <param name="secretProtector">AES-256-GCM protector for bank connection credentials.</param>
+            <param name="bankProviders">Registered read-only banking providers.</param>
+            <param name="paymentProviders">Registered payment charge/subscription providers.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ScoreCandidate(MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationScoreInput)">
+            <summary>
+            Scores a candidate pair of bank statement line and open financial ledger entry (DB-free pure helper).
+            Returns <c>100</c> for exact <c>external_charge_id</c>, <c>90</c> for exact amount + ±3d window + CPF/CNPJ match,
+            <c>75</c> for exact amount + ±3d window, <c>50</c> for close/partial amount, or <c>0</c> otherwise.
+            </summary>
+            <param name="input">Candidate comparison values.</param>
+            <returns>Score value and short human-readable rationale.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ValidateAllocationTotals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.Legal.Integrations.Banking.ReconciliationAllocationInput},System.Collections.Generic.IReadOnlyDictionary{System.Int64,System.Decimal},System.Collections.Generic.IReadOnlyDictionary{System.Int64,System.Decimal})">
+            <summary>
+            Validates cent-exact N:M reconciliation math (DB-free pure helper).
+            Rejects allocations whose <c>sum(allocated_amount) + sum(adjustment_amount)</c> does not match
+            bank and financial totals unless <c>adjustment_reason == 'pagamento_parcial'</c> is supplied.
+            </summary>
+            <param name="allocations">Submitted N:M allocation lines.</param>
+            <param name="bankAmounts">Expected absolute amounts keyed by <c>bank_transaction_id</c>.</param>
+            <param name="financialAmounts">Expected absolute amounts keyed by <c>financial_transaction_id</c>.</param>
+            <returns>Validation outcome with rounded totals and partial-payment flag.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.GetBankAccountsAsync(System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.CreateBankAccountAsync(System.Int64,System.Nullable{System.Int64},MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.SoftDeleteBankAccountAsync(System.Int64,System.Nullable{System.Int64},System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.UpsertBankConnectionAsync(System.Int64,System.Nullable{System.Int64},System.Int64,MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.GetBankTransactionsAsync(System.Int64,System.Nullable{System.Int64},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ImportOfxAsync(System.Int64,System.Int64,System.IO.Stream,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.SyncBankAccountAsync(System.Int64,System.Int64,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.SyncAllActiveBankAccountsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.CreatePaymentChargeAsync(System.Int64,System.Int64,System.String,System.String,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.CreateAgreementSubscriptionAsync(System.Int64,System.Int64,System.String,System.String,System.Nullable{System.Int32},System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ShouldReturn200OkOnWebhook(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.EnqueueWebhookAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ProcessPendingWebhooksAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.GetReconciliationCandidatesAsync(System.Int64,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.ReconcileManualAsync(System.Int64,System.Nullable{System.Int64},MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.IgnoreBankTransactionAsync(System.Int64,System.Nullable{System.Int64},System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankingReconciliationService.GetWebhookEventsAsync(System.Int64,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings">
+            <summary>
+            Configuration settings for Fase 6 banking synchronization, OFX import, webhook inbox processing,
+            and payment provider integrations (Stone first, provider-agnostic core).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.UseMockBanking">
+            <summary>
+            Enables deterministic mock banking and payment provider behavior for local development and testing.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableWebhookInboxProcessor">
+            <summary>
+            Enables the periodic background worker that drains pending <c>webhook_events</c> inbox rows.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.WebhookInboxIntervalSeconds">
+            <summary>
+            Optional polling interval in seconds for <c>WebhookInboxProcessorBackgroundService</c>.
+            Must be greater than zero when enabled.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableBankSyncFallback">
+            <summary>
+            Enables the periodic background worker that polls active bank accounts as a webhook fallback.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.BankSyncFallbackIntervalMinutes">
+            <summary>
+            Optional polling interval in minutes for <c>BankSyncFallbackBackgroundService</c>.
+            Must be greater than zero when enabled.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.HttpTimeoutSeconds">
+            <summary>
+            Optional HTTP timeout override in seconds for outbound banking and payment provider calls.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.Stone">
+            <summary>
+            Optional Stone banking API configuration.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.PagarMe">
+            <summary>
+            Optional Pagar.me API V5 payment provider configuration.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings">
+            <summary>
+            Configuration settings for the Stone Open Banking read-only API integration.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.ApiBaseUrl">
+            <summary>
+            Optional override base URL for the Stone banking API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.ClientId">
+            <summary>
+            Optional Stone API client identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.ClientSecret">
+            <summary>
+            Optional Stone API client secret.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.WebhookSecret">
+            <summary>
+            Optional HMAC-SHA256 webhook signing secret for Stone events.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.CertificateReference">
+            <summary>
+            Optional reference to an mTLS client certificate or secret manager entry.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankingSettings.Return200OkOnWebhook">
+            <summary>
+            When <see langword="true"/>, webhook ingestion returns HTTP <c>200 OK</c> instead of the default <c>202 Accepted</c>.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings">
+            <summary>
+            Configuration settings for the Pagar.me API V5 payment charge and subscription integration.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.ApiBaseUrl">
+            <summary>
+            Optional override base URL for the Pagar.me V5 API.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.ClientId">
+            <summary>
+            Optional Pagar.me account/public identifier.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.ClientSecret">
+            <summary>
+            Optional Pagar.me secret API key (used with Basic authentication or Bearer token).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.WebhookSecret">
+            <summary>
+            Optional HMAC-SHA256 webhook signing secret for Pagar.me events.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.CertificateReference">
+            <summary>
+            Optional certificate reference if required by the deployment environment.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMeSettings.Return200OkOnWebhook">
+            <summary>
+            When <see langword="true"/>, webhook ingestion returns HTTP <c>200 OK</c> instead of the default <c>202 Accepted</c>.
+            Defaults to <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncFallbackBackgroundService">
+            <summary>
+            Periodic background worker polling active connected bank accounts (read-only balance &amp; statement)
+            as a safety net for delayed webhooks. Disabled by default; enabled via <see cref="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableBankSyncFallback"/>.
+            </summary>
+            <param name="logger">Logger for lifecycle and sync summaries.</param>
+            <param name="bankingService">Banking and reconciliation orchestrator.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncFallbackBackgroundService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Banking.BankSyncFallbackBackgroundService},MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Periodic background worker polling active connected bank accounts (read-only balance &amp; statement)
+            as a safety net for delayed webhooks. Disabled by default; enabled via <see cref="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableBankSyncFallback"/>.
+            </summary>
+            <param name="logger">Logger for lifecycle and sync summaries.</param>
+            <param name="bankingService">Banking and reconciliation orchestrator.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.BankSyncFallbackBackgroundService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService">
+            <summary>
+            Coordinates tenant bank accounts, encrypted connections, OFX imports, read-only provider syncs,
+            payment charge/subscription emission, idempotent webhook inbox ingestion/processing, and
+            cent-exact N:M financial reconciliation.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.GetBankAccountsAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Lists active (non-deleted) bank accounts for the current tenant company.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.CreateBankAccountAsync(System.Int64,System.Nullable{System.Int64},MelloSilveiraTools.Legal.Integrations.Banking.CreateBankAccountRequest,System.Threading.CancellationToken)">
+            <summary>
+            Creates a new logical tenant bank account.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.SoftDeleteBankAccountAsync(System.Int64,System.Nullable{System.Int64},System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Soft-deletes a tenant bank account by identifier.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.UpsertBankConnectionAsync(System.Int64,System.Nullable{System.Int64},System.Int64,MelloSilveiraTools.Legal.Integrations.Banking.UpsertBankConnectionRequest,System.Threading.CancellationToken)">
+            <summary>
+            Encrypts and upserts provider connection credentials for a bank account without exposing plaintext secrets.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.GetBankTransactionsAsync(System.Int64,System.Nullable{System.Int64},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Lists bank statement lines optionally filtered by bank account and reconciliation status.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.ImportOfxAsync(System.Int64,System.Int64,System.IO.Stream,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Parses an OFX 1.x SGML or 2.x XML statement stream and idempotently inserts entries into <c>bank_transactions</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.SyncBankAccountAsync(System.Int64,System.Int64,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Performs an on-demand read-only balance and statement synchronization via the account's <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider"/>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.SyncAllActiveBankAccountsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Synchronizes all active non-OFX/non-manual bank accounts that have an active provider registered.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.CreatePaymentChargeAsync(System.Int64,System.Int64,System.String,System.String,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Emits a PIX, Boleto, or Card charge via <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> and persists charge metadata atomically.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.CreateAgreementSubscriptionAsync(System.Int64,System.Int64,System.String,System.String,System.Nullable{System.Int32},System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Creates a recurring subscription via <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> for a <c>partido_mensal</c> fee agreement.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.EnqueueWebhookAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Verifies the webhook HMAC-SHA256 signature and idempotently enqueues the event into <c>webhook_events</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.ShouldReturn200OkOnWebhook(System.String)">
+            <summary>
+            Indicates whether the specified payment provider requests HTTP <c>200 OK</c> on webhook receipt.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.ProcessPendingWebhooksAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Drains pending rows from <c>webhook_events</c>, inserts/matches bank transactions, and runs exact auto-reconciliation.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.GetReconciliationCandidatesAsync(System.Int64,System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Returns pending bank statement entries paired with scored 1-click ledger reconciliation suggestions.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.ReconcileManualAsync(System.Int64,System.Nullable{System.Int64},MelloSilveiraTools.Legal.Integrations.Banking.ManualReconcileRequest,System.Threading.CancellationToken)">
+            <summary>
+            Atomically applies manual or 1-click N:M reconciliation enforcing cent-exact allocation math.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.IgnoreBankTransactionAsync(System.Int64,System.Nullable{System.Int64},System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Marks a pending bank statement line as <c>ignored</c> with an audit log entry.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService.GetWebhookEventsAsync(System.Int64,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Lists webhook inbox events visible to the current tenant administrator.
+            </summary>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider">
+            <summary>
+            Read-only abstraction over external banking providers (Stone first, Open Finance ready).
+            Intentionally exposes NO outbound transfer, PIX send, or payout operations in v1.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider.ProviderName">
+            <summary>
+            Canonical provider key (e.g., <c>stone</c>).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider.GetBalanceAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext,System.Threading.CancellationToken)">
+            <summary>
+            Fetches the current ledger balance for the requested bank account.
+            </summary>
+            <param name="context">Account and decrypted credential context.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>The latest balance snapshot.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IBankProvider.GetStatementAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest,System.Threading.CancellationToken)">
+            <summary>
+            Fetches a paginated bank statement slice for the requested date window or cursor.
+            </summary>
+            <param name="request">Statement query parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>A normalized page of statement entries and optional next cursor.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider">
+            <summary>
+            Provider-agnostic abstraction for emitting charges, managing recurring subscriptions,
+            verifying webhook HMAC signatures, and parsing inbound payment events.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.ProviderName">
+            <summary>
+            Canonical provider key (e.g., <c>pagarme</c>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.Return200OkOnWebhook">
+            <summary>
+            When <see langword="true"/>, webhook ingestion returns HTTP <c>200 OK</c> instead of the default <c>202 Accepted</c>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.CreateChargeAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest,System.Threading.CancellationToken)">
+            <summary>
+            Creates a PIX, Boleto, or Card charge for a single financial transaction (e.g., <c>fixo_parcelado</c>).
+            </summary>
+            <param name="request">Charge parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized charge metadata including PIX QR/copy-paste or Boleto barcode/URL when available.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.CreateSubscriptionAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest,System.Threading.CancellationToken)">
+            <summary>
+            Creates a recurring subscription for a <c>partido_mensal</c> fee agreement.
+            </summary>
+            <param name="request">Subscription parameters.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized subscription identifier and billing status.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.GetChargeAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Retrieves the latest charge status and metadata by provider charge identifier.
+            </summary>
+            <param name="externalChargeId">Provider charge identifier.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns>Normalized charge details.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.CancelChargeAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Cancels an open charge by provider charge identifier.
+            </summary>
+            <param name="externalChargeId">Provider charge identifier.</param>
+            <param name="cancellationToken">Token used to cancel the operation.</param>
+            <returns><see langword="true"/> when the charge was cancelled.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.VerifyWebhookSignature(System.String,System.String)">
+            <summary>
+            Verifies the inbound webhook signature using constant-time HMAC-SHA256 comparison.
+            </summary>
+            <param name="rawPayload">Verbatim raw HTTP request body.</param>
+            <param name="signatureHeader">Signature header sent by the provider.</param>
+            <returns><see langword="true"/> when the signature is valid.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider.ParseWebhookEvent(System.String)">
+            <summary>
+            Parses a raw webhook JSON payload into a normalized event record.
+            </summary>
+            <param name="rawPayload">Verbatim raw HTTP request body.</param>
+            <returns>The parsed normalized event or a bad-request result.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser">
+            <summary>
+            Fast, zero-dependency, Native AOT-compatible parser for Brazilian bank statements
+            supporting both <b>OFX 1.x SGML</b> (unclosed leaf tags) and <b>OFX 2.x XML</b>.
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.ParseAsync(System.IO.Stream,System.Threading.CancellationToken)">
+            <summary>
+            Parses an OFX stream using UTF-8 with Latin-1 fallback for legacy Brazilian bank exports.
+            </summary>
+            <param name="stream">Input stream containing OFX 1.x SGML or OFX 2.x XML content.</param>
+            <param name="cancellationToken">Token used to cancel reading.</param>
+            <returns>Normalized parsed statement containing transactions and optional ledger balance.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.Parse(System.String)">
+            <summary>
+            Parses an OFX statement text string (either OFX 1.x SGML or OFX 2.x XML).
+            </summary>
+            <param name="content">Raw OFX document text.</param>
+            <returns>Normalized parsed statement containing transactions and optional ledger balance.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.TryParseOfxAmount(System.String,System.Decimal@)">
+            <summary>
+            Parses Brazilian or invariant monetary amounts (handling both <c>,</c> and <c>.</c> decimal/thousand separators)
+            into exact <see cref="T:System.Decimal"/> values rounded to 2 decimal places.
+            </summary>
+            <param name="rawAmount">Raw OFX <c>TRNAMT</c> or <c>BALAMT</c> token.</param>
+            <param name="amount">Parsed signed decimal value.</param>
+            <returns><see langword="true"/> when parsing succeeded.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.TryParseOfxDate(System.String,System.DateTimeOffset@)">
+            <summary>
+            Parses an OFX <c>DTPOSTED</c>/<c>DTASOF</c> timestamp such as <c>20261215</c>, <c>20261215120000</c>,
+            or <c>20261215120000[-3:BRT]</c> into a UTC <see cref="T:System.DateTimeOffset"/>.
+            </summary>
+            <param name="rawDate">Raw OFX date token.</param>
+            <param name="result">Parsed UTC timestamp.</param>
+            <returns><see langword="true"/> when parsing succeeded.</returns>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.StmtTrnBlockRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>&lt;STMTTRN&gt;(.*?)(?:&lt;/STMTTRN&gt;|(?=&lt;STMTTRN&gt;)|(?=&lt;/BANKTRANLIST&gt;)|$)</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '&lt;'.<br/>
+            ○ Match a character in the set [Ss].<br/>
+            ○ Match a character in the set [Tt].<br/>
+            ○ Match a character in the set [Mm].<br/>
+            ○ Match a character in the set [Tt] exactly 2 times.<br/>
+            ○ Match a character in the set [Rr].<br/>
+            ○ Match a character in the set [Nn].<br/>
+            ○ Match '&gt;'.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match any character lazily any number of times.<br/>
+            ○ Match with 4 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "&lt;/".<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Mm].<br/>
+                    ○ Match a character in the set [Tt] exactly 2 times.<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                    ○ Match a character in the set [Nn].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Zero-width positive lookahead.<br/>
+                    ○ Match '&lt;'.<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Mm].<br/>
+                    ○ Match a character in the set [Tt] exactly 2 times.<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                    ○ Match a character in the set [Nn].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Zero-width positive lookahead.<br/>
+                    ○ Match the string "&lt;/".<br/>
+                    ○ Match a character in the set [Bb].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Nn].<br/>
+                    ○ Match a character in the set [Kk\u212A].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Nn].<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match a character in the set [Ii].<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.LedgerBalBlockRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>&lt;LEDGERBAL&gt;(.*?)(?:&lt;/LEDGERBAL&gt;|(?=&lt;AVAILBAL&gt;)|(?=&lt;/STMTRS&gt;)|$)</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '&lt;'.<br/>
+            ○ Match a character in the set [Ll].<br/>
+            ○ Match a character in the set [Ee].<br/>
+            ○ Match a character in the set [Dd].<br/>
+            ○ Match a character in the set [Gg].<br/>
+            ○ Match a character in the set [Ee].<br/>
+            ○ Match a character in the set [Rr].<br/>
+            ○ Match a character in the set [Bb].<br/>
+            ○ Match a character in the set [Aa].<br/>
+            ○ Match a character in the set [Ll].<br/>
+            ○ Match '&gt;'.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match any character lazily any number of times.<br/>
+            ○ Match with 4 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "&lt;/".<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match a character in the set [Ee].<br/>
+                    ○ Match a character in the set [Dd].<br/>
+                    ○ Match a character in the set [Gg].<br/>
+                    ○ Match a character in the set [Ee].<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                    ○ Match a character in the set [Bb].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Zero-width positive lookahead.<br/>
+                    ○ Match '&lt;'.<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Vv].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Ii].<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match a character in the set [Bb].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Zero-width positive lookahead.<br/>
+                    ○ Match the string "&lt;/".<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Mm].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match '&gt;'.<br/>
+                ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.CpfCnpjRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>(?&lt;!\\d)(?:\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}|\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2})(?!\\d)</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Zero-width negative lookbehind.<br/>
+                ○ Match a Unicode digit right-to-left.<br/>
+            ○ Match with 2 alternative expressions.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+                    ○ Match '.' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '/' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 4 times.<br/>
+                    ○ Match '-' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '.' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 3 times.<br/>
+                    ○ Match '-' atomically, optionally.<br/>
+                    ○ Match a Unicode digit exactly 2 times.<br/>
+            ○ Zero-width negative lookahead.<br/>
+                ○ Match a Unicode digit.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.OfxStatementParser.OnlyDigitsRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\D+</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match any character other than a Unicode digit atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider">
+            <summary>
+            Pagar.me API V5 payment provider implementing <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> with Basic authentication,
+            Polly v8 resilience, constant-time HMAC-SHA256 webhook verification, and deterministic mock mode.
+            </summary>
+            <param name="logger">Logger for Pagar.me API diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.PagarMe"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider},System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Pagar.me API V5 payment provider implementing <see cref="T:MelloSilveiraTools.Legal.Integrations.Banking.IPaymentProvider"/> with Basic authentication,
+            Polly v8 resilience, constant-time HMAC-SHA256 webhook verification, and deterministic mock mode.
+            </summary>
+            <param name="logger">Logger for Pagar.me API diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.PagarMe"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.CanonicalProviderName">
+            <summary>Canonical provider key for Pagar.me API V5.</summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.ProviderName">
+            <inheritdoc/>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.Return200OkOnWebhook">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.CreateChargeAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentChargeProviderRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.CreateSubscriptionAsync(MelloSilveiraTools.Legal.Integrations.Banking.CreatePaymentSubscriptionProviderRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.GetChargeAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.CancelChargeAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.VerifyWebhookSignature(System.String,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.PagarMePaymentProvider.ParseWebhookEvent(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider">
+            <summary>
+            Read-only Stone Open Banking provider backed by named <see cref="T:System.Net.Http.HttpClient"/>,
+            Polly v8 resilience pipeline, and deterministic offline mock mode.
+            Intentionally exposes NO outbound transfer or payout operations in v1.
+            </summary>
+            <param name="logger">Logger for Stone API diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.StoneBanking"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider},System.Net.Http.IHttpClientFactory,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Read-only Stone Open Banking provider backed by named <see cref="T:System.Net.Http.HttpClient"/>,
+            Polly v8 resilience pipeline, and deterministic offline mock mode.
+            Intentionally exposes NO outbound transfer or payout operations in v1.
+            </summary>
+            <param name="logger">Logger for Stone API diagnostics.</param>
+            <param name="httpClientFactory">Factory creating the named <see cref="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.StoneBanking"/> client.</param>
+            <param name="timeProvider">Mandatory clock abstraction.</param>
+            <param name="resiliencePipeline">Dedicated Polly v8 HTTP resilience pipeline.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider.ProviderName">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider.GetBalanceAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankProviderRequestContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.StoneBankProvider.GetStatementAsync(MelloSilveiraTools.Legal.Integrations.Banking.BankStatementRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxProcessorBackgroundService">
+            <summary>
+            Periodic background worker draining pending <c>webhook_events</c> inbox rows and performing
+            exact auto-reconciliation. Disabled by default; enabled via <see cref="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableWebhookInboxProcessor"/>.
+            </summary>
+            <param name="logger">Logger for lifecycle and processing summaries.</param>
+            <param name="bankingService">Banking and reconciliation orchestrator.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxProcessorBackgroundService.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxProcessorBackgroundService},MelloSilveiraTools.Legal.Integrations.Banking.IBankingReconciliationService,System.TimeProvider,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)">
+            <summary>
+            Periodic background worker draining pending <c>webhook_events</c> inbox rows and performing
+            exact auto-reconciliation. Disabled by default; enabled via <see cref="P:MelloSilveiraTools.Legal.Integrations.Banking.BankingSettings.EnableWebhookInboxProcessor"/>.
+            </summary>
+            <param name="logger">Logger for lifecycle and processing summaries.</param>
+            <param name="bankingService">Banking and reconciliation orchestrator.</param>
+            <param name="timeProvider">Mandatory clock abstraction driving <see cref="T:System.Threading.PeriodicTimer"/>.</param>
+            <param name="settings">Legal integration settings.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Banking.WebhookInboxProcessorBackgroundService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Integrations.Bcb.BcbSeriesDefinition">
             <summary>
             Supported Banco Central do Brasil SGS economic series metadata.
@@ -1139,6 +3012,19 @@
             <param name="cancellationToken">Token used to cancel the operation.</param>
             <returns>Aggregated synchronization statistics across all processed OABs.</returns>
         </member>
+        <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.LegalBankingEndpoints">
+            <summary>
+            Maps anonymous signed webhook ingestion (<c>POST /api/v1/legal/webhooks/{provider}</c>)
+            and tenant-scoped banking &amp; reconciliation routes (<c>/api/v1/legal/banking/...</c>).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.Legal.Integrations.Endpoints.LegalBankingEndpoints.MapLegalBankingEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
+            <summary>
+            Maps all Fase 6 banking, OFX import, webhook inbox, charge/subscription, and reconciliation endpoints.
+            </summary>
+            <param name="builder">Endpoint route builder receiving the routes.</param>
+            <returns>The same <paramref name="builder"/> instance to allow chaining.</returns>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto">
             <summary>
             Non-sensitive projection of <see cref="T:MelloSilveiraTools.Legal.Entities.AiProviderConfigEntity"/> exposing <see cref="P:MelloSilveiraTools.Legal.Integrations.Endpoints.AiProviderConfigDto.HasApiKey"/> instead of ciphertext or plaintext keys.
@@ -1276,6 +3162,16 @@
             Named client for CNJ DJEN communications API calls.
             </summary>
         </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.StoneBanking">
+            <summary>
+            Named client for Stone Open Banking read-only API calls.
+            </summary>
+        </member>
+        <member name="F:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpClientNames.PagarMe">
+            <summary>
+            Named client for Pagar.me API V5 payment charge and subscription calls.
+            </summary>
+        </member>
         <member name="T:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalHttpResiliencePipeline">
             <summary>
             Dedicated Polly v8 resilience pipeline for outbound legal HTTP integrations
@@ -1303,6 +3199,16 @@
             <summary>
             Source-generated <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> covering all wire payloads and internal JSON blobs
             used by <c>MelloSilveiraTools.Legal.Integrations</c> for full Native AOT compatibility.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Decimal">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.NullableDecimal">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.Double">
@@ -1391,6 +3297,76 @@
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OpenAiMessage">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.BankingAuditDetails">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.OfxRawLinePayload">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeBoletoDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeCreateOrderRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeCreateSubscriptionRequest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeCustomerDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeItemDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeItemDtoArray">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMePaymentDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMePaymentDtoArray">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMePixDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMePricingSchemeDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeSubscriptionItemDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.Infrastructure.LegalIntegrationsJsonContext.PagarMeSubscriptionItemDtoArray">
             <summary>
             Defines the source generated JSON serialization contract metadata for a given type.
             </summary>
@@ -1723,6 +3699,11 @@
             Optional Polly v8 resilience pipeline settings dedicated to outbound legal HTTP integrations.
             </summary>
         </member>
+        <member name="P:MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings.Banking">
+            <summary>
+            Optional banking, reconciliation, Stone, and Pagar.me V5 integration settings.
+            </summary>
+        </member>
         <member name="T:System.Text.RegularExpressions.Generated.WhitespaceRegex_0">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WhitespaceRegex method.</summary>
         </member>
@@ -1851,6 +3832,134 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the StmtTrnBlockRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StmtTrnBlockRegex_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the LedgerBalBlockRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.LedgerBalBlockRegex_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CpfCnpjRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CpfCnpjRegex_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the OnlyDigitsRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.OnlyDigitsRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
         <member name="T:System.Text.RegularExpressions.Generated.Utilities">
             <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
         </member>
@@ -1862,6 +3971,9 @@
         </member>
         <member name="M:System.Text.RegularExpressions.Generated.Utilities.IndexOfAnyDecimalDigitNumberDecimalDigitNumber(System.ReadOnlySpan{System.Char})">
             <summary>Finds the next index of any character that matches a character in the set [\d\d].</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IndexOfAnyExceptDigit(System.ReadOnlySpan{System.Char})">
+            <summary>Finds the next index of any character that matches any character other than a Unicode digit.</summary>
         </member>
         <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsBoundaryWordChar(System.Char)">
             <summary>Determines whether the specified index is a boundary word character.</summary>
@@ -1880,6 +3992,9 @@
         </member>
         <member name="P:System.Text.RegularExpressions.Generated.Utilities.WordCharBitmap">
             <summary>Gets a bitmap for whether each character 0 through 127 is in [\w]</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiDigits">
+            <summary>Supports searching for characters in or not in "0123456789".</summary>
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiExceptDigits">
             <summary>Supports searching for characters in or not in "\0\u0001\u0002\u0003\u0004\u0005\u0006\a\b\t\n\v\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&amp;'()*+,-./:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u007f".</summary>

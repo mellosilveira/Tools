@@ -1,4 +1,5 @@
 using MelloSilveiraTools.Legal.Integrations.Ai;
+using MelloSilveiraTools.Legal.Integrations.Banking;
 using MelloSilveiraTools.Legal.Integrations.Bcb;
 using MelloSilveiraTools.Legal.Integrations.BrasilApi;
 using MelloSilveiraTools.Legal.Integrations.Datajud;
@@ -29,6 +30,10 @@ namespace MelloSilveiraTools.Legal.Integrations.Infrastructure;
 [JsonSerializable(typeof(List<BrasilApiRawHoliday>))]
 [JsonSerializable(typeof(BrasilApiRawState))]
 [JsonSerializable(typeof(DatajudSearchRequest))]
+[JsonSerializable(typeof(PagarMeCreateOrderRequest))]
+[JsonSerializable(typeof(PagarMeCreateSubscriptionRequest))]
+[JsonSerializable(typeof(BankingAuditDetails))]
+[JsonSerializable(typeof(OfxRawLinePayload))]
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(UserAccessAuditDetails))]

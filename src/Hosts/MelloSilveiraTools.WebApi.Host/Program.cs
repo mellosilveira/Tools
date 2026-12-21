@@ -177,6 +177,7 @@ if (settings.Modules.EnableLegal)
     app.MapLegalDocumentsEndpoints();
     app.MapLegalFinanceEndpoints();
     app.MapLegalIntegrationsEndpoints();
+    app.MapLegalBankingEndpoints();
     if (settings.Modules.EnableTraining)
         app.MapLegalTrainingEndpoints();
 }

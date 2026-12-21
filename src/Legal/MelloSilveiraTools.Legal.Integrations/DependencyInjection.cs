@@ -1,6 +1,7 @@
 using MelloSilveiraTools.Core.Caching;
 using MelloSilveiraTools.Legal.Integrations.Access;
 using MelloSilveiraTools.Legal.Integrations.Ai;
+using MelloSilveiraTools.Legal.Integrations.Banking;
 using MelloSilveiraTools.Legal.Integrations.Bcb;
 using MelloSilveiraTools.Legal.Integrations.BrasilApi;
 using MelloSilveiraTools.Legal.Integrations.Datajud;
@@ -57,6 +58,8 @@ public static class DependencyInjection
         RegisterNamedHttpClient(services, LegalHttpClientNames.BrasilApi);
         RegisterNamedHttpClient(services, LegalHttpClientNames.Datajud);
         RegisterNamedHttpClient(services, LegalHttpClientNames.Djen);
+        RegisterNamedHttpClient(services, LegalHttpClientNames.StoneBanking);
+        RegisterNamedHttpClient(services, LegalHttpClientNames.PagarMe);
 
         services.TryAddSingleton<IAiGatewayService, AiGatewayService>();
         services.TryAddSingleton<IBcbIndicesService, BcbIndicesService>();
@@ -65,8 +68,18 @@ public static class DependencyInjection
         services.TryAddSingleton<IDjenSyncService, DjenSyncService>();
         services.TryAddSingleton<IUserAccessService, UserAccessService>();
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBankProvider, StoneBankProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPaymentProvider, PagarMePaymentProvider>());
+        services.TryAddSingleton<IBankingReconciliationService, BankingReconciliationService>();
+
         if (resolvedSettings.EnableDjenBackgroundSync && resolvedSettings.DjenSyncIntervalMinutes is > 0)
             services.AddHostedService<DjenSyncBackgroundService>();
+
+        if (resolvedSettings.Banking is { EnableWebhookInboxProcessor: true, WebhookInboxIntervalSeconds: > 0 })
+            services.AddHostedService<WebhookInboxProcessorBackgroundService>();
+
+        if (resolvedSettings.Banking is { EnableBankSyncFallback: true, BankSyncFallbackIntervalMinutes: > 0 })
+            services.AddHostedService<BankSyncFallbackBackgroundService>();
 
         return services;
     }
