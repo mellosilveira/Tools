@@ -20,7 +20,7 @@ services:
   migrator:
     build:
       context: .
-      dockerfile: src/MelloSilveiraTools.Database.Migrator/Dockerfile
+      dockerfile: src/Common/MelloSilveiraTools.Database.Migrator/Dockerfile
     container_name: tools_migrator
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -39,7 +39,10 @@ services:
   webapi:
     build:
       context: .
-      dockerfile: src/MelloSilveiraTools.WebApi.Host/Dockerfile
+      dockerfile: src/Hosts/MelloSilveiraTools.WebApi.Host/Dockerfile
+      args:
+        VITE_BASE_PATH: ${VITE_BASE_PATH:-/legal/}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     container_name: tools_webapi
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -55,6 +58,11 @@ services:
       Jwt__EncryptionKey: ${JWT__ENCRYPTIONKEY:-}
       Jwt__SigningKey: ${JWT__SIGNINGKEY:-}
       Superuser__Password: ${SUPERUSER__PASSWORD:-}
+      Modules__EnableEngineering: ${MODULES__ENABLEENGINEERING:-true}
+      Modules__EnableLegal: ${MODULES__ENABLELEGAL:-true}
+      Modules__EnableTraining: ${MODULES__ENABLETRAINING:-true}
+      ExternalAuth__UseMockProviders: ${EXTERNALAUTH__USEMOCKPROVIDERS:-true}
+      LegalIntegrations__UseMockIntegrations: ${LEGALINTEGRATIONS__USEMOCKINTEGRATIONS:-true}
       ASPNETCORE_URLS: ${TOOLS_DOCKER_URLS:-http://+:26324}
       URLS: ${TOOLS_DOCKER_URLS:-http://+:26324}
       Kestrel__Certificates__Default__Password: ${TOOLS_DOCKER_CERT_PASSWORD:-mellosilveiratools}

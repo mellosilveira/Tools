@@ -26,10 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj" />
-    <ProjectReference Include="..\..\src\MelloSilveiraTools.Launcher\MelloSilveiraTools.Launcher.csproj" />
+    <ProjectReference Include="..\..\src\Common\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\MelloSilveiraTools.Launcher\MelloSilveiraTools.Launcher.csproj" />
     <ProjectReference Include="..\..\src\MelloSilveiraTools\MelloSilveiraTools.csproj" />
-    <ProjectReference Include="..\..\src\MelloSilveiraTools.WebApi.Host\MelloSilveiraTools.WebApi.Host.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\MelloSilveiraTools.WebApi.Host\MelloSilveiraTools.WebApi.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,10 +37,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Readers\" />
-    <Folder Include="MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Serialization\" />
-    <Folder Include="MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Services\" />
-    <Folder Include="MechanicsOfMaterials.Optimizations\Pipelines\SensitivityAnalysis\Steps\" />
+    <Folder Include="Engineering\MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Readers\" />
+    <Folder Include="Engineering\MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Serialization\" />
+    <Folder Include="Engineering\MechanicsOfMaterials.Optimizations\Pipelines\ExperimentalData\Services\" />
+    <Folder Include="Engineering\MechanicsOfMaterials.Optimizations\Pipelines\SensitivityAnalysis\Steps\" />
   </ItemGroup>
 
   <Target Name="RemoveReferencedHostAppSettings" AfterTargets="Build">

@@ -792,11 +792,12 @@
         <member name="M:UnitTests.Database.PostgresRepositoryAndExtensionsTests.PostgresRepository_PropagatesTransactionalRlsConfig_And_EnforcesUserIdOnWireProtocol">
             <summary>
             Verifies over the PostgreSQL v3 wire protocol that <see cref="T:MelloSilveiraTools.Database.RelationalDatabase.Repositories.PostgresRepository"/>:
-            (1) executes transaction-local <c>set_config('app.current_user_id', @UserId, true)</c> inside a transaction
-                and never sends <c>app.is_superuser</c>,
+            (1) executes transaction-local <c>SELECT set_config('app.current_user_id', @UserId, true), set_config('app.current_company_id', @CompanyId, true);</c>
+                as batch command index 0 (preserving <c>TargetBatchIndex = 1</c>) and never sends <c>app.is_superuser</c>,
             (2) enforces <c>NULL</c> for anonymous callers (even if payload attempts to spoof <c>UserId</c>),
-            (3) enforces the authenticated user's <c>UserId</c> for non-superusers across single insert, bulk insert, and update, and
-            (4) preserves explicit <c>UserId</c> values (<c>null</c> for public or a tenant ID) for superusers.
+            (3) enforces the authenticated user's <c>UserId</c> for non-superusers across single insert, bulk insert, and update,
+            (4) propagates <c>app.current_company_id</c> when a company scope is active, and
+            (5) preserves explicit <c>UserId</c> values (<c>null</c> for public or a tenant ID) for superusers.
             </summary>
         </member>
         <member name="M:UnitTests.Database.PostgresRepositoryAndExtensionsTests.PostgresRepository_RetriesTransientFailure_ClonesParametersWithoutReReflecting">
@@ -818,6 +819,18 @@
             NULL-safe <c>IS NOT DISTINCT FROM</c> SQL generation, instance-scoped <see cref="T:MelloSilveiraTools.Core.Security.CurrentUserProvider"/>
             concurrency/isolation/idempotency, DB-backed <see cref="T:MelloSilveiraTools.WebApi.Application.Middlewares.UserContextMiddleware"/> active/superuser resolution
             and instant revocation, DI registration, user registration, and migration script invariants.
+            </summary>
+        </member>
+        <member name="T:UnitTests.Plugins.PluginsDependencyInjectionTests">
+            <summary>
+            Unit tests for <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings)"/> and <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServicesAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,System.Threading.CancellationToken)"/>
+            verifying service registrations, keyed storage provider resolution according to <see cref="P:MelloSilveiraTools.Plugins.Infrastructure.PluginSettings.StorageProvider"/>, and lifecycle scopes.
+            </summary>
+        </member>
+        <member name="T:UnitTests.WebApi.Fixtures.FakePostgresQueryServer">
+            <summary>
+            Minimal in-process PostgreSQL v3 wire-protocol server enabling DB-free unit testing of
+            direct <see cref="T:Npgsql.NpgsqlCommand"/> execution against <see cref="T:Npgsql.NpgsqlDataSource"/>.
             </summary>
         </member>
         <member name="T:UnitTests.Mathematics.Converters.UnitConverterTests">
@@ -1333,9 +1346,16 @@
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.AnalysisParameter"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.Asymptote"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.AcceptedRange"/>, and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput"/>.
             </summary>
         </member>
+        <member name="T:UnitTests.Legal.LegalBankingAndReconciliationTests">
+            <summary>
+            Fast DB-free unit tests covering Fase 6 OFX 1.x/2.x parsing, Pagar.me V5 mock provider,
+            HMAC-SHA256 webhook verification, 202/200 status override, read-only Stone provider,
+            and pure reconciliation scoring/allocation math.
+            </summary>
+        </member>
         <member name="T:UnitTests.MetaDependencyInjectionTests">
             <summary>
-            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,MelloSilveiraTools.Mathematics.MathematicsSettings,System.Boolean)"/> verifying meta-package registration
+            Unit tests for <see cref="M:MelloSilveiraTools.DependencyInjection.AddToolsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Core.ResiliencePipelines.ResiliencePipelineSettings,MelloSilveiraTools.Database.RelationalDatabase.Settings.DatabaseSettings,MelloSilveiraTools.Core.Services.Encryption.EncryptionSettings,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,MelloSilveiraTools.Core.Services.Email.EmailSettings,MelloSilveiraTools.Core.Files.Providers.FileStorageSettings,MelloSilveiraTools.Core.Logging.LoggerSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.ExperimentalDataSettings,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.ParametricSweepSettings,MelloSilveiraTools.Core.Pipelines.Notifiers.PipelineProgressNotifierSettings,MelloSilveiraTools.Mathematics.MathematicsSettings,System.Boolean,System.Boolean,MelloSilveiraTools.Legal.LegalSettings,MelloSilveiraTools.Legal.Integrations.LegalIntegrationsSettings)"/> verifying meta-package registration
             across Core, Database, WebApi, Plugins, Mathematics, MechanicsOfMaterials, and Optimizations.
             </summary>
         </member>
@@ -1349,12 +1369,6 @@
             <summary>
             Verifies that AddToolsServices registers Database and Plugin services when optional settings are supplied,
             and skips mechanical model calculators when addMechanicalModels is false.
-            </summary>
-        </member>
-        <member name="T:UnitTests.Plugins.PluginsDependencyInjectionTests">
-            <summary>
-            Unit tests for <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings)"/> and <see cref="M:MelloSilveiraTools.Plugins.PluginsDependencyInjection.AddPluginServicesAsync(Microsoft.Extensions.DependencyInjection.IServiceCollection,MelloSilveiraTools.Plugins.Infrastructure.PluginSettings,System.Threading.CancellationToken)"/>
-            verifying service registrations, keyed storage provider resolution according to <see cref="P:MelloSilveiraTools.Plugins.Infrastructure.PluginSettings.StorageProvider"/>, and lifecycle scopes.
             </summary>
         </member>
     </members>

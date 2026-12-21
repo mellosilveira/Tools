@@ -208,3 +208,30 @@ Princípio: **"Núcleo Agnóstico, Stone Primeiro"** — interfaces **`IBankProv
 4. **Fase 4 — Serviços, Integrações e Endpoints (`Legal`):** portar as 6 funções Deno (`HttpClient` + Polly v8 + `BackgroundService`/`PeriodicTimer`), `aiGateway` *BYOK* criptografado, corrigir atomicidade/agregação SQL e `billTimeEntries` (`financial_transaction_id` + `group_by_case`), expor `/api/v1/legal/...`.
 5. **Fase 5 — Frontend React:** mover para `src/Hosts/MelloSilveiraTools.Legal.WebUi/`, remover `@base44/sdk` e `@base44/vite-plugin` no Dia 1 da Fase 5, reescrever para cliente `fetch`/OpenAPI tipado, adicionar estágio `node:22-alpine` no `Dockerfile` do `WebApi.Host` (mantendo `dotnet build` local sem Node), servir `/engineering` e `/legal` no host único parametrizado por env, atualizar `docker-compose.yml` e testes Testcontainers.
 6. **Fase 6 — Conciliação Bancária & PoC Stone:** criar `bank_accounts`, `bank_connections`, `bank_transactions`, `financial_reconciliations` (com `adjustment_amount`/`adjustment_reason`), `webhook_events` (`202 Accepted` / override `200`), conector **OFX**, depois **Stone Banking + Pagar.me V5** em *sandbox* (e futuro **Open Finance *BYOK***).
+
+---
+
+## 10. Status de Execução (Fases 1–6 Concluídas) & Planejamento Futuro Auditado
+
+As **Fases 1 a 6** descritas neste documento — mais os micro-ajustes finais e a eliminação de todos os warnings de segurança `NU1903` — foram implementadas, validadas (incluindo **895/895** testes unitários `Common`+`Legal`, **4/4** testes `[PostgresIntegrationFact]` em PostgreSQL real via Docker e `npm run build` limpo em `MelloSilveiraTools.Legal.WebUi`) e commitadas na branch `feature/jurisvault-dotnet-migration`:
+
+| Bloco | Commit | Escopo |
+| :--- | :--- | :--- |
+| Fase 1 | `d7da5de` | Reorganização em `src/Common/`, `src/Engineering/`, `src/Hosts/` e `test/*/{Common,Engineering}`. |
+| Fase 2 | `e722fb6` | Multi-tenant, OAuth/OIDC, TOTP MFA, Action Tokens SHA-256, RBAC e `FORCE RLS` *single round-trip*. |
+| Fase 3 | `c61d0e5` | `MelloSilveiraTools.Legal` / `Legal.Integrations`, `MigrationContext.Legal`, 27 entidades e `ClientPortal` RLS. |
+| Fase 4A | `726c6d2` | Padronização `/api/v1/engineering/...` e gate `EnableEngineering`. |
+| Fase 4B+4C | `8612449` | Porte das 6 funções Deno, motor financeiro transacional, URLs assinadas e APIs `/api/v1/legal/...`. |
+| Fase 5A | `fa290aa` | Coexistência `/engineering/` (Blazor) + `/legal/` (React) e estágio `node:22-alpine` no `Dockerfile`. |
+| Fase 5B | `ddc0353` | Migração React 18 em `MelloSilveiraTools.Legal.WebUi` (`0` referências `@base44`). |
+| Fase 6 | `036af99` | OFX 1.x/2.x, Stone Banking, Pagar.me V5, Webhook Inbox (`202`/`200`), conciliação híbrida e aba `"Conciliação & Cobranças"`. |
+| Ajustes finais | `119be0a` | Role default `'advogado'`, logout via `useAuth()`, 41 tabelas no `Launcher` e update *in-place* de `ai-configs/{id}`. |
+| Segurança NuGet | `43a8791` | Upgrade `10.0.16` / `8.25.0` — `0` pacotes vulneráveis e `0` warnings `NU1903` em 16/16 projetos. |
+
+### Próximos Passos Auditados
+O planejamento detalhado pós-Fase 6 — incluindo **Fase E.0** (correções críticas detectadas na auditoria), **Fase E** (extração do módulo financeiro apartado `src/Finance/` + `legal_finance_links` + `RunGroupOrder` no DbUp), **Fase A/B** (Go-Live Stone OpenBank + Pagar.me V5), **Fase F** (`src/Accounting/` + retenções IRRF/CSRF/ISS/Simples + NFS-e), **Fase C** (`IPayoutProvider` com FIDO2/WebAuthn ou OCRA + *Maker-Checker*) e **Fase D** (Banco Inter PJ, Cora PJ e Open Finance BYOK) — está consolidado em [`stone-banking-roadmap.md`](../.agents/prompts/feature-planning/stone-banking-roadmap.md).
+
+A cópia canônica deste planejamento, o registro de progresso e o relatório completo da auditoria pós-migração (4 ondas) também estão centralizados em `.agents/prompts/feature-planning/`:
+- [`jurisvault-dotnet-migration-plan.md`](../.agents/prompts/feature-planning/jurisvault-dotnet-migration-plan.md)
+- [`jurisvault-dotnet-migration-progress.md`](../.agents/prompts/feature-planning/jurisvault-dotnet-migration-progress.md)
+- [`jurisvault-post-migration-audit-and-optimizations.md`](../.agents/prompts/feature-planning/jurisvault-post-migration-audit-and-optimizations.md)

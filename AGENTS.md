@@ -4,7 +4,7 @@ Developer and AI agent guidelines for **MelloSilveiraTools** — a modular `.NET
 
 > **On-Demand Documentation (Single Source of Truth — load only when working on those subsystems):**
 > - Suite overview & architecture: [`README.md`](README.md)
-> - Module-specific DI lifetimes, capabilities & technical invariants: each package's `README.md` (`src/<Package>/README.md`, e.g., [`Core`](src/MelloSilveiraTools.Core/README.md), [`Database`](src/MelloSilveiraTools.Database/README.md), [`WebApi`](src/MelloSilveiraTools.WebApi/README.md), [`Plugins`](src/MelloSilveiraTools.Plugins/README.md), [`Mathematics`](src/MelloSilveiraTools.Mathematics/README.md), [`MechanicsOfMaterials`](src/MelloSilveiraTools.MechanicsOfMaterials/README.md), [`Optimizations`](src/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md), [`Migrator`](src/MelloSilveiraTools.Database.Migrator/README.md))
+> - Module-specific DI lifetimes, capabilities & technical invariants: each package's `README.md` (`src/<Group>/<Package>/README.md`, e.g., [`Core`](src/Common/MelloSilveiraTools.Core/README.md), [`Database`](src/Common/MelloSilveiraTools.Database/README.md), [`WebApi`](src/Common/MelloSilveiraTools.WebApi/README.md), [`Plugins`](src/Common/MelloSilveiraTools.Plugins/README.md), [`Mathematics`](src/Engineering/MelloSilveiraTools.Mathematics/README.md), [`MechanicsOfMaterials`](src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/README.md), [`Optimizations`](src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/README.md), [`Migrator`](src/Common/MelloSilveiraTools.Database.Migrator/README.md))
 > - Biomechanics Master's Thesis Guide (PPEMM/UFCIRJ): [`.agents/soft-tissue-biomechanics/consolidated-thesis-guide.md`](.agents/soft-tissue-biomechanics/consolidated-thesis-guide.md)
 > - JOSS Submission & Target Journals Guide: [`.agents/soft-tissue-biomechanics/consolidated-joss-and-publications.md`](.agents/soft-tissue-biomechanics/consolidated-joss-and-publications.md)
 
@@ -13,20 +13,23 @@ Developer and AI agent guidelines for **MelloSilveiraTools** — a modular `.NET
 ## Solution Layout & Commands
 
 ```text
-src/MelloSilveiraTools/                                — Meta-package (aggregates all NuGet packages; meta DI entry)
-src/MelloSilveiraTools.Core/                           — Result monad, caches, Polly v8, crypto, email, IFileStorageService (+ FileStorageHealthCheck), TPL Dataflow & fluent pipelines
-src/MelloSilveiraTools.Database/                       — IRepository, PostgresRepository (pure Npgsql/NpgsqlBatch), PostgresSqlProvider, PostgresHealthCheck, attributes, filters
-src/MelloSilveiraTools.Database.Migrator/              — PostgreSQL DbUp schema migrator / CLI runner (exempt from broad coverage)
-src/MelloSilveiraTools.WebApi/                         — Controllers, Minimal APIs, NDJSON streaming, Swagger, JWE auth, rate limiting, CORS, aggregated health checks, CRUD commands
-src/MelloSilveiraTools.Plugins/                        — Storage-agnostic collectible plugin runtime, two-level cache, Model 2 community submissions, dynamic DI, background orchestrator
-src/MelloSilveiraTools.Mathematics/                    — Function hierarchy, PronySeries, Simpson integration, differentiation, Brent/Bisection, Newmark-β
-src/MelloSilveiraTools.MechanicsOfMaterials/           — Fatigue, profiles, 3D forces, specimen analysis commands/endpoints, constitutive calculators (Elastic, Maxwell, Fung, SimplifiedFung, Schapery, MSM)
-src/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/ — Experimental segmentation/fitting pipelines (ALGLIB/MathNet), OAAT parametric sweep, API controllers & Minimal API endpoints
-src/MelloSilveiraTools.WebApi.Host/                    — Turnkey executable ASP.NET Core host serving REST/NDJSON endpoints, Swagger, and WebUi (exempt from broad coverage)
-src/MelloSilveiraTools.WebUi/                          — Interactive Blazor WASM + Apache ECharts workbench (exempt from broad coverage)
-src/MelloSilveiraTools.Launcher/                       — Cross-platform CLI infrastructure bootstrapper & orchestrator (exempt from broad coverage)
-test/UnitTests/                                        — Fast in-memory xUnit test suite (no external dependencies)
-test/AcceptanceTests/                                  — End-to-end ligament, plugin & endpoint tests; PostgreSQL integration tests via Testcontainers (Docker)
+src/MelloSilveiraTools/                                            — Meta-package (aggregates all NuGet packages; meta DI entry)
+src/Common/MelloSilveiraTools.Core/                                — Result monad, caches, Polly v8, crypto, email, IFileStorageService (+ FileStorageHealthCheck), TPL Dataflow & fluent pipelines
+src/Common/MelloSilveiraTools.Database/                            — IRepository, PostgresRepository (pure Npgsql/NpgsqlBatch), PostgresSqlProvider, PostgresHealthCheck, attributes, filters
+src/Common/MelloSilveiraTools.Database.Migrator/                   — PostgreSQL DbUp schema migrator / CLI runner (exempt from broad coverage)
+src/Common/MelloSilveiraTools.WebApi/                              — Controllers, Minimal APIs, NDJSON streaming, Swagger, JWE auth, rate limiting, CORS, aggregated health checks, CRUD commands
+src/Common/MelloSilveiraTools.Plugins/                             — Storage-agnostic collectible plugin runtime, two-level cache, Model 2 community submissions, dynamic DI, background orchestrator
+src/Engineering/MelloSilveiraTools.Mathematics/                    — Function hierarchy, PronySeries, Simpson/Gauss-Legendre integration, differentiation, Brent/Bisection, Newmark-β
+src/Engineering/MelloSilveiraTools.MechanicsOfMaterials/           — Fatigue, profiles, 3D forces, specimen analysis commands/endpoints, constitutive calculators (Elastic, Maxwell, Fung, SimplifiedFung, Schapery, MSM)
+src/Engineering/MelloSilveiraTools.MechanicsOfMaterials.Optimizations/ — Experimental segmentation/fitting pipelines (ALGLIB/MathNet), OAAT parametric sweep, API controllers & Minimal API endpoints
+src/Legal/MelloSilveiraTools.Legal/                                — Multi-tenant legal domain entities (32 incl. banking), filters, JOIN read DTOs, transactional finance, signed document tokens, training, and `/api/v1/legal` endpoints
+src/Legal/MelloSilveiraTools.Legal.Integrations/                   — External legal & banking integrations (DataJud, DJEN + worker, BrasilAPI, BCB, AI BYOK, access sync, OFX 1.x/2.x, Stone Banking, Pagar.me V5, webhook inbox & hybrid reconciliation)
+src/Hosts/MelloSilveiraTools.WebApi.Host/                          — Turnkey executable ASP.NET Core host serving REST/NDJSON endpoints, Swagger, `/engineering` (Blazor), and `/legal` (React) (exempt from broad coverage)
+src/Hosts/MelloSilveiraTools.WebUi/                                — Interactive Blazor WASM + Apache ECharts workbench served at `/engineering/` (exempt from broad coverage)
+src/Hosts/MelloSilveiraTools.Legal.WebUi/                          — React 18 + Vite + Radix/shadcn JurisVault SPA served at `/legal/` (zero `@base44` dependencies; built via Docker `node:22-alpine` stage)
+src/Hosts/MelloSilveiraTools.Launcher/                             — Cross-platform CLI infrastructure bootstrapper & orchestrator (exempt from broad coverage)
+test/UnitTests/                                                    — Fast in-memory xUnit test suite grouped into `Common/`, `Engineering/`, and `Legal/` (no external dependencies)
+test/AcceptanceTests/                                              — End-to-end tests grouped into `Common/`, `Engineering/`, and `Legal/`; PostgreSQL integration tests via Testcontainers (Docker)
 build/                                                 — Centralized bin/obj output via Directory.Build.props
 paper/                                                 — JOSS manuscript (paper.md, paper.bib), compiled by .github/workflows/draft-pdf.yml
 Directory.Build.targets / coverlet.runsettings         — SDK NuGet package validation (`EnablePackageValidation=true`) and Coverlet coverage exclusions (ALGLIB, `*.g.cs`, non-core hosts/UI/CLI)
@@ -72,7 +75,7 @@ dotnet test test/AcceptanceTests/AcceptanceTests.csproj --filter "Category!=Slow
 7. **Logging:** Inject standard `Microsoft.Extensions.Logging.ILogger<T>` (backed by Serilog file/PostgreSQL sinks).
 8. **Settings & DI:** Settings are `record`/class types with `required` mandatory properties and nullable (`?`) optional properties — **never** assume silent default values (`= default;`), except for optional `bool` flags whose safe default is `false` (which do not need to be `bool?`, e.g., opt-out/feature-enable flags like `AllowUnmanagedDlls` or `AllowSuperuserDatabaseConnection`). Validate platform/critical prerequisites eagerly at DI registration.
 9. **XML Documentation:** Mandatory on all `public` types and members (`<summary>`, `<param>`, `<returns>`, plus `<exception>`/`<remarks>` where applicable).
-10. **Assign Before Applying Logic to Method Returns:** Never apply inline operators or ternary/compound logic directly to a method call's return value (e.g., `return await CountAsync(...) > 0;`). First assign the return value to an explicitly typed local variable, then evaluate the logic (`long count = await CountAsync(...); return count > 0;`). This rule does **not** apply to boolean method returns evaluated directly inside `if` conditions (e.g., `if (!await IsReadyAsync(...))`) or passed directly without transformation.
+10. **Assign Before Applying Logic to Method Returns:** Never apply inline operators or ternary/compound logic directly to a method call's return value (e.g., `return await CountAsync(...) > 0;`). First assign the return value to an explicitly typed local variable, then evaluate the logic (`long count = await CountAsync(...); return count > 0;`). This rule does **not** apply to boolean method returns evaluated directly inside `if` conditions (e.g., `if (!await IsReadyAsync(...))`), direct pass-through returns without transformation, or pure mathematical/constitutive expressions inside `MelloSilveiraTools.Mathematics` and `MelloSilveiraTools.MechanicsOfMaterials/Calculators`.
 
 ---
 

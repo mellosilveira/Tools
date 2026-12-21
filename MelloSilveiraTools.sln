@@ -17,6 +17,18 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "etc", "etc", "{C87CB27D-FD2
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{92D89A6E-7E8A-4E65-955F-ECAC80987E27}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hosts", "Hosts", "{7A4D0C3B-5E2F-4B8C-9D60-2F3E4D5C6B02}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Engineering", "Engineering", "{8B5E1D4C-6F30-4C9D-AE71-304F5E6D7C03}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Legal", "Legal", "{9C6F2E5D-7A41-4D0E-BF82-4150A67E8D04}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Legal", "src\Legal\MelloSilveiraTools.Legal\MelloSilveiraTools.Legal.csproj", "{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Legal.Integrations", "src\Legal\MelloSilveiraTools.Legal.Integrations\MelloSilveiraTools.Legal.Integrations.csproj", "{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools", "src\MelloSilveiraTools\MelloSilveiraTools.csproj", "{283B10E1-B737-4CEB-8E28-1DFED72A4CC4}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{17CB7414-9986-45D8-B2C1-39F91DC5D7A5}"
@@ -24,39 +36,39 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		.github\workflows\draft-pdf.yml = .github\workflows\draft-pdf.yml
 		.github\workflows\publish_launcher_executables.yml = .github\workflows\publish_launcher_executables.yml
 		.github\workflows\publish_nuget_package.yml = .github\workflows\publish_nuget_package.yml
-		.github\workflows\publish_release_candidate_nuget_package.yml = .github\workflows\publish_release_candidate_nuget_package.yml
+		.github\workflows\release_candidate.yml = .github\workflows\release_candidate.yml
 		.github\workflows\release_main.yml = .github\workflows\release_main.yml
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{AB86B74C-9BD3-4C03-BCE4-5315C04666BB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.MechanicsOfMaterials", "src\MelloSilveiraTools.MechanicsOfMaterials\MelloSilveiraTools.MechanicsOfMaterials.csproj", "{4C3FD7CF-CE29-4C8A-AFBA-005CE576CF7E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.MechanicsOfMaterials", "src\Engineering\MelloSilveiraTools.MechanicsOfMaterials\MelloSilveiraTools.MechanicsOfMaterials.csproj", "{4C3FD7CF-CE29-4C8A-AFBA-005CE576CF7E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UnitTests", "test\UnitTests\UnitTests.csproj", "{31A9F49E-1F12-4272-B03B-70B47241D4F9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Core", "src\MelloSilveiraTools.Core\MelloSilveiraTools.Core.csproj", "{3A8F8A42-1FBC-4E87-93A4-9CD2333926A5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Core", "src\Common\MelloSilveiraTools.Core\MelloSilveiraTools.Core.csproj", "{3A8F8A42-1FBC-4E87-93A4-9CD2333926A5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Database", "src\MelloSilveiraTools.Database\MelloSilveiraTools.Database.csproj", "{EDF90C6E-0C40-4B6D-A814-4F7403B4CF7F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Database", "src\Common\MelloSilveiraTools.Database\MelloSilveiraTools.Database.csproj", "{EDF90C6E-0C40-4B6D-A814-4F7403B4CF7F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebApi", "src\MelloSilveiraTools.WebApi\MelloSilveiraTools.WebApi.csproj", "{0654CD5E-0D54-4F0A-8C15-707395771D33}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebApi", "src\Common\MelloSilveiraTools.WebApi\MelloSilveiraTools.WebApi.csproj", "{0654CD5E-0D54-4F0A-8C15-707395771D33}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Plugins", "src\MelloSilveiraTools.Plugins\MelloSilveiraTools.Plugins.csproj", "{232A5029-0BD8-439D-AF87-68A204AEEA0C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Plugins", "src\Common\MelloSilveiraTools.Plugins\MelloSilveiraTools.Plugins.csproj", "{232A5029-0BD8-439D-AF87-68A204AEEA0C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Mathematics", "src\MelloSilveiraTools.Mathematics\MelloSilveiraTools.Mathematics.csproj", "{0DB915F2-9604-4870-B5AF-9B050C3E1297}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Mathematics", "src\Engineering\MelloSilveiraTools.Mathematics\MelloSilveiraTools.Mathematics.csproj", "{0DB915F2-9604-4870-B5AF-9B050C3E1297}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.MechanicsOfMaterials.Optimizations", "src\MelloSilveiraTools.MechanicsOfMaterials.Optimizations\MelloSilveiraTools.MechanicsOfMaterials.Optimizations.csproj", "{C0459F81-106C-4D77-AFB7-5403EA69CB68}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.MechanicsOfMaterials.Optimizations", "src\Engineering\MelloSilveiraTools.MechanicsOfMaterials.Optimizations\MelloSilveiraTools.MechanicsOfMaterials.Optimizations.csproj", "{C0459F81-106C-4D77-AFB7-5403EA69CB68}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AcceptanceTests", "test\AcceptanceTests\AcceptanceTests.csproj", "{EE7E8767-2D4B-4904-AA02-74F020320593}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Database.Migrator", "src\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj", "{8FA887B1-4A2D-4E9A-8C37-B302F93C4E51}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Database.Migrator", "src\Common\MelloSilveiraTools.Database.Migrator\MelloSilveiraTools.Database.Migrator.csproj", "{8FA887B1-4A2D-4E9A-8C37-B302F93C4E51}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebUi", "src\MelloSilveiraTools.WebUi\MelloSilveiraTools.WebUi.csproj", "{B13C40E0-B1C7-41CE-B40B-11ACCF25EA45}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebUi", "src\Hosts\MelloSilveiraTools.WebUi\MelloSilveiraTools.WebUi.csproj", "{B13C40E0-B1C7-41CE-B40B-11ACCF25EA45}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebApi.Host", "src\MelloSilveiraTools.WebApi.Host\MelloSilveiraTools.WebApi.Host.csproj", "{7ED8CE6B-9F17-400F-8806-37E68EE3FFD7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.WebApi.Host", "src\Hosts\MelloSilveiraTools.WebApi.Host\MelloSilveiraTools.WebApi.Host.csproj", "{7ED8CE6B-9F17-400F-8806-37E68EE3FFD7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Launcher", "src\MelloSilveiraTools.Launcher\MelloSilveiraTools.Launcher.csproj", "{11EE7733-16C5-4AB3-9615-D45B0B42B375}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelloSilveiraTools.Launcher", "src\Hosts\MelloSilveiraTools.Launcher\MelloSilveiraTools.Launcher.csproj", "{11EE7733-16C5-4AB3-9615-D45B0B42B375}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{79AD22AE-EB54-44D7-A40E-0150B9C0E633}"
 	ProjectSection(SolutionItems) = preProject
@@ -253,26 +265,56 @@ Global
 		{11EE7733-16C5-4AB3-9615-D45B0B42B375}.Release|x64.Build.0 = Release|Any CPU
 		{11EE7733-16C5-4AB3-9615-D45B0B42B375}.Release|x86.ActiveCfg = Release|Any CPU
 		{11EE7733-16C5-4AB3-9615-D45B0B42B375}.Release|x86.Build.0 = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|x64.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Debug|x86.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|x64.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|x64.Build.0 = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|x86.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51}.Release|x86.Build.0 = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|x64.Build.0 = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Debug|x86.Build.0 = Debug|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|x64.ActiveCfg = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|x64.Build.0 = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|x86.ActiveCfg = Release|Any CPU
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{283B10E1-B737-4CEB-8E28-1DFED72A4CC4} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{7A4D0C3B-5E2F-4B8C-9D60-2F3E4D5C6B02} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{8B5E1D4C-6F30-4C9D-AE71-304F5E6D7C03} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{9C6F2E5D-7A41-4D0E-BF82-4150A67E8D04} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C51} = {9C6F2E5D-7A41-4D0E-BF82-4150A67E8D04}
+		{B2C3D4E5-F6A7-4B8C-9D0E-1F2A3B4C5D62} = {9C6F2E5D-7A41-4D0E-BF82-4150A67E8D04}
 		{17CB7414-9986-45D8-B2C1-39F91DC5D7A5} = {AB86B74C-9BD3-4C03-BCE4-5315C04666BB}
-		{4C3FD7CF-CE29-4C8A-AFBA-005CE576CF7E} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{4C3FD7CF-CE29-4C8A-AFBA-005CE576CF7E} = {8B5E1D4C-6F30-4C9D-AE71-304F5E6D7C03}
 		{31A9F49E-1F12-4272-B03B-70B47241D4F9} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{3A8F8A42-1FBC-4E87-93A4-9CD2333926A5} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{EDF90C6E-0C40-4B6D-A814-4F7403B4CF7F} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{0654CD5E-0D54-4F0A-8C15-707395771D33} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{232A5029-0BD8-439D-AF87-68A204AEEA0C} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{0DB915F2-9604-4870-B5AF-9B050C3E1297} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{C0459F81-106C-4D77-AFB7-5403EA69CB68} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{3A8F8A42-1FBC-4E87-93A4-9CD2333926A5} = {6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}
+		{EDF90C6E-0C40-4B6D-A814-4F7403B4CF7F} = {6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}
+		{0654CD5E-0D54-4F0A-8C15-707395771D33} = {6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}
+		{232A5029-0BD8-439D-AF87-68A204AEEA0C} = {6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}
+		{0DB915F2-9604-4870-B5AF-9B050C3E1297} = {8B5E1D4C-6F30-4C9D-AE71-304F5E6D7C03}
+		{C0459F81-106C-4D77-AFB7-5403EA69CB68} = {8B5E1D4C-6F30-4C9D-AE71-304F5E6D7C03}
 		{EE7E8767-2D4B-4904-AA02-74F020320593} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{8FA887B1-4A2D-4E9A-8C37-B302F93C4E51} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{B13C40E0-B1C7-41CE-B40B-11ACCF25EA45} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{7ED8CE6B-9F17-400F-8806-37E68EE3FFD7} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
-		{11EE7733-16C5-4AB3-9615-D45B0B42B375} = {92D89A6E-7E8A-4E65-955F-ECAC80987E27}
+		{8FA887B1-4A2D-4E9A-8C37-B302F93C4E51} = {6F3C9B2A-4D1E-4A7B-8C5F-1E2D3C4B5A01}
+		{B13C40E0-B1C7-41CE-B40B-11ACCF25EA45} = {7A4D0C3B-5E2F-4B8C-9D60-2F3E4D5C6B02}
+		{7ED8CE6B-9F17-400F-8806-37E68EE3FFD7} = {7A4D0C3B-5E2F-4B8C-9D60-2F3E4D5C6B02}
+		{11EE7733-16C5-4AB3-9615-D45B0B42B375} = {7A4D0C3B-5E2F-4B8C-9D60-2F3E4D5C6B02}
 		{18E8EE3E-DD6F-47F1-9149-B9A013A63B34} = {79AD22AE-EB54-44D7-A40E-0150B9C0E633}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution

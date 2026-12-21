@@ -408,3 +408,7 @@ FodyWeavers.xsd
 
 # Secrets
 **/secrets.json
+
+# Frontend build outputs (Legal.WebUi)
+**/dist/
+src/Hosts/MelloSilveiraTools.WebApi.Host/wwwroot/legal/
