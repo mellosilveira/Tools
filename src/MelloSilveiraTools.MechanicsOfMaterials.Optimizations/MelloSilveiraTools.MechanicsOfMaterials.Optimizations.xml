@@ -396,85 +396,6 @@
             Uses 'record struct' to avoid Heap allocations during massive reading.
             </summary>
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult">
-            <summary>
-            Encapsulates the results of analytical parameter pre-estimation for the continuous
-            Fung reduced relaxation function using logarithmic time-scale regression as formulated
-            by Y.C. Fung (1993, p. 302).
-            </summary>
-            <param name="InitialC">
-            The analytically estimated continuous relaxation spectrum magnitude (C), representing
-            the dimensionless relaxation stiffness or intensity of viscous damping.
-            </param>
-            <param name="FastRelaxationTime">
-            The fast relaxation time (τ₁), in seconds, corresponding to the lower cutoff of the continuous
-            relaxation spectrum (short-term viscoelastic decay). Detected at the transition from the initial
-            plateau G(0) = 1 into the linear logarithmic decay region.
-            </param>
-            <param name="SlowRelaxationTime">
-            The initial slow relaxation time (τ₂), in seconds, corresponding to the upper cutoff of the
-            continuous relaxation spectrum (long-term equilibrium). For biological soft tissues where experimental
-            testing duration is bounded to avoid specimen degradation, this represents a physically sound
-            lower bound for the unobserved long-term equilibrium.
-            </param>
-            <param name="RSquared">
-            The coefficient of determination (R²) of the linear regression in logarithmic time,
-            assessing the quality and linearity of the logarithmic decay approximation.
-            </param>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult.#ctor(System.Double,System.Double,System.Double,System.Double)">
-            <summary>
-            Encapsulates the results of analytical parameter pre-estimation for the continuous
-            Fung reduced relaxation function using logarithmic time-scale regression as formulated
-            by Y.C. Fung (1993, p. 302).
-            </summary>
-            <param name="InitialC">
-            The analytically estimated continuous relaxation spectrum magnitude (C), representing
-            the dimensionless relaxation stiffness or intensity of viscous damping.
-            </param>
-            <param name="FastRelaxationTime">
-            The fast relaxation time (τ₁), in seconds, corresponding to the lower cutoff of the continuous
-            relaxation spectrum (short-term viscoelastic decay). Detected at the transition from the initial
-            plateau G(0) = 1 into the linear logarithmic decay region.
-            </param>
-            <param name="SlowRelaxationTime">
-            The initial slow relaxation time (τ₂), in seconds, corresponding to the upper cutoff of the
-            continuous relaxation spectrum (long-term equilibrium). For biological soft tissues where experimental
-            testing duration is bounded to avoid specimen degradation, this represents a physically sound
-            lower bound for the unobserved long-term equilibrium.
-            </param>
-            <param name="RSquared">
-            The coefficient of determination (R²) of the linear regression in logarithmic time,
-            assessing the quality and linearity of the logarithmic decay approximation.
-            </param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult.InitialC">
-            <summary>
-            The analytically estimated continuous relaxation spectrum magnitude (C), representing
-            the dimensionless relaxation stiffness or intensity of viscous damping.
-            </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult.FastRelaxationTime">
-            <summary>
-            The fast relaxation time (τ₁), in seconds, corresponding to the lower cutoff of the continuous
-            relaxation spectrum (short-term viscoelastic decay). Detected at the transition from the initial
-            plateau G(0) = 1 into the linear logarithmic decay region.
-            </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult.SlowRelaxationTime">
-            <summary>
-            The initial slow relaxation time (τ₂), in seconds, corresponding to the upper cutoff of the
-            continuous relaxation spectrum (long-term equilibrium). For biological soft tissues where experimental
-            testing duration is bounded to avoid specimen degradation, this represents a physically sound
-            lower bound for the unobserved long-term equilibrium.
-            </summary>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult.RSquared">
-            <summary>
-            The coefficient of determination (R²) of the linear regression in logarithmic time,
-            assessing the quality and linearity of the logarithmic decay approximation.
-            </summary>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.MathematicalCurveFitInput">
             <summary>
             Input parameters definition for mathematical function curve fitting optimization problems.
@@ -1520,239 +1441,6 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputPersistenceStep.DisposeAsync">
             <inheritdoc />
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep">
-            <summary>
-            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>
-            and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
-            <summary>
-            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>
-            and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.MechanicalModelName">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.GetRelaxationLowerBounds">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.GetRelaxationUpperBounds">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.ReducedRelaxationFunction)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
-            <inheritdoc />
-        </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator">
-            <summary>
-            Provides analytical pre-estimation of the continuous Fung quasi-linear viscoelastic (QLV)
-            reduced relaxation function parameters using logarithmic time-scale regression as formulated
-            by Y.C. Fung (1993, Section 7.6, p. 302).
-            Acts as the single source of truth for physical bounds and default parameter values of the Fung reduced relaxation function.
-            </summary>
-            <remarks>
-            <para>
-            <b>Theoretical Foundation (Fung, 1993, p. 302):</b><br/>
-            In Fung's QLV theory, the reduced relaxation function is governed by a continuous spectrum
-            <c>S(τ) = C / τ</c> for <c>τ₁ ≤ τ ≤ τ₂</c>:
-            <code>
-            G(t) = [1 + C · (E₁(t/τ₂) - E₁(t/τ₁))] / [1 + C · ln(τ₂/τ₁)]
-            </code>
-            Taking the derivative with respect to logarithmic time u = ln(t):
-            <code>
-            dG/d(ln t) = t · (dG/dt) = C · [e^(-t/τ₁) - e^(-t/τ₂)] / [1 + C · ln(τ₂/τ₁)]
-            </code>
-            In the intermediate time domain (τ₁ &lt;&lt; t &lt;&lt; τ₂):
-            <list type="bullet">
-            <item><description><c>e^(-t/τ₁) ≈ 0</c> (since t &gt;&gt; τ₁).</description></item>
-            <item><description><c>e^(-t/τ₂) ≈ 1</c> (since t &lt;&lt; τ₂).</description></item>
-            </list>
-            Hence, the slope in semi-logarithmic coordinates is strictly constant:
-            <code>
-            dG/d(ln t) ≈ -S = -C / [1 + C · ln(τ₂/τ₁)]  ==&gt;  S &gt; 0
-            </code>
-            </para>
-            <para>
-            <b>Asymptotic Series and Analytical Extraction of τ₁:</b><br/>
-            Utilizing the series expansion for the exponential integral <c>E₁(z) = -γ - ln(z) + O(z)</c>
-            (where <c>γ</c> is the Euler-Mascheroni constant, <see cref="F:MelloSilveiraTools.Mathematics.Models.MathematicConstants.EulerMascheroniConstant"/>),
-            the intermediate relaxation function satisfies:
-            <code>
-            G(t) ≈ 1 - S · γ - S · ln(t/τ₁) = (1 - S · γ + S · ln(τ₁)) - S · ln(t) = A - S · ln(t)
-            </code>
-            Equating the linear regression intercept <c>A = 1 - S · γ + S · ln(τ₁)</c> yields:
-            <code>
-            ln(τ₁) = (A - 1) / S + γ  ==&gt;  τ₁ = exp((A - 1) / S + γ)
-            </code>
-            </para>
-            <para>
-            <b>Soft Tissue Testing Reality and Asymmetry of τ₂:</b><br/>
-            Experimental tension/relaxation tests on knee ligaments and soft tissues cannot be maintained
-            indefinitely without tissue desiccation, enzymatic degradation, and clamping slippage. Standard laboratory
-            protocols terminate after <c>t_max ~ 400 - 1600 s</c>, while the specimen is still in the linear logarithmic decay
-            phase (<c>τ₁ &lt;&lt; t &lt;&lt; τ₂</c>). Therefore, the long-term knee at <c>t ~ τ₂</c> (<c>τ₂ ~ 10³ - 10⁵ s</c>)
-            is never observed experimentally.<br/>
-            Consequently, this estimator:
-            <list type="number">
-            <item><description>Extracts <c>S</c> and <c>τ₁</c> analytically from the initial transition and linear logarithmic decay.</description></item>
-            <item><description>Initializes <c>τ₂⁰ = max(1000.0, 3.0 · t_max)</c> to strictly exceed experimental duration.</description></item>
-            <item><description>Deduces the consistent relaxation stiffness <c>C⁰ = S / [1 - S · ln(τ₂⁰ / τ₁)]</c>.</description></item>
-            </list>
-            These parameters provide an adaptive, physically grounded warm-start for numerical optimizers (e.g., L-BFGS),
-            drastically accelerating convergence and eliminating sensitivity to arbitrary initial guesses.
-            </para>
-            </remarks>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultC">
-            <summary>
-            Typical dimensionless relaxation stiffness (C) for biological soft tissues, used as default fallback.
-            In biological ligaments and tendons, C typically ranges between 0.05 and 0.20 (Fung, 1993).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultFastRelaxationTime">
-            <summary>
-            Typical fast relaxation time (τ₁), in seconds, used as default fallback (10 milliseconds).
-            Represents the rapid initial viscous damping mechanism in collagenous tissue.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultSlowRelaxationTime">
-            <summary>
-            Typical slow relaxation time (τ₂), in seconds, used as default fallback (1000 seconds ≈ 16.7 minutes).
-            Represents the long-term equilibrium transition in biological soft tissue.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinimumLogarithmicRSquared">
-            <summary>
-            Minimum coefficient of determination (R²) required for the logarithmic regression
-            to be considered sufficiently linear and physically reliable for warm-starting the non-linear optimizer.
-            When R² is below this threshold, the signal is considered degraded, noisy, or non-linear,
-            warranting fallback to safe standard initial parameters.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.NormalizedPeakStress">
-            <summary>
-            Theoretical normalized stress at origin (G(0) = σ(0) / σ(0) = 1.0).
-            The reduced relaxation function is by definition normalized to unity at the beginning of relaxation.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinFastRelaxationTime">
-            <summary>
-            Minimum physical bound for fast relaxation time (τ₁), in seconds (0.1 millisecond).
-            Corresponds to the shortest observable viscoelastic relaxation timescale in collagenous matrices.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxFastRelaxationTime">
-            <summary>
-            Maximum physical bound for fast relaxation time (τ₁), in seconds (1.0 second).
-            Fast relaxation governs immediate dissipation; values above 1.0 s enter the intermediate logarithmic regime.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinSlowRelaxationTime">
-            <summary>
-            Minimum physical bound for slow relaxation time (τ₂), in seconds (10.0 seconds).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxSlowRelaxationTime">
-            <summary>
-            Maximum physical bound for slow relaxation time (τ₂), in seconds (1,000,000 seconds ≈ 11.5 days).
-            Enforces an upper ceiling for asymptotic equilibrium search.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinC">
-            <summary>
-            Minimum physical bound for continuous relaxation spectrum magnitude (C).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxC">
-            <summary>
-            Maximum physical bound for continuous relaxation spectrum magnitude (C).
-            In physical soft tissues, C rarely exceeds 1.0; 2.0 provides a safe numerical upper ceiling.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.UnobservedEquilibriumTimeMultiplier">
-            <summary>
-            Multiplier applied to the maximum observed experimental time (t_max) to initialize the slow
-            relaxation time (τ₂). Set to 3.0 because biological relaxation tests of soft tissues terminate
-            prematurely (t_max ~ 400 - 1600 s) to prevent autolysis and tissue desiccation, whereas the true
-            asymptotic equilibrium (τ₂) lies beyond the test duration. Initializing τ₂ at least 3 times t_max
-            (and at least <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultSlowRelaxationTime"/>) ensures that the numerical optimizer begins
-            in the unobserved long-term equilibrium regime without colliding with the experimental time window.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinimumInputLength">
-            <summary>
-            Minimum number of raw data points required to attempt logarithmic regression.
-            A linear fit requires at least 2 points for a line and at least 3 points to evaluate degrees of freedom (ν = N - 2 ≥ 1).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinimumValidPoints">
-            <summary>
-            Minimum number of valid positive time-stress coordinate pairs required to compute linear regression.
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.RelaxationLowerBounds">
-            <summary>
-            Physical lower bounds for continuous Fung reduced relaxation parameters:
-            [0] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinC"/> (1e-4),
-            [1] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinFastRelaxationTime"/> (1e-4 s),
-            [2] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MinSlowRelaxationTime"/> (10.0 s).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.RelaxationUpperBounds">
-            <summary>
-            Physical upper bounds for continuous Fung reduced relaxation parameters:
-            [0] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxC"/> (2.0),
-            [1] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxFastRelaxationTime"/> (1.0 s),
-            [2] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.MaxSlowRelaxationTime"/> (1e6 s).
-            </summary>
-        </member>
-        <member name="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultInitialParameters">
-            <summary>
-            Default fallback initial parameters for continuous Fung reduced relaxation parameters:
-            [0] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultC"/> (0.1),
-            [1] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultFastRelaxationTime"/> (0.01 s),
-            [2] = <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.DefaultSlowRelaxationTime"/> (1000.0 s).
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungLogarithmicEstimator.Estimate(System.Double[],System.Double[],System.Double)">
-            <summary>
-            Estimates initial continuous Fung parameters (<c>C</c>, <c>τ₁</c>, <c>τ₂</c>) from normalized
-            stress relaxation time-series data using logarithmic linear regression.
-            </summary>
-            <param name="timePoints">
-            Array of relaxation times translated to origin (where <c>timePoints[0] = 0.0</c>), in seconds.
-            </param>
-            <param name="normalizedStress">
-            Array of normalized stress values <c>G(t) = σ(t) / σ(0)</c> (where <c>normalizedStress[0] = 1.0</c>).
-            </param>
-            <param name="tolerance">
-            The numerical tolerance threshold for detecting zero-variance or near-zero values.
-            Defaults to <see cref="F:MelloSilveiraTools.Mathematics.Models.MathematicConstants.Tolerance"/>.
-            </param>
-            <returns>
-            A <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.FungLogarithmicEstimationResult"/> containing the estimated initial parameters and regression metrics.
-            </returns>
-        </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep">
             <summary>
             Represents a pipeline step that fits constitutive model parameters from a
@@ -1928,112 +1616,132 @@
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod.ModifiedSuperpositionMethodCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <inheritdoc />
         </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2">
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep">
             <summary>
-            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
-            Executes two calibrations per cycle (<c>[Ramp, Relaxation]</c> or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
-            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
-            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>,
+            <c>[Ramp, Relaxation, Descent]</c>, and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles (where <c>Recovery</c> is optional).
             </summary>
-            <typeparam name="TConstitutiveParameters">Concrete QLV constitutive parameters type.</typeparam>
-            <typeparam name="TReducedRelaxationFunction">Concrete reduced relaxation function representation.</typeparam>
-            <param name="mechanicalModelCalculator">The QLV model calculator.</param>
-            <param name="curveFitter">Optimization engine for non-linear regression.</param>
+            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
             <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator{`0,`1},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
             <summary>
-            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
-            Executes two calibrations per cycle (<c>[Ramp, Relaxation]</c> or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
-            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
-            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            Step for classic Fung quasi-linear viscoelastic (QLV) curve fitting across <c>[Ramp, Relaxation]</c>,
+            <c>[Ramp, Relaxation, Descent]</c>, and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles (where <c>Recovery</c> is optional).
             </summary>
-            <typeparam name="TConstitutiveParameters">Concrete QLV constitutive parameters type.</typeparam>
-            <typeparam name="TReducedRelaxationFunction">Concrete reduced relaxation function representation.</typeparam>
-            <param name="mechanicalModelCalculator">The QLV model calculator.</param>
-            <param name="curveFitter">Optimization engine for non-linear regression.</param>
+            <param name="mechanicalModelCalculator">The calculator for Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
             <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
             <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
             <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.LoadResponseRelationship">
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.MechanicalModelName">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ViscoelasticEffect">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.GetRelaxationLowerBounds">
             <inheritdoc />
         </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ValidateRelaxationParameters">
-            <summary>
-            Optional domain constraint predicate evaluated on reduced relaxation optimization variables.
-            </summary>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.GetRelaxationLowerBounds">
-            <summary>
-            Returns lower bounds for the reduced relaxation optimization variables.
-            </summary>
-            <returns>Array of lower bounds matching the relaxation optimization vector.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.GetRelaxationUpperBounds">
-            <summary>
-            Returns upper bounds for the reduced relaxation optimization variables.
-            </summary>
-            <returns>Array of upper bounds matching the relaxation optimization vector.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
-            <summary>
-            Estimates initial reduced relaxation optimization variables from the relaxation segment.
-            </summary>
-            <param name="relaxation">Experimental relaxation segment used for parameter initialization.</param>
-            <returns>Initial relaxation parameter estimates.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
-            <summary>
-            Builds the concrete reduced relaxation function from optimized parameter values.
-            </summary>
-            <param name="relaxationValues">Optimized reduced relaxation variable values.</param>
-            <returns>A concrete reduced relaxation representation.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.CreateConstitutiveParameters(System.Double,System.Double,`1)">
-            <summary>
-            Creates concrete constitutive parameters from elastic ramp constants and a reduced relaxation function.
-            </summary>
-            <param name="elasticStressConstant">Fitted elastic stress multiplier <c>A</c>.</param>
-            <param name="elasticPowerConstant">Fitted elastic exponent <c>B</c>.</param>
-            <param name="reducedRelaxationFunction">Fitted reduced relaxation representation.</param>
-            <returns>A populated constitutive parameter object.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
-            <summary>
-            Maps raw optimization confidence intervals starting at <paramref name="startIndex"/> into labeled model parameter intervals.
-            </summary>
-            <param name="rawConfidenceIntervals">Raw confidence intervals emitted by the optimizer.</param>
-            <param name="startIndex">Zero-based index of the first relaxation parameter in <paramref name="rawConfidenceIntervals"/>.</param>
-            <returns>Labeled confidence intervals for the reduced relaxation parameters.</returns>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.GetRelaxationUpperBounds">
             <inheritdoc />
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.FitSequentialWithoutViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear.ReducedRelaxationFunction)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2">
+            <summary>
+            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
+            Executes two calibrations per validated cycle (<c>[Ramp, Relaxation]</c>, <c>[Ramp, Relaxation, Descent]</c>, or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
+            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
+            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            </summary>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.IQuasiLinearModelCalculator{`0,`1},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
+            <summary>
+            Shared base step for quasi-linear viscoelastic (QLV) models (<c>Fung</c> and <c>SimplifiedFung</c>).
+            Executes two calibrations per validated cycle (<c>[Ramp, Relaxation]</c>, <c>[Ramp, Relaxation, Descent]</c>, or <c>[Ramp, Relaxation, Descent, Recovery]</c>):
+            sequential ramp/relaxation identification followed by full-cycle extrapolation (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>),
+            and coarse-to-fine (<c>1000× → 100× → 10× → 1×</c>) global hereditary regression (<see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>).
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.LoadResponseRelationship">
+            <inheritdoc />
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.ViscoelasticEffect">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.FitSequentialWithoutViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <summary>
             Executes the sequential QLV calibration: (a) elastic constants on <c>Ramp</c>,
             (b) reduced relaxation parameters on <c>Relaxation</c> with <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithoutViscoelasticEffect"/>,
             and (c) extrapolation of the fitted model across all segments of the cycle.
             </summary>
-            <param name="cycle">The chronologically ordered segments in the cycle.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>The full-cycle extrapolated QLV fit output.</returns>
         </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinearCurveFitterStepBase`2.FitGlobalWithViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.QuasiLinearCurveFitterStepBase`2.FitGlobalWithViscoelasticEffect(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <summary>
             Fits the full combined cycle globally under <see cref="F:MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration.ConsiderWithViscoelasticEffect"/>
-            using coarse-to-fine temporal refinement (<c>1000× → 100× → 10× → 1×</c>, preserving segment endpoints and at least 5 points per segment),
-            returning only the final original-resolution output.
+            using coarse-to-fine temporal refinement (<c>1000× → 100× → 10× → 1×</c>),
+            feeding each stage's clamped output as the next stage's initial parameters.
             </summary>
-            <param name="cycle">The chronologically ordered segments in the cycle.</param>
-            <param name="cancellationToken">Cancellation token.</param>
-            <returns>The final original-resolution globally fitted output.</returns>
+        </member>
+        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep">
+            <summary>
+            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
+            across <c>[Ramp, Relaxation]</c>, <c>[Ramp, Relaxation, Descent]</c>, and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles (where <c>Recovery</c> is optional).
+            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
+            <summary>
+            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
+            across <c>[Ramp, Relaxation]</c>, <c>[Ramp, Relaxation, Descent]</c>, and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles (where <c>Recovery</c> is optional).
+            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
+            </summary>
+            <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
+            <param name="curveFitter">The optimization engine for non-linear regression.</param>
+            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
+            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
+            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+        </member>
+        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.MechanicalModelName">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.GetRelaxationLowerBounds">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.GetRelaxationUpperBounds">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.Mathematics.Expressions.PronySeries)">
+            <inheritdoc />
+        </member>
+        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
+            <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep">
             <summary>
@@ -2077,51 +1785,6 @@
             <inheritdoc />
         </member>
         <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery.SchaperyCurveFitterStep.ExecuteAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
-            <inheritdoc />
-        </member>
-        <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep">
-            <summary>
-            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
-            across <c>[Ramp, Relaxation]</c> and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
-            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms.ICurveFitter,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,System.Double,System.Double)">
-            <summary>
-            Curve fitting pipeline step for the Simplified Fung quasi-linear viscoelastic (QLV) model
-            across <c>[Ramp, Relaxation]</c> and <c>[Ramp, Relaxation, Descent, Recovery]</c> cycles.
-            Parameterizes the normalized Prony series with <c>c₀ = 1 - (A₁ + A₂ + A₃)</c> so <c>G(0) = 1</c> identically.
-            </summary>
-            <param name="mechanicalModelCalculator">The calculator for Simplified Fung viscoelastic constitutive calculations.</param>
-            <param name="curveFitter">The optimization engine for non-linear regression.</param>
-            <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
-            <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
-            <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
-        </member>
-        <member name="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.MechanicalModelName">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.GetRelaxationLowerBounds">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.GetRelaxationUpperBounds">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.EstimateInitialRelaxationParameters(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.CreateReducedRelaxationFunction(System.Collections.Generic.IReadOnlyList{System.Double})">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.CreateConstitutiveParameters(System.Double,System.Double,MelloSilveiraTools.Mathematics.Expressions.PronySeries)">
-            <inheritdoc />
-        </member>
-        <member name="M:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep.BuildRelaxationConfidenceIntervals(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval},System.Int32)">
             <inheritdoc />
         </member>
         <member name="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.StrainDependentCurveFitterStepBase">

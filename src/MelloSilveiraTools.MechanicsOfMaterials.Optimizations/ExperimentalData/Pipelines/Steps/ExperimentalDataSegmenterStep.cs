@@ -76,14 +76,19 @@ public sealed class ExperimentalDataSegmenterStep(
                         continue;
                     }
 
-                    if (bufferCount > 0 && time - buffer[bufferCount].Time <= options.Tolerance)
-                    {
-                        logger.LogTrace("Skipping point at Time={Time} due to timestamp too close to previous point: {LastTime}.", time, buffer[bufferCount].Time);
-                        continue;
-                    }
-
                     firstValidTime ??= time;
                     double normalizedTime = time - firstValidTime.Value;
+
+                    if (bufferCount > 0)
+                    {
+                        double previousBufferedTime = buffer[bufferCount - 1].Time;
+                        double timeDelta = normalizedTime - previousBufferedTime;
+                        if (timeDelta <= options.Tolerance)
+                        {
+                            logger.LogTrace("Skipping point at Time={Time} due to timestamp too close to previous point: {LastTime}.", normalizedTime, previousBufferedTime);
+                            continue;
+                        }
+                    }
 
                     double stress = stressSpan[1];
                     if (strain <= options.Tolerance)

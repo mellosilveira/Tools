@@ -22,6 +22,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Fac
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Entities;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models.Range;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
@@ -335,7 +336,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             ExperimentalStress = [10.0, 8.0, 7.0, 6.5]
         };
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungCurveFitterStep fungStep = new(
+        FungCurveFitterStep fungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator>(),
             fastFitterMock.Object,
             new GoodnessOfFitCalculator(),
@@ -347,7 +348,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             fungRampOutputs.Add(item);
         Assert.Equal(2, fungRampOutputs.Count);
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFung.SimplifiedFungCurveFitterStep simpFungStep = new(
+        SimplifiedFungCurveFitterStep simpFungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator>(),
             fastFitterMock.Object,
             new GoodnessOfFitCalculator(),
