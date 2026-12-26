@@ -10,20 +10,26 @@ namespace MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
 public class SimpsonRuleIntegration : IIntegration
 {
     /// <inheritdoc/>
-    public double Calculate(Func<double, double> equation, IntegralInput integralInput)
+    public double Calculate<TState>(TState state, Func<TState, double, double> equation, IntegralInput integralInput)
     {
-        int divisions = Convert.ToInt32((integralInput.FinalPoint - integralInput.InitialPoint) / integralInput.Step);
+        double span = integralInput.FinalPoint - integralInput.InitialPoint;
+        if (span <= 0.0)
+            return 0.0;
+
+        int divisions = (int)Math.Ceiling(span / integralInput.Step);
+        double actualStep = span / divisions;
 
         (double step, int numberOfDivisions, Func<int, int, int> integralFactorFunc, double simpsonRuleFactor) = divisions % 2 == 0
-            ? (integralInput.Step, divisions, (Func<int, int, int>)GetOneThirdFactor, 1.0 / 3.0)
+            ? (actualStep, divisions, (Func<int, int, int>)GetOneThirdFactor, 1.0 / 3.0)
             : divisions % 3 == 0
-                ? (integralInput.Step, divisions, GetThreeEighthsFactor, 3.0 / 8.0)
-                : (integralInput.Step / 2.0, divisions * 2, GetOneThirdFactor, 1.0 / 3.0);
+                ? (actualStep, divisions, GetThreeEighthsFactor, 3.0 / 8.0)
+                : (actualStep / 2.0, divisions * 2, GetOneThirdFactor, 1.0 / 3.0);
 
         double sum = 0;
         for (int i = 0; i <= numberOfDivisions; i++)
         {
-            double equationValue = equation(integralInput.InitialPoint + i * step);
+            double coordinate = i == numberOfDivisions ? integralInput.FinalPoint : integralInput.InitialPoint + (i * step);
+            double equationValue = equation(state, coordinate);
             if (equationValue == 0)
                 continue;
 
@@ -33,7 +39,7 @@ public class SimpsonRuleIntegration : IIntegration
         return sum * step * simpsonRuleFactor;
     }
 
-    public static int GetOneThirdFactor(int index, int numberOfDivisions) => index == 0 || index == numberOfDivisions ? 1 : index % 2 != 0 ? 4 : 2;
+    private static int GetOneThirdFactor(int index, int numberOfDivisions) => index == 0 || index == numberOfDivisions ? 1 : index % 2 != 0 ? 4 : 2;
 
     private static int GetThreeEighthsFactor(int index, int numberOfDivisions) => index == 0 || index == numberOfDivisions ? 1 : index % 3 == 0 ? 2 : 3;
 }

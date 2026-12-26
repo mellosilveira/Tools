@@ -1,18 +1,21 @@
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 
 namespace AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps;
 
 /// <summary>
-/// Acceptance tests for <see cref="SimplifiedFungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+/// Acceptance tests for <see cref="SimplifiedFungCurveFitterStep"/> validating end-to-end coupled curve fitting.
 /// </summary>
 [Trait("Category", "Slow")]
-public class SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<SimplifiedFungRelaxationOnlyCurveFitterStep>
+public class SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<SimplifiedFungCurveFitterStep>
 {
     /// <inheritdoc/>
     protected override string Prefix => "SimplifiedFungRelaxationOnly";
+
+    /// <inheritdoc/>
+    protected override bool UseSharedFiles => false;
 
     /// <inheritdoc/>
     protected override double MinimumAcceptableRSquared => 0.90;

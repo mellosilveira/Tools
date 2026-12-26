@@ -93,12 +93,12 @@ public static class CoreDependencyInjection
                     .AddScoped<IEmailService, SmtpEmailService>();
             }
 
-            LocalFileStorageSettings? effectiveLocalSettings = fileStorageSettings?.Local;
-            if (effectiveLocalSettings is null)
+            LocalFileStorageSettings effectiveLocalSettings = fileStorageSettings?.Local ?? new LocalFileStorageSettings { BaseDirectory = Path.Combine(Path.GetTempPath(), "storage") };
+            // Ensure the base directory exists before registering the local file storage service.
+            if (Directory.Exists(effectiveLocalSettings.BaseDirectory) is false)
             {
-                string tempBaseDirectory = Path.Combine(Path.GetTempPath(), "storage");
-                Directory.CreateDirectory(tempBaseDirectory);
-                effectiveLocalSettings = new LocalFileStorageSettings { BaseDirectory = tempBaseDirectory };
+                Console.WriteLine($"Creating local file storage base directory: {effectiveLocalSettings.BaseDirectory}");
+                Directory.CreateDirectory(effectiveLocalSettings.BaseDirectory);
             }
 
             if (fileStorageSettings is not null)

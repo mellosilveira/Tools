@@ -10,11 +10,11 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
-using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData;
@@ -25,6 +25,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pip
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -102,7 +103,12 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
                     FullMode = BoundedChannelFullMode.Wait,
                     MaxChannels = 64
                 })
-            .AddMathematicsServices()
+            .AddMathematicsServices(new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+            })
             .AddMechanicsOfMaterialsServices(addMechanicalModels: true)
             .AddOptimizationsServices(
                 new CurveFitterSettings(),
@@ -154,7 +160,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
             StressFileLocation = stressPath,
             StartExperimentalTimeThreshold = 1202.0,
             MechanicalModelName = modelName,
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -172,12 +178,12 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         Assert.Equal(identifier, result.Data);
 
         // Assert: Step-by-Step Telemetry Coverage
-        string curveFitterStepName = $"{modelName}RelaxationOnlyCurveFitterStep";
+        string curveFitterStepName = $"{modelName}CurveFitterStep";
 
         AssertStepStates(events, "ExperimentalDataSegmenter", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, nameof(ExperimentalDataFileWriterStep), PipelineStepState.Started, PipelineStepState.Running);
         AssertStepStates(events, nameof(ExperimentalDataDownsamplerStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
-        AssertStepStates(events, nameof(CurveSegmentBuilderStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
+        AssertStepStates(events, nameof(CurveCycleBuilderStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, curveFitterStepName, PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, nameof(CurveFitOutputIdentifierBuilderStep), PipelineStepState.Started, PipelineStepState.Running);
         AssertStepStates(events, nameof(MechanicalModelSimulationStep), PipelineStepState.Started, PipelineStepState.Running);
@@ -238,117 +244,6 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
     }
 
     /// <summary>
-    /// Verifies that <see cref="SchaperyRelaxationOnlyCurveFitterStep"/> followed by
-    /// <see cref="CurveFitOutputIdentifierBuilderStep"/>, <see cref="MechanicalModelSimulationStep"/>,
-    /// <see cref="CurveFitOutputPersistenceStep"/>, and <see cref="MechanicalModelOutputPersistenceStep"/>
-    /// processes real multi-strain <c>LCA_02_07_21_L38_D11</c> relaxation segments and persists all artifacts.
-    /// </summary>
-    [Fact]
-    public async Task ExecuteSchaperySteps_OnRealMultiStrainLigamentSegments_ShouldFitSimulateAndPersistAllArtifactsAsync()
-    {
-        // Arrange
-        string identifier = $"accept-exp-schapery-{Guid.NewGuid():N}";
-        _createdIdentifiers.Add(identifier);
-
-        IReadOnlyList<(string GroupName, CurveSegment[] Segments)> groups = await AcceptanceTestHelpers.LoadSegmentGroupsForPrefixAsync("SchaperyRelaxationOnly", useSharedFiles: true);
-        (_, CurveSegment[] allSegments) = groups.First(g => g.Segments.Count(s => s.Type == SegmentType.Relaxation) >= 4);
-
-        IMechanicalModelStepFactory stepFactory = _serviceProvider.GetRequiredService<IMechanicalModelStepFactory>();
-        IRepository repository = _serviceProvider.GetRequiredService<IRepository>();
-        ILoggerFactory loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
-        IFileStorageService fileStorageService = _serviceProvider.GetRequiredService<IFileStorageService>();
-        IMechanicalModelTypeResolver typeResolver = _serviceProvider.GetRequiredKeyedService<IMechanicalModelTypeResolver>("Schapery");
-        IMechanicalModelCalculatorFactory calculatorFactory = _serviceProvider.GetRequiredService<IMechanicalModelCalculatorFactory>();
-
-        // Write segmented experimental points CSV to disk first so MechanicalModelOutputPersistenceStep can fetch its metadata
-        (string expLocation, ExperimentalDataFileWriterStep expWriter) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, identifier);
-        foreach (CurveSegment segment in allSegments)
-        {
-            for (int i = 0; i < segment.TimePoints.Length; i++)
-            {
-                await expWriter.ExecuteAsync(new SegmentedDataPoint(
-                    segment.Type,
-                    new ProcessedDataPoint(segment.TimePoints[i], segment.ExperimentalStrain[i], 0.0, 0.0, segment.ExperimentalStress[i], 0.0, 0.0)));
-            }
-        }
-
-        await expWriter.DisposeAsync();
-
-        await using IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
-            "Schapery",
-            [SegmentType.Relaxation],
-            CurveFitterType.Alglib,
-            targetRSquared: 0.85,
-            confidenceLevel: 0.95);
-        using CurveFitOutputIdentifierBuilderStep idBuilder = new();
-        await using MechanicalModelSimulationStep simulationStep = new(
-            fileStorageService,
-            typeResolver,
-            calculatorFactory,
-            identifier,
-            simulationTimeStep: null,
-            finalSimulationTime: null,
-            asymptoteConsecutivePointsThreshold: 5);
-        await using CurveFitOutputPersistenceStep curveFitPersistence = new(
-            loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(),
-            repository,
-            identifier,
-            "Schapery");
-        await using MechanicalModelOutputPersistenceStep simulationPersistence = new(
-            loggerFactory.CreateLogger<MechanicalModelOutputPersistenceStep>(),
-            fileStorageService,
-            repository,
-            identifier,
-            "Schapery");
-
-        List<MechanicalModelCurveFitOutput> fitOutputs = [];
-
-        // Act
-        foreach (CurveSegment segment in allSegments)
-        {
-            await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(segment, CancellationToken.None))
-            {
-                fitOutputs.Add(fitOutput);
-            }
-        }
-
-        CurveSegment terminalSegment = new()
-        {
-            Type = SegmentType.Unknown,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
-        };
-
-        await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(terminalSegment, CancellationToken.None))
-        {
-            fitOutputs.Add(fitOutput);
-        }
-
-        foreach (MechanicalModelCurveFitOutput fitOutput in fitOutputs)
-        {
-            Assert.IsType<SchaperyConstitutiveParameters>(fitOutput.ConstitutiveParameters);
-            string fitId = idBuilder.Execute(fitOutput);
-            (double? asymptoteTime, SimulationDeltaOutput deltaOutput, StorageEntryMetadata simMetadata) = await simulationStep.ExecuteAsync(fitOutput);
-            await curveFitPersistence.ExecuteAsync((fitId, fitOutput));
-            await simulationPersistence.ExecuteAsync(new MechanicalModelOutputPersistenceInput(expLocation, fitId, asymptoteTime, deltaOutput, simMetadata));
-        }
-
-        // Assert
-        Assert.True(fitOutputs.Count >= 2, $"Expected anchor, segment, and consolidated Schapery fits, got {fitOutputs.Count}.");
-
-        List<MechanicalModelCurveFitOutputEntity> curveFits = [.. _persistedCurveFits.Where(c => c.ExternalIdentifier == identifier && c.MechanicalModelName == "Schapery")];
-        Assert.Equal(fitOutputs.Count, curveFits.Count);
-
-        List<MechanicalModelSimulationEntity> simulations = [.. _persistedSimulations.Where(s => s.ExternalIdentifier == identifier && s.MechanicalModelName == "Schapery")];
-        Assert.Equal(fitOutputs.Count, simulations.Count);
-
-        List<StorageEntryMetadataEntity> storedMetadata = [.. _persistedFiles.Where(f => f.ExternalIdentifier == identifier)];
-        Assert.True(storedMetadata.Count >= 2);
-        Assert.All(storedMetadata, f => Assert.True(File.Exists(f.Location), $"Missing Schapery output file '{f.Location}'."));
-    }
-
-    /// <summary>
     /// Verifies that executing <see cref="ExecuteExperimentalDataPipeline"/> command with a non-zero
     /// <see cref="ExecuteExperimentalDataPipelineRequestBase.DownsamplingSkipTimeStep"/> returns
     /// 202 Accepted immediately, downsamples the raw data stream cleanly, and persists curve fit and simulation entities.
@@ -369,7 +264,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         ExecuteExperimentalDataPipelineRequest baselineRequest = new()
         {
             MechanicalModelName = "SimplifiedFung",
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.85,
             ConfidenceLevel = 0.95,
@@ -406,19 +301,19 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
 
         // Assert: Both completed all steps cleanly
         AssertStepStates(downsampledEvents, nameof(ExperimentalDataDownsamplerStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
-        AssertStepStates(downsampledEvents, "SimplifiedFungRelaxationOnlyCurveFitterStep", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
+        AssertStepStates(downsampledEvents, nameof(SimplifiedFungCurveFitterStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
 
-        // Downsampling must forward strictly fewer items out of Downsampler into CurveSegmentBuilder than the baseline run
+        // Downsampling must forward strictly fewer items out of Downsampler into CurveCycleBuilder than the baseline run
         int baselineSegmentBuilderMaxReceived = baselineEvents
-            .Where(e => e.StepName == nameof(CurveSegmentBuilderStep))
+            .Where(e => e.StepName == nameof(CurveCycleBuilderStep))
             .Max(e => e.ReceivedItems);
         int downsampledSegmentBuilderMaxReceived = downsampledEvents
-            .Where(e => e.StepName == nameof(CurveSegmentBuilderStep))
+            .Where(e => e.StepName == nameof(CurveCycleBuilderStep))
             .Max(e => e.ReceivedItems);
 
         Assert.True(
             downsampledSegmentBuilderMaxReceived < baselineSegmentBuilderMaxReceived,
-            $"Expected downsampling (0.5s skip) to pass fewer points to CurveSegmentBuilderStep ({downsampledSegmentBuilderMaxReceived}) than baseline ({baselineSegmentBuilderMaxReceived}).");
+            $"Expected downsampling (0.5s skip) to pass fewer points to CurveCycleBuilderStep ({downsampledSegmentBuilderMaxReceived}) than baseline ({baselineSegmentBuilderMaxReceived}).");
 
         Assert.Contains(_persistedCurveFits, c => c.ExternalIdentifier == downsampledIdentifier && c.MechanicalModelName == "SimplifiedFung");
         Assert.Contains(_persistedSimulations, s => s.ExternalIdentifier == downsampledIdentifier && s.MechanicalModelName == "SimplifiedFung");

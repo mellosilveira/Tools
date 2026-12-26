@@ -3,100 +3,58 @@
 namespace MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 
 /// <summary>
-/// Converts mechanical parameters.
+/// Converts structural mechanical parameters (displacement, displacement rate, force) into continuum material parameters
+/// (strain, strain rate, nominal stress) and vice versa under infinitesimal (engineering) or finite (logarithmic/Hencky) kinematics.
 /// </summary>
 public interface IMechanicalParameterConverter
 {
     /// <summary>
-    /// Calculates the displacement from the strain.
+    /// Calculates the axial displacement (<c>δ = L - Lα</c>) from axial strain measured relative to the active reference length (<c>Lα</c>).
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <returns>Unit: m (meter).</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="strain">Axial strain relative to <c>Lα</c>. Unit: dimensionless.</param>
+    /// <returns>Axial displacement <c>δ</c>. Unit: m (meter).</returns>
     double CalculateDisplacementFromStrain(SpecimenParameter specimenParameter, double strain);
 
     /// <summary>
-    /// Calculates the displacement derivative from the strain.
+    /// Calculates the axial displacement velocity (<c>dδ/dt</c>) from axial strain and strain rate measured relative to <c>Lα</c>.
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <param name="strainDerivative"></param>
-    /// <returns>Unit: m/s (meter per second).</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="strain">Axial strain relative to <c>Lα</c>. Unit: dimensionless.</param>
+    /// <param name="strainDerivative">Strain rate <c>dε/dt</c>. Unit: 1/s (per second).</param>
+    /// <returns>Displacement rate <c>dδ/dt</c>. Unit: m/s (meter per second).</returns>
     double CalculateDisplacementDerivativeFromStrain(SpecimenParameter specimenParameter, double strain, double strainDerivative);
 
     /// <summary>
-    /// Calculates the strain from the displacement.
+    /// Calculates axial strain relative to the active reference length (<c>Lα</c>) from axial displacement (<c>δ = L - Lα</c>).
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="displacement">Unit: m (meter).</param>
-    /// <returns>Unit: dimensionless.</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="displacement">Axial displacement <c>δ</c> from <c>Lα</c>. Unit: m (meter).</param>
+    /// <returns>Axial strain relative to <c>Lα</c>. Unit: dimensionless.</returns>
     double CalculateStrainFromDisplacement(SpecimenParameter specimenParameter, double displacement);
 
     /// <summary>
-    /// Calculates the strain derivative from the displacement.
+    /// Calculates the axial strain rate (<c>dε/dt</c>) relative to <c>Lα</c> from axial displacement (<c>δ = L - Lα</c>) and displacement velocity (<c>dδ/dt</c>).
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="displacement">Unit: m (meter).</param>
-    /// <param name="displacementDerivative">Unit: m/s (meter per second).</param>
-    /// <returns>Unit: /s (per second).</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="displacement">Axial displacement <c>δ</c> from <c>Lα</c>. Unit: m (meter).</param>
+    /// <param name="displacementDerivative">Displacement rate <c>dδ/dt</c>. Unit: m/s (meter per second).</param>
+    /// <returns>Strain rate <c>dε/dt</c>. Unit: 1/s (per second).</returns>
     double CalculateStrainDerivativeFromDisplacement(SpecimenParameter specimenParameter, double displacement, double displacementDerivative);
 
     /// <summary>
-    /// Calculates the displacement from the strain considering the preload configuration as the base.
+    /// Calculates axial force from nominal (1st Piola-Kirchhoff / engineering) stress using the reference cross-sectional area (<c>F = σ · A</c>).
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <returns>Unit: m (meter).</returns>
-    double CalculatePreloadedDisplacementFromStrain(SpecimenParameter specimenParameter, double strain);
-
-    /// <summary>
-    /// Calculates the displacement derivative from the strain considering the preload configuration as the base.
-    /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="strain">Unit: dimensionless.</param>
-    /// <param name="strainDerivative"></param>
-    /// <returns>Unit: m/s (meter per second).</returns>
-    double CalculatePreloadedDisplacementDerivativeFromStrain(SpecimenParameter specimenParameter, double strain, double strainDerivative);
-
-    /// <summary>
-    /// Calculates the strain from the displacement considering the preload configuration as the base.
-    /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="displacement">Unit: m (meter).</param>
-    /// <returns>Unit: dimensionless.</returns>
-    double CalculatePreloadedStrainFromDisplacement(SpecimenParameter specimenParameter, double displacement);
-
-    /// <summary>
-    /// Calculates the strain derivative from the displacement considering the preload configuration as the base.
-    /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="displacement">Unit: m (meter).</param>
-    /// <param name="displacementDerivative">Unit: m/s (meter per second).</param>
-    /// <returns>Unit: /s (per second).</returns>
-    double CalculatePreloadedStrainDerivativeFromDisplacement(SpecimenParameter specimenParameter, double displacement, double displacementDerivative);
-
-    /// <summary>
-    /// Calculates the force from the stress.
-    /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="stress">Unit: MPa (Mega-Pascal).</param>
-    /// <returns>Unit: N (Newton).</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="stress">Nominal axial stress. Unit: MPa (Mega-Pascal).</param>
+    /// <returns>Axial force. Unit: N (Newton).</returns>
     double CalculateForceFromStress(SpecimenParameter specimenParameter, double stress);
 
     /// <summary>
-    /// Calculates the stress from the force.
+    /// Calculates nominal (1st Piola-Kirchhoff / engineering) stress from axial force using the reference cross-sectional area (<c>σ = F / A</c>).
     /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="force">Unit: N (Newton).</param>
-    /// <returns>Unit: MPa (Mega-Pascal).</returns>
+    /// <param name="specimenParameter">Specimen geometric and kinematic parameters (<see cref="SpecimenParameter"/>).</param>
+    /// <param name="force">Axial force. Unit: N (Newton).</param>
+    /// <returns>Nominal axial stress. Unit: MPa (Mega-Pascal).</returns>
     double CalculateStressFromForce(SpecimenParameter specimenParameter, double force);
-
-    /// <summary>
-    /// Calculates the stress derivative from the force.
-    /// </summary>
-    /// <param name="specimenParameter">See reference at <see cref="SpecimenParameter"/>.</param>
-    /// <param name="force">Unit: N (Newton).</param>
-    /// <param name="forceDerivative">Unit: N/s (Newton per second).</param>
-    /// <returns>Unit: /s (per second).</returns>
-    double CalculateStressDerivativeFromForce(SpecimenParameter specimenParameter, double force, double forceDerivative);
 }

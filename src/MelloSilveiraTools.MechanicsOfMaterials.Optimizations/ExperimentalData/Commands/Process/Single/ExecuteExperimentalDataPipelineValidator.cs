@@ -1,5 +1,3 @@
-using MelloSilveiraTools.Core.ExtensionMethods;
-
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Commands.Process.Single;
 
 /// <summary>

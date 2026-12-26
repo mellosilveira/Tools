@@ -48,13 +48,13 @@ public sealed class LogarithmicCurveFitter(ICurveFitter curveFitter) : IFunction
             {
                 ParameterConfidenceInterval zeroParam = new(0, 0.0, 0.0, 0.0, 0.0, input.ConfidenceLevel);
                 List<ParameterConfidenceInterval> shifted = [zeroParam];
-                for (int i = 0; i < output.Parameters.Count; i++)
+                for (int i = 0; i < output.ConfidenceIntervals.Count; i++)
                 {
-                    ParameterConfidenceInterval p = output.Parameters[i];
-                    shifted.Add(new ParameterConfidenceInterval(i + 1, p.Value, p.LowerBound, p.UpperBound, p.StandardError, p.ConfidenceLevel));
+                    ParameterConfidenceInterval interval = output.ConfidenceIntervals[i];
+                    shifted.Add(new ParameterConfidenceInterval(i + 1, interval.Value, interval.LowerBound, interval.UpperBound, interval.StandardError, interval.ConfidenceLevel));
                 }
 
-                return output with { Parameters = shifted };
+                return output with { ConfidenceIntervals = shifted };
             }
 
             return output;

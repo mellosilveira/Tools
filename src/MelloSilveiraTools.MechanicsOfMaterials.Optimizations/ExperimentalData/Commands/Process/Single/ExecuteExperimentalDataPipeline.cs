@@ -42,7 +42,7 @@ public class ExecuteExperimentalDataPipeline(
         StressFileLocation = stressFileLocation,
         StartExperimentalTimeThreshold = request.ExperimentalDataGroupRequest.StartExperimentalTimeThreshold,
         MechanicalModelName = request.MechanicalModelName,
-        TargetSegments = request.TargetSegments,
+        TargetSegments = [.. request.TargetSegments.OrderBy(static s => (int)s)],
         CurveFitterType = request.CurveFitterType,
         TargetRSquared = request.TargetRSquared,
         ConfidenceLevel = request.ConfidenceLevel,
@@ -50,6 +50,7 @@ public class ExecuteExperimentalDataPipeline(
         SimulationTimeStep = request.SimulationTimeStep,
         FinalSimulationTime = request.FinalSimulationTime,
         DownsamplingSkipTimeStep = request.DownsamplingSkipTimeStep,
+        CoarseTimeStepScales = request.CoarseTimeStepScales,
         // TODO: In next versions, analyze if it must be a settings.
         Options = request.Options ?? new ExperimentalDataProcessingOptions()
     };

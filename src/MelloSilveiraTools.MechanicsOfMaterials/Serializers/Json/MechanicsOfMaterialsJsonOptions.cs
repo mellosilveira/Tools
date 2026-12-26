@@ -120,16 +120,11 @@ internal static class MechanicsOfMaterialsJsonOptions
         {
             return new SchaperyConstitutiveParameters
             {
-                G0 = 1.0,
-                G1 = 1.0,
-                G2 = 1.0,
-                J0 = 0.01,
                 Ge = 10.0,
                 He = new ConstantFunction(1.0, 0.0, 100.0),
                 H1 = new ConstantFunction(1.0, 0.0, 100.0),
                 H2 = new ConstantFunction(1.0, 0.0, 100.0),
-                TransientRelaxationFunction = new PowerLaw([1.0, 0.1], 0.0, 100.0),
-                TransientCreepCompliance = new PronySeries(0.5, [0.5, -0.1], 0.0, 100.0)
+                TransientRelaxationFunction = new PowerLaw([1.0, 0.1], 0.0, 100.0)
             };
         }
 
@@ -150,33 +145,33 @@ internal static class MechanicsOfMaterialsJsonOptions
         Type type = Nullable.GetUnderlyingType(rawType) ?? rawType;
 
         if (type == typeof(string))
-            return JsonValue.Create("example")!;
+            return JsonValue.Create("example");
 
         if (type == typeof(bool))
-            return JsonValue.Create(true)!;
+            return JsonValue.Create(true);
 
         if (type.IsEnum)
         {
             string[] names = Enum.GetNames(type);
             string first = names.Length > 0 ? names[0] : "Default";
-            return JsonValue.Create(first)!;
+            return JsonValue.Create(first);
         }
 
         if (type == typeof(double) || type == typeof(float) || type == typeof(decimal))
-            return JsonValue.Create(GetNumericExample(propertyName))!;
+            return JsonValue.Create(GetNumericExample(propertyName));
 
         if (type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(byte)
             || type == typeof(uint) || type == typeof(ulong) || type == typeof(ushort) || type == typeof(sbyte))
-            return JsonValue.Create(1)!;
+            return JsonValue.Create(1);
 
         if (type == typeof(Guid))
-            return JsonValue.Create(Guid.Empty)!;
+            return JsonValue.Create(Guid.Empty);
 
         if (type == typeof(DateTimeOffset) || type == typeof(DateTime))
-            return JsonValue.Create("2026-01-01T00:00:00Z")!;
+            return JsonValue.Create("2026-01-01T00:00:00Z");
 
         if (type == typeof(TimeSpan))
-            return JsonValue.Create("00:00:01")!;
+            return JsonValue.Create("00:00:01");
 
         if (type == typeof(Function))
         {

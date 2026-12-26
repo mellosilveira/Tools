@@ -12,7 +12,7 @@ public record ExecuteExperimentalDataPipelineRequestBase : RequestBase
     public required string MechanicalModelName { get; init; }
 
     /// <summary>
-    /// Segment types to be processed. If empty, all segment types supported by the model are considered.
+    /// Target segment types to be processed (e.g., <see cref="SegmentType.Relaxation"/> or <see cref="SegmentType.Ramp"/> paired with <see cref="SegmentType.Relaxation"/>).
     /// </summary>
     public IReadOnlyList<SegmentType> TargetSegments { get; init; } = [];
 
@@ -50,6 +50,12 @@ public record ExecuteExperimentalDataPipelineRequestBase : RequestBase
     /// Optional minimal time step between consecutive points in downsampling experimental data.
     /// </summary>
     public double? DownsamplingSkipTimeStep { get; init; }
+
+    /// <summary>
+    /// Optional coarse-to-fine time-step scale multipliers applied during global cycle fitting (e.g. <c>[1000.0, 100.0, 10.0]</c>).
+    /// When omitted (<see langword="null"/>), defaults to the step base values. Cannot be empty when provided.
+    /// </summary>
+    public IReadOnlyList<double>? CoarseTimeStepScales { get; init; }
 
     /// <summary>
     /// Optional processing options for segmentation tolerances and smoothing.

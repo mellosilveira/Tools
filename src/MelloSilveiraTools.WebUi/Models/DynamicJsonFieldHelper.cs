@@ -248,11 +248,11 @@ public static class DynamicJsonFieldHelper
         ArgumentNullException.ThrowIfNull(array);
 
         if (array.Count == 0)
-            return JsonValue.Create(0.0)!;
+            return JsonValue.Create(0.0);
 
         JsonNode? sample = array[^1];
         if (sample is null)
-            return JsonValue.Create(0.0)!;
+            return JsonValue.Create(0.0);
 
         if (sample is JsonObject sampleObj)
         {
@@ -263,7 +263,7 @@ public static class DynamicJsonFieldHelper
             return copy;
         }
 
-        return CloneZeroed(sample) ?? JsonValue.Create(0.0)!;
+        return CloneZeroed(sample) ?? JsonValue.Create(0.0);
     }
 
     private static JsonNode? CloneZeroed(JsonNode? node)

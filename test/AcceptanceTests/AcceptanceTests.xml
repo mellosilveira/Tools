@@ -131,6 +131,78 @@
             <param name="predicted">Predicted or fitted model values.</param>
             <returns>The calculated R² coefficient.</returns>
         </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator">
+            <summary>
+            Independently validates fitted <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> instances by performing forward stress
+            evaluation from experimental time and strain trajectories, computing pointwise absolute and percentage errors,
+            recomputing goodness-of-fit statistics, and persisting diagnostic CSV reports.
+            </summary>
+            <param name="goodnessOfFitCalculator">Production statistical calculator used to recompute RMSE, Adjusted R², AIC, and BIC.</param>
+            <param name="calculatorFactory">Factory resolving production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/> instances.</param>
+            <param name="serviceLocator">Service locator resolving keyed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers.IMechanicalModelTypeResolver"/> services.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator.#ctor(MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.IGoodnessOfFitCalculator,MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFactory,MelloSilveiraTools.Core.Providers.ServiceLocator)">
+            <summary>
+            Independently validates fitted <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> instances by performing forward stress
+            evaluation from experimental time and strain trajectories, computing pointwise absolute and percentage errors,
+            recomputing goodness-of-fit statistics, and persisting diagnostic CSV reports.
+            </summary>
+            <param name="goodnessOfFitCalculator">Production statistical calculator used to recompute RMSE, Adjusted R², AIC, and BIC.</param>
+            <param name="calculatorFactory">Factory resolving production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.IMechanicalModelCalculatorFacade"/> instances.</param>
+            <param name="serviceLocator">Service locator resolving keyed <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers.IMechanicalModelTypeResolver"/> services.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator.ValidateAndWriteCsvAsync(System.String,System.String,System.Int32,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput,System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Evaluates <paramref name="output"/> in forward mode across all experimental points in <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.CurveSegments"/>,
+            writes a pointwise CSV comparison file, and returns the full statistical validation report.
+            </summary>
+            <param name="mechanicalModelName">Constitutive model identifier.</param>
+            <param name="scenarioName">Human-readable scenario identifier used for directory organization.</param>
+            <param name="outputIndex">Zero-based index of the output within the scenario.</param>
+            <param name="targetSegments">Target segment pattern forming one cycle.</param>
+            <param name="output">Curve-fitter output to validate.</param>
+            <param name="outputRootDirectory">Root directory where validation CSV files will be persisted.</param>
+            <param name="writePointwiseCsv">Whether to write the detailed pointwise CSV file to disk. Defaults to <see langword="true"/>.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The complete <see cref="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport"/>.</returns>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator.WriteScenarioSummaryCsvAsync(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport},System.Threading.CancellationToken)">
+            <summary>
+            Writes a scenario-level <c>summary.csv</c> comparing reported versus forward-simulated statistics for all outputs.
+            </summary>
+            <param name="outputRootDirectory">Root directory for validation CSV artifacts.</param>
+            <param name="mechanicalModelName">Constitutive model identifier.</param>
+            <param name="scenarioName">Human-readable scenario identifier.</param>
+            <param name="reports">Validation reports generated for every output in the scenario.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The absolute path of the generated <c>summary.csv</c>.</returns>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitStatisticsAssertions">
+            <summary>
+            Pure statistical and forward-accuracy assertions for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput"/> and
+            <see cref="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport"/> instances in acceptance tests.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitStatisticsAssertions.AssertReportedStatisticsAndConfidenceIntervals(System.String,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput)">
+            <summary>
+            Validates internal mathematical consistency of the statistical metrics and confidence intervals
+            reported by the curve fitter.
+            </summary>
+            <param name="context">Descriptive scenario/output context for diagnostic failure messages.</param>
+            <param name="output">Curve-fitter output to audit.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitStatisticsAssertions.AssertForwardSimulationAndParity(System.String,AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport,System.Double,System.Double,System.Double,System.Boolean)">
+            <summary>
+            Validates the forward-simulated stress predictions, generated CSV artifact, range-normalized RMSE,
+            independent forward <c>R²</c>, and agreement between reported and independently recomputed metrics.
+            </summary>
+            <param name="context">Descriptive scenario/output context for diagnostic failure messages.</param>
+            <param name="report">Validation report generated by <see cref="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator"/>.</param>
+            <param name="minimumRSquared">Minimum acceptable coefficient of determination (<c>R²</c>).</param>
+            <param name="maxNormalizedRmse">Maximum acceptable range-normalized RMSE (<c>NRMSE</c>).</param>
+            <param name="maxRSquaredDiscrepancy">Maximum allowed absolute gap between reported <c>R²</c> and independently simulated <c>R²</c>.</param>
+            <param name="expectPointwiseCsv">Whether a pointwise comparison CSV file is expected to exist on disk.</param>
+        </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitterAcceptanceTestBase`1">
             <summary>
             Abstract base class for curve fitter step acceptance tests.
@@ -169,8 +241,7 @@
         </member>
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitterAcceptanceTestBase`1.ExecuteStepPipelineAsync(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment[],System.Threading.CancellationToken)">
             <summary>
-            Executes the curve fitter step by feeding all input curve segments sequentially,
-            followed by a terminal unknown segment to drain multi-segment batch pipelines.
+            Executes the curve fitter step by feeding all input curve segments as a batch array.
             </summary>
             <param name="segments">The input curve segments.</param>
             <param name="cancellationToken">Optional cancellation token.</param>
@@ -195,12 +266,248 @@
             <param name="segments">The input experimental segments.</param>
             <param name="outputs">The yielded curve fit outputs.</param>
         </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison">
+            <summary>
+            Represents a single experimental-versus-calculated stress comparison point produced by forward evaluation
+            of fitted <c>ConstitutiveParameters</c>.
+            </summary>
+            <param name="CycleIndex">Zero-based cycle index within the validated output.</param>
+            <param name="SegmentType">Physical loading phase of the experimental sample.</param>
+            <param name="RawTime">Original experimental timestamp (s).</param>
+            <param name="NormalizedTime">Zero-based cycle timestamp (s), always non-negative.</param>
+            <param name="ExperimentalStrain">Experimental strain (dimensionless).</param>
+            <param name="ExperimentalStress">Observed experimental stress (MPa).</param>
+            <param name="CalculatedStress">Forward-calculated stress from the fitted constitutive parameters (MPa).</param>
+            <param name="SignedError">Signed stress residual (<c>CalculatedStress - ExperimentalStress</c>, MPa).</param>
+            <param name="AbsoluteError">Absolute stress error (<c>|CalculatedStress - ExperimentalStress|</c>, MPa).</param>
+            <param name="PercentageError">Pointwise percentage error relative to <c>|ExperimentalStress|</c>, or <see langword="null"/> when <c>|ExperimentalStress| &lt;= Tolerance</c>.</param>
+            <param name="PeakNormalizedPercentageError">Percentage error normalized by the cycle peak stress (<c>100 * AbsoluteError / PeakStress</c>).</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.#ctor(System.Int32,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Nullable{System.Double},System.Double)">
+            <summary>
+            Represents a single experimental-versus-calculated stress comparison point produced by forward evaluation
+            of fitted <c>ConstitutiveParameters</c>.
+            </summary>
+            <param name="CycleIndex">Zero-based cycle index within the validated output.</param>
+            <param name="SegmentType">Physical loading phase of the experimental sample.</param>
+            <param name="RawTime">Original experimental timestamp (s).</param>
+            <param name="NormalizedTime">Zero-based cycle timestamp (s), always non-negative.</param>
+            <param name="ExperimentalStrain">Experimental strain (dimensionless).</param>
+            <param name="ExperimentalStress">Observed experimental stress (MPa).</param>
+            <param name="CalculatedStress">Forward-calculated stress from the fitted constitutive parameters (MPa).</param>
+            <param name="SignedError">Signed stress residual (<c>CalculatedStress - ExperimentalStress</c>, MPa).</param>
+            <param name="AbsoluteError">Absolute stress error (<c>|CalculatedStress - ExperimentalStress|</c>, MPa).</param>
+            <param name="PercentageError">Pointwise percentage error relative to <c>|ExperimentalStress|</c>, or <see langword="null"/> when <c>|ExperimentalStress| &lt;= Tolerance</c>.</param>
+            <param name="PeakNormalizedPercentageError">Percentage error normalized by the cycle peak stress (<c>100 * AbsoluteError / PeakStress</c>).</param>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.CycleIndex">
+            <summary>Zero-based cycle index within the validated output.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.SegmentType">
+            <summary>Physical loading phase of the experimental sample.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.RawTime">
+            <summary>Original experimental timestamp (s).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.NormalizedTime">
+            <summary>Zero-based cycle timestamp (s), always non-negative.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.ExperimentalStrain">
+            <summary>Experimental strain (dimensionless).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.ExperimentalStress">
+            <summary>Observed experimental stress (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.CalculatedStress">
+            <summary>Forward-calculated stress from the fitted constitutive parameters (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.SignedError">
+            <summary>Signed stress residual (<c>CalculatedStress - ExperimentalStress</c>, MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.AbsoluteError">
+            <summary>Absolute stress error (<c>|CalculatedStress - ExperimentalStress|</c>, MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.PercentageError">
+            <summary>Pointwise percentage error relative to <c>|ExperimentalStress|</c>, or <see langword="null"/> when <c>|ExperimentalStress| &lt;= Tolerance</c>.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison.PeakNormalizedPercentageError">
+            <summary>Percentage error normalized by the cycle peak stress (<c>100 * AbsoluteError / PeakStress</c>).</summary>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary">
+            <summary>
+            Aggregated residual diagnostics restricted to a single physical <see cref="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.SegmentType"/> phase.
+            </summary>
+            <param name="SegmentType">Physical loading phase.</param>
+            <param name="SampleCount">Number of experimental points in this phase.</param>
+            <param name="MeanAbsoluteError">Mean absolute stress error (MPa).</param>
+            <param name="MaxAbsoluteError">Maximum absolute stress error (<c>L∞</c>, MPa).</param>
+            <param name="P95AbsoluteError">95th-percentile absolute stress error (MPa).</param>
+            <param name="MeanSignedError">Mean signed residual indicating systematic bias (MPa).</param>
+            <param name="MeanAbsolutePercentageError">Mean absolute percentage error (%) across non-zero experimental stress points, or <see langword="null"/> if none qualify.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.#ctor(MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType,System.Int32,System.Double,System.Double,System.Double,System.Double,System.Nullable{System.Double})">
+            <summary>
+            Aggregated residual diagnostics restricted to a single physical <see cref="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.SegmentType"/> phase.
+            </summary>
+            <param name="SegmentType">Physical loading phase.</param>
+            <param name="SampleCount">Number of experimental points in this phase.</param>
+            <param name="MeanAbsoluteError">Mean absolute stress error (MPa).</param>
+            <param name="MaxAbsoluteError">Maximum absolute stress error (<c>L∞</c>, MPa).</param>
+            <param name="P95AbsoluteError">95th-percentile absolute stress error (MPa).</param>
+            <param name="MeanSignedError">Mean signed residual indicating systematic bias (MPa).</param>
+            <param name="MeanAbsolutePercentageError">Mean absolute percentage error (%) across non-zero experimental stress points, or <see langword="null"/> if none qualify.</param>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.SegmentType">
+            <summary>Physical loading phase.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.SampleCount">
+            <summary>Number of experimental points in this phase.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.MeanAbsoluteError">
+            <summary>Mean absolute stress error (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.MaxAbsoluteError">
+            <summary>Maximum absolute stress error (<c>L∞</c>, MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.P95AbsoluteError">
+            <summary>95th-percentile absolute stress error (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.MeanSignedError">
+            <summary>Mean signed residual indicating systematic bias (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary.MeanAbsolutePercentageError">
+            <summary>Mean absolute percentage error (%) across non-zero experimental stress points, or <see langword="null"/> if none qualify.</summary>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport">
+            <summary>
+            Full forward-validation report comparing reported curve-fitter statistics against independently recomputed
+            stress predictions and statistical metrics.
+            </summary>
+            <param name="MechanicalModelName">Constitutive model identifier.</param>
+            <param name="ScenarioName">Human-readable segment scenario identifier.</param>
+            <param name="OutputIndex">Zero-based index of the validated output within the scenario.</param>
+            <param name="RampTimeConsideration">Ramp-time consideration associated with the fitted output.</param>
+            <param name="ReportedRSquared">Coefficient of determination reported by the curve fitter.</param>
+            <param name="SimulatedRSquared">Coefficient of determination independently recomputed from forward stress evaluation.</param>
+            <param name="ReportedMetrics">Goodness-of-fit metrics reported by the curve fitter.</param>
+            <param name="SimulatedMetrics">Goodness-of-fit metrics independently recomputed from forward stress evaluation.</param>
+            <param name="MeanAbsoluteError">Overall mean absolute stress error (MPa).</param>
+            <param name="MaxAbsoluteError">Overall maximum absolute stress error (<c>L∞</c>, MPa).</param>
+            <param name="P95AbsoluteError">Overall 95th-percentile absolute stress error (MPa).</param>
+            <param name="NormalizedRootMeanSquaredError">Range-normalized RMSE (<c>RMSE / (max(σ_exp) - min(σ_exp))</c>).</param>
+            <param name="MeanSignedError">Mean signed residual across all points (MPa).</param>
+            <param name="MeanAbsolutePercentageError">Mean absolute percentage error (%) across points with <c>|σ_exp| &gt; Tolerance</c>.</param>
+            <param name="PeakStressErrorPercent">Percentage error at the peak experimental stress point (%).</param>
+            <param name="FinalStressErrorPercent">Percentage error at the final experimental point (%).</param>
+            <param name="PhaseSummaries">Error diagnostics stratified by <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType"/>.</param>
+            <param name="Points">Full pointwise experimental-vs-calculated comparison table.</param>
+            <param name="PointwiseCsvPath">Absolute path of the generated pointwise CSV report.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.#ctor(System.String,System.String,System.Int32,MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.RampTimeConsideration,System.Double,System.Double,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics,MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitMetrics,System.Double,System.Double,System.Double,System.Double,System.Double,System.Nullable{System.Double},System.Double,System.Double,System.Collections.Generic.IReadOnlyList{AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.PhaseErrorSummary},System.Collections.Generic.IReadOnlyList{AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitPointComparison},System.String)">
+            <summary>
+            Full forward-validation report comparing reported curve-fitter statistics against independently recomputed
+            stress predictions and statistical metrics.
+            </summary>
+            <param name="MechanicalModelName">Constitutive model identifier.</param>
+            <param name="ScenarioName">Human-readable segment scenario identifier.</param>
+            <param name="OutputIndex">Zero-based index of the validated output within the scenario.</param>
+            <param name="RampTimeConsideration">Ramp-time consideration associated with the fitted output.</param>
+            <param name="ReportedRSquared">Coefficient of determination reported by the curve fitter.</param>
+            <param name="SimulatedRSquared">Coefficient of determination independently recomputed from forward stress evaluation.</param>
+            <param name="ReportedMetrics">Goodness-of-fit metrics reported by the curve fitter.</param>
+            <param name="SimulatedMetrics">Goodness-of-fit metrics independently recomputed from forward stress evaluation.</param>
+            <param name="MeanAbsoluteError">Overall mean absolute stress error (MPa).</param>
+            <param name="MaxAbsoluteError">Overall maximum absolute stress error (<c>L∞</c>, MPa).</param>
+            <param name="P95AbsoluteError">Overall 95th-percentile absolute stress error (MPa).</param>
+            <param name="NormalizedRootMeanSquaredError">Range-normalized RMSE (<c>RMSE / (max(σ_exp) - min(σ_exp))</c>).</param>
+            <param name="MeanSignedError">Mean signed residual across all points (MPa).</param>
+            <param name="MeanAbsolutePercentageError">Mean absolute percentage error (%) across points with <c>|σ_exp| &gt; Tolerance</c>.</param>
+            <param name="PeakStressErrorPercent">Percentage error at the peak experimental stress point (%).</param>
+            <param name="FinalStressErrorPercent">Percentage error at the final experimental point (%).</param>
+            <param name="PhaseSummaries">Error diagnostics stratified by <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType"/>.</param>
+            <param name="Points">Full pointwise experimental-vs-calculated comparison table.</param>
+            <param name="PointwiseCsvPath">Absolute path of the generated pointwise CSV report.</param>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.MechanicalModelName">
+            <summary>Constitutive model identifier.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.ScenarioName">
+            <summary>Human-readable segment scenario identifier.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.OutputIndex">
+            <summary>Zero-based index of the validated output within the scenario.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.RampTimeConsideration">
+            <summary>Ramp-time consideration associated with the fitted output.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.ReportedRSquared">
+            <summary>Coefficient of determination reported by the curve fitter.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.SimulatedRSquared">
+            <summary>Coefficient of determination independently recomputed from forward stress evaluation.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.ReportedMetrics">
+            <summary>Goodness-of-fit metrics reported by the curve fitter.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.SimulatedMetrics">
+            <summary>Goodness-of-fit metrics independently recomputed from forward stress evaluation.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.MeanAbsoluteError">
+            <summary>Overall mean absolute stress error (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.MaxAbsoluteError">
+            <summary>Overall maximum absolute stress error (<c>L∞</c>, MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.P95AbsoluteError">
+            <summary>Overall 95th-percentile absolute stress error (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.NormalizedRootMeanSquaredError">
+            <summary>Range-normalized RMSE (<c>RMSE / (max(σ_exp) - min(σ_exp))</c>).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.MeanSignedError">
+            <summary>Mean signed residual across all points (MPa).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.MeanAbsolutePercentageError">
+            <summary>Mean absolute percentage error (%) across points with <c>|σ_exp| &gt; Tolerance</c>.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.PeakStressErrorPercent">
+            <summary>Percentage error at the peak experimental stress point (%).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.FinalStressErrorPercent">
+            <summary>Percentage error at the final experimental point (%).</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.PhaseSummaries">
+            <summary>Error diagnostics stratified by <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType"/>.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.Points">
+            <summary>Full pointwise experimental-vs-calculated comparison table.</summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitValidationReport.PointwiseCsvPath">
+            <summary>Absolute path of the generated pointwise CSV report.</summary>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRealSpecimenCurveFitterStepAcceptanceTests">
+            <summary>
+            Real-specimen acceptance tests for the Fung curve fitter step.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRealSpecimenCurveFitterStepAcceptanceTests.ExpectedOutputCount(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},System.Int32)">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <inheritdoc/>
+        </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.UseSharedFiles">
             <inheritdoc/>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
@@ -209,24 +516,228 @@
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.FungRelaxationOnlyCurveFitterStepAcceptanceTests.AssertPhysicalConstraints(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
             <inheritdoc/>
         </member>
-        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests">
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting
-            with real experimental ligament multi-strain data and enforcing strict biomechanical physical validity.
+            Acceptance tests for <c>MaxwellCurveFitterStep</c> using a synthetic linear Maxwell cycle
+            generated from the closed-form analytical solution (<c>σ + τ·σ̇ = η·ε̇</c>).
             </summary>
+            <remarks>
+            A single-element 2-parameter linear Maxwell fluid (<c>G(t) = μ·e^(-t/τ)</c>) cannot capture
+            the multi-decade non-linear relaxation of porcine ACL specimen <c>LCA_02_07_21_L38_D11</c>,
+            so this suite overrides <see cref="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.LoadSegmentsAsync"/> with a consistent synthetic cycle.
+            </remarks>
         </member>
-        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
             <inheritdoc/>
         </member>
-        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRelaxationOnlyCurveFitterStepAcceptanceTests.AssertPhysicalConstraints(System.String,System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MaxAcceptableNormalizedRmse">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.LoadSegmentsAsync">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <inheritdoc/>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRealSpecimenCurveFitterStepAcceptanceTests">
+            <summary>
+            Real-specimen acceptance tests for the Modified Superposition Method curve fitter step, which consolidates the
+            strain-dependent modulus and relaxation-rate functions across every strain level of the specimen.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRealSpecimenCurveFitterStepAcceptanceTests.ConsolidatesAllCycles">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.ModifiedSuperpositionMethodRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <inheritdoc/>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase">
+            <summary>
+            Base class of the per-model acceptance tests that fit a <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.IMechanicalModelCurveFitterStep"/> against the full
+            real specimen <c>LCA_02_07_21_L38_D11</c> for the <c>Ramp+Relaxation</c> and <c>Ramp+Relaxation+Descent+Recovery</c> scenarios.
+            Validates returned <c>ConstitutiveParameters</c> by forward stress simulation from experimental time and strain,
+            exports pointwise absolute/percentage error CSVs plus a scenario summary CSV, and audits reported statistical metrics.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.MechanicalModelName">
+            <summary>
+            Gets the mechanical model name passed to <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories.MechanicalModelStepFactory"/>.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.MinimumAcceptableRSquared">
+            <summary>
+            Gets the minimum acceptable coefficient of determination (<c>R²</c>) for both reported and independently forward-simulated outputs.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.MaxAcceptableNormalizedRmse">
+            <summary>
+            Gets the maximum acceptable range-normalized RMSE (<c>NRMSE = RMSE / (max(σ_exp) - min(σ_exp))</c>).
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.MaxRSquaredDiscrepancy">
+            <summary>
+            Gets the maximum allowed absolute discrepancy between <c>R²</c> reported by the curve fitter and <c>R²</c>
+            independently recomputed from forward stress simulation.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.ConsolidatesAllCycles">
+            <summary>
+            Gets a value indicating whether the step consolidates all strain levels into a final output
+            whose <see cref="P:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput.CurveSegments"/> cover every matched cycle.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.ExpectedOutputCount(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},System.Int32)">
+            <summary>
+            Returns the exact number of outputs expected for a scenario, or <see langword="null"/> when the count is not contractually fixed.
+            </summary>
+            <param name="targetSegments">Scenario target segments.</param>
+            <param name="cycles">Number of complete cycles present in the real specimen for the scenario.</param>
+            <returns>The expected output count, if fixed.</returns>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.LoadSegmentsAsync">
+            <summary>
+            Loads the segment sequence used by both acceptance scenarios.
+            Defaults to the real porcine ACL specimen <c>LCA_02_07_21_L38_D11</c>.
+            </summary>
+            <returns>The loaded curve segments.</returns>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <summary>
+            Asserts model-specific physical validity of the fitted constitutive parameters.
+            </summary>
+            <param name="outputs">Every output emitted for the scenario.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.ExecuteAsync_RampAndRelaxation_OnRealSpecimen_ShouldFitPhysicallyValidParameters">
+            <summary>
+            Fits the <c>Ramp+Relaxation</c> scenario on the real specimen, exports forward-validation CSVs,
+            and verifies constitutive parameters and statistical metrics.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.ExecuteAsync_RampRelaxationDescentAndRecovery_OnRealSpecimen_ShouldFitPhysicallyValidParameters">
+            <summary>
+            Fits the <c>Ramp+Relaxation+Descent+Recovery</c> scenario on the real specimen, exports forward-validation CSVs,
+            and verifies constitutive parameters and statistical metrics.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCycles">
+            <summary>
+            Pure helpers describing the target segment cycles of the real specimen protocol.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCycles.Count(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment},System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType})">
+            <summary>
+            Counts non-overlapping occurrences of <paramref name="pattern"/> as consecutive segment types, using the same
+            greedy matching strategy as the curve fitter steps.
+            </summary>
+            <param name="segments">Chronological segments.</param>
+            <param name="pattern">Target cycle, in chronological order.</param>
+            <returns>The number of complete cycles.</returns>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader">
+            <summary>
+            Produces the chronological <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> stream of the full real specimen
+            <c>LCA_02_07_21_L38_D11</c> (anterior cruciate ligament, multi-strain stress-relaxation protocol) by running the
+            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveCycleBuilderStep"/> over the raw CSV pair,
+            exactly as <c>ExperimentalDataProcessingPipeline</c> does before the curve fitter step.
+            </summary>
+            <remarks>
+            The preconditioning cycles (strain 0 to 0.02) recorded before <see cref="F:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader.StartExperimentalTimeThreshold"/> are discarded.
+            Each emitted segment is thinned with a time-proportional rule (dense at the segment start, sparse afterwards), because the
+            raw 0.1 s sampling of 400 s plateaus would make the hereditary-integral fits impractically slow for an acceptance suite.
+            </remarks>
+            <param name="differentiation">Numerical differentiation used by the segmenter step.</param>
+            <param name="fileStorageService">Storage service used to open the raw CSV files.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader.#ctor(MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations.IDifferentiation,MelloSilveiraTools.Core.Files.Providers.IFileStorageService)">
+            <summary>
+            Produces the chronological <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> stream of the full real specimen
+            <c>LCA_02_07_21_L38_D11</c> (anterior cruciate ligament, multi-strain stress-relaxation protocol) by running the
+            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveCycleBuilderStep"/> over the raw CSV pair,
+            exactly as <c>ExperimentalDataProcessingPipeline</c> does before the curve fitter step.
+            </summary>
+            <remarks>
+            The preconditioning cycles (strain 0 to 0.02) recorded before <see cref="F:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader.StartExperimentalTimeThreshold"/> are discarded.
+            Each emitted segment is thinned with a time-proportional rule (dense at the segment start, sparse afterwards), because the
+            raw 0.1 s sampling of 400 s plateaus would make the hereditary-integral fits impractically slow for an acceptance suite.
+            </remarks>
+            <param name="differentiation">Numerical differentiation used by the segmenter step.</param>
+            <param name="fileStorageService">Storage service used to open the raw CSV files.</param>
+        </member>
+        <member name="F:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader.StartExperimentalTimeThreshold">
+            <summary>
+            Experimental time (s) below which the preconditioning transient is discarded.
+            </summary>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader.LoadAsync(System.Threading.CancellationToken)">
+            <summary>
+            Loads and segments the full real specimen once per test-runner process and returns the cached segments on subsequent calls.
+            </summary>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>Chronologically ordered segments, without any end-of-stream marker (as emitted by the production pipeline).</returns>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoaderAcceptanceTests">
+            <summary>
+            Guards the premise of the curve fitter acceptance suite: the real specimen must be segmented by the production
+            segmenter into repeated <c>Ramp, Relaxation, Descent, Recovery</c> cycles at increasing strain levels.
+            </summary>
+            <param name="output">xUnit diagnostic output.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoaderAcceptanceTests.#ctor(Xunit.Abstractions.ITestOutputHelper)">
+            <summary>
+            Guards the premise of the curve fitter acceptance suite: the real specimen must be segmented by the production
+            segmenter into repeated <c>Ramp, Relaxation, Descent, Recovery</c> cycles at increasing strain levels.
+            </summary>
+            <param name="output">xUnit diagnostic output.</param>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoaderAcceptanceTests.LoadAsync_FullRealSpecimen_ShouldContainRepeatedRampRelaxationDescentRecoveryCycles">
+            <summary>
+            Prints the segmented protocol for diagnosis and verifies it contains full four-phase cycles.
+            </summary>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRealSpecimenCurveFitterStepAcceptanceTests">
+            <summary>
+            Real-specimen acceptance tests for the Schapery curve fitter step, which consolidates the strain-dependent
+            Helmholtz functions across every strain level of the specimen.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRealSpecimenCurveFitterStepAcceptanceTests.ConsolidatesAllCycles">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SchaperyRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
+            <inheritdoc/>
+        </member>
+        <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRealSpecimenCurveFitterStepAcceptanceTests">
+            <summary>
+            Real-specimen acceptance tests for the Simplified Fung curve fitter step.
+            </summary>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRealSpecimenCurveFitterStepAcceptanceTests.ExpectedOutputCount(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.SegmentType},System.Int32)">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
             <inheritdoc/>
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests">
             <summary>
-            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+            Acceptance tests for <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.SimplifiedFungCurveFitterStep"/> validating end-to-end coupled curve fitting.
             </summary>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.Prefix">
+            <inheritdoc/>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.UseSharedFiles">
             <inheritdoc/>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.SimplifiedFungRelaxationOnlyCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
@@ -331,14 +842,6 @@
             emits expected step telemetry states, writes valid physical CSV outputs, and persists database entities.
             </summary>
             <param name="modelName">The constitutive mechanical model name to fit and simulate.</param>
-        </member>
-        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.Pipelines.ExperimentalDataPipelineStepByStepAcceptanceTests.ExecuteSchaperySteps_OnRealMultiStrainLigamentSegments_ShouldFitSimulateAndPersistAllArtifactsAsync">
-            <summary>
-            Verifies that <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SchaperyRelaxationOnlyCurveFitterStep"/> followed by
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputIdentifierBuilderStep"/>, <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.MechanicalModelSimulationStep"/>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitOutputPersistenceStep"/>, and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.MechanicalModelOutputPersistenceStep"/>
-            processes real multi-strain <c>LCA_02_07_21_L38_D11</c> relaxation segments and persists all artifacts.
-            </summary>
         </member>
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.Pipelines.ExperimentalDataPipelineStepByStepAcceptanceTests.ExecuteExperimentalDataPipeline_WithDownsamplingSkipTimeStep_ShouldReduceSegmentedPointsAndCompleteAllStepsAsync">
             <summary>

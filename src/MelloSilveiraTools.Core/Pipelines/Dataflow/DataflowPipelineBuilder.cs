@@ -76,6 +76,22 @@ internal sealed class DataflowPipelineBuilder<THead, TTail>(
     }
 
     /// <inheritdoc/>
+    public IDataflowPipelineBuilder<THead, TNextOut> AddConditionalStep<TNextOut>(
+        bool condition,
+        Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> whenTrue,
+        Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> whenFalse)
+        => condition ? whenTrue(this) : whenFalse(this);
+
+    /// <inheritdoc/>
+    public IDataflowPipelineBuilder<THead, TTail> AddConditionalStep(
+        bool condition,
+        Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TTail>> whenTrue)
+        => condition ? whenTrue(this) : this;
+
+    /// <inheritdoc/>
+    public IDataflowPipelineBuilder<THead, TNextOut> Apply<TNextOut>(Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> configure) => configure(this);
+
+    /// <inheritdoc/>
     public IDataflowPipelineBuilder<THead, Tuple<TOut1, TOut2>> Fork<TOut1, TOut2>(
         Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TOut1>> branch1,
         Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TOut2>> branch2,
@@ -464,7 +480,7 @@ internal sealed class DataflowPipelineBuilder<THead, TTail>(
                 context.WrapSafeExecution(stepName, action),
                 dataFlowOptions);
 
-            Task failureSinkCompletion = LinkDeadLetterFailure(safeBlock, r => r.Success, r => r.FailedPayload!, dataFlowOptions);
+            Task failureSinkCompletion = LinkDeadLetterFailure(safeBlock, r => r.Success, r => r.FailedPayload, dataFlowOptions);
             safeBlock.LinkTo(DataflowBlock.NullTarget<SafeResult<TInput>>());
             return (safeBlock, Task.WhenAll(safeBlock.Completion, failureSinkCompletion));
         }

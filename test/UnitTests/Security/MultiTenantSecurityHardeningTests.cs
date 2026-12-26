@@ -16,7 +16,7 @@ using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.WebApi;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata;
-using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
+using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Upload;
 using MelloSilveiraTools.WebApi.Application.Commands.Users.RefreshToken;

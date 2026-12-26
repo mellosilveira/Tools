@@ -8,12 +8,17 @@ using MelloSilveiraTools.Core.Services.Encryption;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.RelationalDatabase.Settings;
 using MelloSilveiraTools.Database.Repositories;
+using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Pipelines.Entities;
 using MelloSilveiraTools.Plugins.Infrastructure;
@@ -92,6 +97,12 @@ public static class GlobalServiceProvider
             {
                 IngestionBufferCapacity = 100
             },
+            mathematicsSettings: new MathematicsSettings
+            {
+                DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+                DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+                DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+            },
             addMechanicalModels: true);
 
         services.AddSingleton(provider => provider.GetRequiredKeyedService<IFileStorageService>(StorageProvider.Local));
@@ -105,10 +116,14 @@ public static class GlobalServiceProvider
             .ReturnsAsync(Result.CreateSuccessOk(1L));
         services.AddSingleton(repositoryMock.Object);
 
+        services.AddSingleton<AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenSegmentLoader>();
+        services.AddSingleton<AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.CurveFitForwardValidator>();
         services.AddTransient(sp => sp.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.Alglib));
-        services.AddTransient(sp => (FungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Fung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
-        services.AddTransient(sp => (SimplifiedFungRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.SimplifiedFung), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
-        services.AddTransient(sp => (SchaperyRelaxationOnlyCurveFitterStep)sp.GetRequiredService<IMechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Schapery), [SegmentType.Relaxation], CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (MaxwellCurveFitterStep)sp.GetRequiredService<MechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Maxwell), CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (FungCurveFitterStep)sp.GetRequiredService<MechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Fung), CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (SimplifiedFungCurveFitterStep)sp.GetRequiredService<MechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.SimplifiedFung), CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (SchaperyCurveFitterStep)sp.GetRequiredService<MechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.Schapery), CurveFitterType.Alglib, 0.90));
+        services.AddTransient(sp => (ModifiedSuperpositionMethodCurveFitterStep)sp.GetRequiredService<MechanicalModelStepFactory>().CreateCurveFitterStep(nameof(MechanicalModel.ModifiedSuperpositionMethod), CurveFitterType.Alglib, 0.90));
 
         Provider = services.BuildServiceProvider();
     }

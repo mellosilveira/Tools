@@ -70,6 +70,8 @@ public sealed class OptimizationsControllersAndCommandsTests
         ExecuteExperimentalDataPipelineRequest singleReq = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [500.0, 50.0],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 Identifier = " ",
@@ -84,6 +86,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         await singleDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.NotNull(singleCaptured);
         Assert.False(string.IsNullOrWhiteSpace(singleCaptured.Identifier));
+        Assert.Equal([500.0, 50.0], singleCaptured.CoarseTimeStepScales);
 
         // Batch: first group succeeds, second throws (isolated)
         int callCount = 0;
@@ -112,6 +115,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         ExecuteBatchExperimentalDataPipelineRequest batchReq = new()
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExecutionMode = PipelineExecutionMode.Parallel,
             MaxDegreeOfParallelism = 2,
             Groups =
@@ -159,6 +163,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         IActionResult singleRes = await controller.Process(singleCmd, new ExecuteExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 Identifier = "single-1",
@@ -193,6 +198,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         IActionResult okBatch = await controller.ProcessBatch(batchCmd, new ExecuteBatchExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups = [new ExperimentalDataGroupRequest { Identifier = "batch-1", StrainFileLocation = "s.csv", StressFileLocation = "st.csv" }]
         });
         Assert.IsType<EmptyResult>(okBatch);
@@ -326,7 +332,7 @@ public sealed class OptimizationsControllersAndCommandsTests
                 LoadResponseRelationship = LoadResponseRelationship.StressStrain,
                 RampTimeConsideration = RampTimeConsideration.Disregard,
                 ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-                Error = 0.01,
+                ResidualSumOfSquares = 0.01,
                 Iterations = 1,
                 ConstitutiveParameters = "{\"ElasticStressConstant\":10.0,\"ElasticPowerConstant\":2.0,\"ReducedRelaxationFunction\":{\"RelaxationStiffness\":0.5,\"FastRelaxationTime\":1.0,\"SlowRelaxationTime\":10.0}}"
             };
@@ -411,9 +417,39 @@ public sealed class OptimizationsControllersAndCommandsTests
             SimulationTimeStep = double.NaN,
             FinalSimulationTime = double.NaN,
             DownsamplingSkipTimeStep = double.NaN,
+            CoarseTimeStepScales = [],
             TargetSegments = [SegmentType.Ramp]
         });
         Assert.False(badSingleExpNanBounds.Success);
+        Assert.Contains(badSingleExpNanBounds.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
+
+        Result badSingleExpInvalidScales = await singleExpValidator.ValidateAsync(new ExecuteExperimentalDataPipelineRequest
+        {
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainFileLocation = "strain.csv",
+                StressFileLocation = "stress.csv"
+            },
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [100.0, 0.0]
+        });
+        Assert.False(badSingleExpInvalidScales.Success);
+        Assert.Contains(badSingleExpInvalidScales.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
+
+        Result badSingleExpNanScales = await singleExpValidator.ValidateAsync(new ExecuteExperimentalDataPipelineRequest
+        {
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainFileLocation = "strain.csv",
+                StressFileLocation = "stress.csv"
+            },
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [double.NaN]
+        });
+        Assert.False(badSingleExpNanScales.Success);
+        Assert.Contains(badSingleExpNanScales.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
 
         ExecuteParametricSweepValidator sweepValidator = new();
         Result badSweep1 = await sweepValidator.ValidateAsync(new ExecuteParametricSweepPipelineRequest
@@ -616,6 +652,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         Result<string> singleStart = await singleCmd.ExecuteAsync(new ExecuteExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 StrainStorageEntryId = 10L,
@@ -639,6 +676,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         Result<IAsyncEnumerable<string>> batchMixed = await batchCmd.ExecuteAsync(new ExecuteBatchExperimentalDataPipelineRequest
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             Groups =
             [
                 new ExperimentalDataGroupRequest { Identifier = "missing-group", StrainStorageEntryId = 999L, StressStorageEntryId = 11L },

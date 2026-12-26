@@ -32,6 +32,6 @@ public sealed record StorageEntryMetadata(
         get => StorageEntryType == StorageEntryType.Directory ? null : _fileName;
         init => _fileName = NormalizeFileName(StorageEntryType, value);
     }
-    private static string? NormalizeFileName(StorageEntryType storageEntryType, string? fileName) 
+    private static string? NormalizeFileName(StorageEntryType storageEntryType, string? fileName)
         => storageEntryType == StorageEntryType.Directory || string.IsNullOrEmpty(fileName) ? null : fileName;
 }

@@ -1,4 +1,6 @@
 using MelloSilveiraTools.Core.Pipelines.Models;
+using MelloSilveiraTools.Mathematics.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathExpressions;
@@ -16,13 +18,15 @@ namespace UnitTests.MechanicsOfMaterials.Optimizations.CurveFitting;
 /// </summary>
 public sealed class AdditionalCurveFittersTests
 {
+    private static readonly GoodnessOfFitCalculator GoodnessOfFitCalculator = new(new StatisticsCalculator());
+
     /// <summary>
     /// Verifies ExponentialCurveFitter succeeds on synthetic exponential data and fails gracefully on insufficient points.
     /// </summary>
     [Fact]
     public void ExponentialCurveFitter_SuccessAndErrorPaths()
     {
-        ExponentialCurveFitter fitter = new(new AlglibCurveFitter(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings()));
+        ExponentialCurveFitter fitter = new(new AlglibCurveFitter(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings()));
 
         // f(x) = 2 * exp(-0.25 * x)
         double[] x = [0.0, 1.0, 2.0, 3.0, 4.0];
@@ -40,8 +44,8 @@ public sealed class AdditionalCurveFittersTests
 
         Assert.True(ok.Success);
         Assert.NotNull(ok.Output);
-        Assert.Equal(2, ok.Output.Parameters.Count);
-        Assert.True(ok.Output.RSquared > 0.99);
+        Assert.Equal(2, ok.Output.ConfidenceIntervals.Count);
+        Assert.True(ok.Output.GoodnessOfFit.RSquared > 0.99);
 
         // Also cover default InitialParameters == null generation
         SafeResult<CurveFitInput, CurveFitOutput> defaultInit = fitter.TryFit(new MathematicalCurveFitInput
@@ -79,12 +83,11 @@ public sealed class AdditionalCurveFittersTests
             .Returns((CurveFitInput input) =>
             {
                 // Invoke Calculate to ensure both ZeroBased delegate shapes are exercised
-                double val = input.Calculate(input.InitialParameters, [input.IndependentVariables[0][0]]);
+                double val = input.Calculate(input.InitialParameters, [input.IndependentVariables[0].Span[0]]);
                 Assert.False(double.IsNaN(val));
                 return new CurveFitOutput(
                     [.. Enumerable.Range(0, input.InitialParameters.Length).Select(i => new ParameterConfidenceInterval(i, input.InitialParameters[i], 0, 2, 0.1, input.ConfidenceLevel))],
-                    0.01,
-                    0.99,
+                    new GoodnessOfFitMetrics(0.99, 0.98, 0.05, -10.0, -9.0, 0.01, 1.0, input.DependentVariable.Length, input.InitialParameters.Length),
                     5);
             });
 
@@ -100,9 +103,9 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.True(zeroBased.Success);
-        Assert.Equal(3, zeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, zeroBased.Output.Parameters[0].Value);
-        Assert.Equal(1, zeroBased.Output.Parameters[1].Index);
+        Assert.Equal(3, zeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, zeroBased.Output.ConfidenceIntervals[0].Value);
+        Assert.Equal(1, zeroBased.Output.ConfidenceIntervals[1].Index);
 
         SafeResult<CurveFitInput, CurveFitOutput> nonZeroBased = fitter.TryFit(new MathematicalCurveFitInput
         {
@@ -114,7 +117,7 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.True(nonZeroBased.Success);
-        Assert.Single(nonZeroBased.Output!.Parameters);
+        Assert.Single(nonZeroBased.Output!.ConfidenceIntervals);
 
         SafeResult<CurveFitInput, CurveFitOutput> tooFew = fitter.TryFit(new MathematicalCurveFitInput
         {
@@ -139,7 +142,7 @@ public sealed class AdditionalCurveFittersTests
         innerMock
             .Setup(c => c.Fit(It.IsAny<CurveFitInput>()))
             .Callback<CurveFitInput>(input => capturedInput = input)
-            .Returns(new CurveFitOutput([new(0, 0.5, 0.4, 0.6, 0.05, 0.95)], 0.0, 1.0, 3));
+            .Returns(new CurveFitOutput([new(0, 0.5, 0.4, 0.6, 0.05, 0.95)], new GoodnessOfFitMetrics(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 4, 3), 3));
 
         PronySeriesCurveFitter fitter = new(innerMock.Object);
         CurveFitOutput output = fitter.Fit(new MathematicalCurveFitInput
@@ -150,7 +153,7 @@ public sealed class AdditionalCurveFittersTests
         });
 
         Assert.NotNull(capturedInput);
-        Assert.Single(output.Parameters);
+        Assert.Single(output.ConfidenceIntervals);
 
         double calc = capturedInput.Calculate([0.5, 0.6, 1.0], [1.0]);
         Assert.Equal(0.5 + 0.6 * Math.Exp(1.0), calc, 6);
@@ -167,12 +170,12 @@ public sealed class AdditionalCurveFittersTests
     [Fact]
     public void AlglibCurveFitter_ProfileErrorAndNonConvergence_ThrowsExpectedExceptions()
     {
-        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings());
 
         CurveFitInput baseInput = new()
         {
-            IndependentVariables = [[0.0, 1.0, 2.0]],
-            DependentVariable = [1.0, 2.0, 3.0],
+            IndependentVariables = [new double[] { 0.0, 1.0, 2.0 }],
+            DependentVariable = new double[] { 1.0, 2.0, 3.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [1.0, 1.0],
             LowerBounds = [0.0, 0.0],
@@ -190,7 +193,7 @@ public sealed class AdditionalCurveFittersTests
             MaxIterations = 10,
             PopulationMultiplier = 5
         });
-        Assert.True(ruleResult.RSquared >= 0.9);
+        Assert.True(ruleResult.GoodnessOfFit.RSquared >= 0.9);
     }
 
     /// <summary>
@@ -202,7 +205,7 @@ public sealed class AdditionalCurveFittersTests
     {
         double[] x = [0.0, 1.0, 2.0, 3.0, 4.0];
         double[] y = [0.0, 2.0, 4.0, 6.0, 8.0];
-        PolynomialCurveFitter fitter = new(new MathNetCurveFitter());
+        PolynomialCurveFitter fitter = new(GoodnessOfFitCalculator, new MathNetCurveFitter(GoodnessOfFitCalculator));
 
         // RuleConstrained + ZeroBased falls back to MathNet and shifts index 0 parameter
         SafeResult<CurveFitInput, CurveFitOutput> ruleZeroBased = fitter.TryFit(new MathematicalCurveFitInput
@@ -214,8 +217,8 @@ public sealed class AdditionalCurveFittersTests
             Profile = CurveFitProfile.RuleConstrained
         });
         Assert.True(ruleZeroBased.Success);
-        Assert.Equal(2, ruleZeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, ruleZeroBased.Output.Parameters[0].Value);
+        Assert.Equal(2, ruleZeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, ruleZeroBased.Output.ConfidenceIntervals[0].Value);
 
         // LowerBound violated triggers fallback
         SafeResult<CurveFitInput, CurveFitOutput> lowerBoundViolated = fitter.TryFit(new MathematicalCurveFitInput
@@ -257,7 +260,7 @@ public sealed class AdditionalCurveFittersTests
             DependentVariable = [1.0, 3.0]
         });
         Assert.True(exactDofZero.Success);
-        Assert.Equal(0.0, exactDofZero.Output!.Parameters[0].StandardError);
+        Assert.Equal(0.0, exactDofZero.Output!.ConfidenceIntervals[0].StandardError);
 
         // Vandermonde edge cases: invalid counts & singular all-zero x
         Assert.Null(VandermondeLeastSquares.Fit([1.0], [1.0], 2, false));
@@ -271,11 +274,11 @@ public sealed class AdditionalCurveFittersTests
     [Fact]
     public void MathNetCurveFitter_ZeroDegreesOfFreedom_ReturnsZeroStandardError()
     {
-        MathNetCurveFitter fitter = new();
+        MathNetCurveFitter fitter = new(GoodnessOfFitCalculator);
         CurveFitOutput output = fitter.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0]],
-            DependentVariable = [2.0, 4.0],
+            IndependentVariables = [new double[] { 1.0, 2.0 }],
+            DependentVariable = new double[] { 2.0, 4.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [1.9, 0.1],
             LowerBounds = [-10.0, -10.0],
@@ -283,9 +286,9 @@ public sealed class AdditionalCurveFittersTests
             MaxIterations = 500
         });
 
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.Equal(0.0, output.Parameters[0].StandardError);
-        Assert.Equal(0.0, output.Parameters[1].StandardError);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, output.ConfidenceIntervals[0].StandardError);
+        Assert.Equal(0.0, output.ConfidenceIntervals[1].StandardError);
     }
 
     /// <summary>
@@ -294,7 +297,7 @@ public sealed class AdditionalCurveFittersTests
     [Fact]
     public void CurveFitterBase_Polynomial_And_MathNet_CoverBoundaryAndEdgeBranches()
     {
-        PolynomialCurveFitter polyFitter = new(new MathNetCurveFitter());
+        PolynomialCurveFitter polyFitter = new(GoodnessOfFitCalculator, new MathNetCurveFitter(GoodnessOfFitCalculator));
 
         // Analytical ZeroBased = true (no RuleConstrained, no InitialParameters) -> lines 194-201
         SafeResult<CurveFitInput, CurveFitOutput> analyticalZeroBased = polyFitter.TryFit(new MathematicalCurveFitInput
@@ -306,8 +309,8 @@ public sealed class AdditionalCurveFittersTests
             ConfidenceLevel = 0.95
         });
         Assert.True(analyticalZeroBased.Success);
-        Assert.Equal(2, analyticalZeroBased.Output!.Parameters.Count);
-        Assert.Equal(0.0, analyticalZeroBased.Output.Parameters[0].Value);
+        Assert.Equal(2, analyticalZeroBased.Output!.ConfidenceIntervals.Count);
+        Assert.Equal(0.0, analyticalZeroBased.Output.ConfidenceIntervals[0].Value);
 
         // InitialParameters provided -> skips analytical and uses InitialParameters (line 82)
         SafeResult<CurveFitInput, CurveFitOutput> withInitialParams = polyFitter.TryFit(new MathematicalCurveFitInput
@@ -342,11 +345,11 @@ public sealed class AdditionalCurveFittersTests
         Assert.True(constantYAnalytical.Success);
 
         // MathNetCurveFitter with tight bounds, equal bounds, one-sided bounds, shorter bounds arrays, and non-finite predictions
-        MathNetCurveFitter mathNet = new();
+        MathNetCurveFitter mathNet = new(GoodnessOfFitCalculator);
         CurveFitOutput boundedFit = mathNet.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]],
-            DependentVariable = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0],
+            IndependentVariables = [new double[] { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }],
+            DependentVariable = new double[] { 2.0, 4.0, 6.0, 8.0, 10.0, 12.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [2.0, 0.0],
             LowerBounds = [0.0, -10.0],
@@ -355,13 +358,13 @@ public sealed class AdditionalCurveFittersTests
             ConfidenceLevel = 0.95,
             ValidateParameters = p => p[0] >= 0.0
         });
-        Assert.Equal(2, boundedFit.Parameters.Count);
+        Assert.Equal(2, boundedFit.ConfidenceIntervals.Count);
 
         // Constant dependent variable in CalculateRSquared (sumOfSquaresTotal == 0.0 -> 1.0)
         CurveFitOutput constantYMathNet = mathNet.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0, 3.0]],
-            DependentVariable = [5.0, 5.0, 5.0],
+            IndependentVariables = [new double[] { 1.0, 2.0, 3.0 }],
+            DependentVariable = new double[] { 5.0, 5.0, 5.0 },
             Calculate = (p, _) => p[0],
             InitialParameters = [5.0],
             LowerBounds = [0.0],
@@ -369,14 +372,14 @@ public sealed class AdditionalCurveFittersTests
             MaxIterations = 500,
             ConfidenceLevel = 0.95
         });
-        Assert.Equal(1.0, constantYMathNet.RSquared);
+        Assert.Equal(1.0, constantYMathNet.GoodnessOfFit.RSquared);
 
         // Directly cover CurveFitterBase protected gradient/jacobian perturbation branches
         TestableCurveFitter testableBase = new();
         CurveFitInput gradInput = new()
         {
-            IndependentVariables = [[1.0, 2.0]],
-            DependentVariable = [2.0, 4.0],
+            IndependentVariables = [new double[] { 1.0, 2.0 }],
+            DependentVariable = new double[] { 2.0, 4.0 },
             Calculate = (p, x) => p[0] > 10.0 ? double.NaN : p[0] * x[0],
             InitialParameters = [1.0, 1.0, 1.0, 1.0, 11.0],
             LowerBounds = [0.0, 1.0, 1.0 - 1e-9, 1.0],
@@ -388,9 +391,10 @@ public sealed class AdditionalCurveFittersTests
         Assert.Equal(2, jac.GetLength(0));
     }
 
-    private sealed class TestableCurveFitter : CurveFitterBase
+    private sealed class TestableCurveFitter() : CurveFitterBase(AdditionalCurveFittersTests.GoodnessOfFitCalculator)
     {
         public override CurveFitOutput Fit(CurveFitInput input) => throw new NotSupportedException();
+        protected override double CalculateStudentTCriticalValue(int degreesOfFreedom, double probability) => throw new NotSupportedException();
         public double[] InvokeGradient(CurveFitInput input, double[] parameters) => CalculateNumericalGradient(input, parameters);
         public double[,] InvokeJacobian(CurveFitInput input, double[] parameters) => CalculateNumericalJacobian(input, parameters);
     }

@@ -209,9 +209,9 @@ public static class AcceptanceTestHelpers
         return new CurveSegment
         {
             Type = segmentType,
-            TimePoints = [.. timePoints],
-            ExperimentalStrain = [.. strainPoints],
-            ExperimentalStress = [.. stressPoints]
+            TimePoints = timePoints.ToArray(),
+            ExperimentalStrain = strainPoints.ToArray(),
+            ExperimentalStress = stressPoints.ToArray()
         };
     }
 

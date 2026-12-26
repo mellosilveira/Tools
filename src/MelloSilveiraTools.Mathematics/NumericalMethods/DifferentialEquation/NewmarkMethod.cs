@@ -14,9 +14,6 @@ public class NewmarkMethod : IDifferentialEquationMethod
     /// <inheritdoc/>
     public NumericalMethodOutput Calculate(NumericalMethodInput input, double time, NumericalMethodOutput previousOutput)
     {
-        if (time < MathematicConstants.InitialTime)
-            throw new ArgumentOutOfRangeException(nameof(time), $"The time cannot be less than the initial time: {MathematicConstants.InitialTime}.");
-
         if (time == MathematicConstants.InitialTime)
             return new NumericalMethodOutput { EquivalentForce = input.EquivalentForce };
 

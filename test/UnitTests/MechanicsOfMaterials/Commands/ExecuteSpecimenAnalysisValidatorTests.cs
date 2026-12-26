@@ -7,6 +7,7 @@ using MelloSilveiraTools.Core.Providers.Dynamics;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis;
 using MelloSilveiraTools.MechanicsOfMaterials.Models;
@@ -127,11 +128,39 @@ public sealed class ExecuteSpecimenAnalysisValidatorTests
         Assert.Contains(emptyAngleResult.Messages, m => m.Contains("InitialAngleAsString is required"));
     }
 
+    [Fact]
+    public async Task ExecuteSpecimenAnalysisCommand_WithViscoelasticEffectCreep_ThrowsNotSupportedExceptionFromMechanicalModelInput()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddSingleton<ISingleLevelCache, InMemorySingleLevelCache>();
+        services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
+        services.AddSingleton<ServiceLocator>();
+        services.AddSingleton(Mock.Of<IFileStorageService>());
+        services.AddSingleton(Mock.Of<IRepository>());
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+        });
+        services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
+
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        ExecuteSpecimenAnalysisCommand command = provider.GetRequiredService<ExecuteSpecimenAnalysisCommand>();
+
+        using JsonDocument doc = JsonDocument.Parse("""{"youngModulus": 100.0}""");
+        ExecuteSpecimenAnalysisRequest request = CreateValidBaseRequest(doc.RootElement.Clone()) with
+        {
+            ViscoelasticEffect = ViscoelasticEffect.Creep
+        };
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => command.ExecuteAsync(request));
+    }
+
     [Theory]
     [InlineData(LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Relaxation)]
-    [InlineData(LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Creep)]
-    [InlineData(LoadResponseRelationship.StressStrain, ViscoelasticEffect.Creep)]
-    public async Task ExecuteSpecimenAnalysisCommand_WithSpecimenAndCreepBranches_SucceedsAndPersistsMetadata(
+    public async Task ExecuteSpecimenAnalysisCommand_WithSpecimenBranch_SucceedsAndPersistsMetadata(
         LoadResponseRelationship relationship,
         ViscoelasticEffect effect)
     {
@@ -161,7 +190,12 @@ public sealed class ExecuteSpecimenAnalysisValidatorTests
         services.AddSingleton<ServiceLocator>();
         services.AddSingleton(storageMock.Object);
         services.AddSingleton(repoMock.Object);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
 
         await using ServiceProvider provider = services.BuildServiceProvider();

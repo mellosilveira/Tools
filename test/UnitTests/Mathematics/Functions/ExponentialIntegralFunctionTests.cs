@@ -190,4 +190,35 @@ public class ExponentialIntegralFunctionTests
         Assert.True(double.IsNaN(lowerNegative));
         Assert.True(double.IsNaN(upperNegative));
     }
+
+    /// <summary>
+    /// Verifies that <see cref="ExponentialIntegralFunction.Calculate(double, double, double?)"/> returns finite positive values
+    /// matching <c>Calculate(lower) - Calculate(upper)</c> when the lower limit lies between machine epsilon and tolerance.
+    /// </summary>
+    [Fact]
+    public void Calculate_WithLowerLimitBetweenMachineEpsilonAndTolerance_ShouldReturnFinitePositiveValue()
+    {
+        ExponentialIntegralFunction func = new();
+        const double lower = 1e-12;
+        const double upperOne = 2.0;
+        const double upperTwo = 0.5;
+
+        double lowerValue = func.Calculate(lower);
+
+        double actualOne = func.Calculate(lower, upperOne);
+        double upperOneValue = func.Calculate(upperOne);
+        double expectedOne = lowerValue - upperOneValue;
+
+        Assert.True(double.IsFinite(actualOne));
+        Assert.True(actualOne > 0.0);
+        Assert.Equal(expectedOne, actualOne, 8);
+
+        double actualTwo = func.Calculate(lower, upperTwo);
+        double upperTwoValue = func.Calculate(upperTwo);
+        double expectedTwo = lowerValue - upperTwoValue;
+
+        Assert.True(double.IsFinite(actualTwo));
+        Assert.True(actualTwo > 0.0);
+        Assert.Equal(expectedTwo, actualTwo, 8);
+    }
 }

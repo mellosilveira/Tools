@@ -13,9 +13,9 @@ namespace MelloSilveiraTools.Core.Files.Providers.Dfs;
 /// <param name="timeProvider">The time provider instance used for temporal operations.</param>
 /// <param name="settings">DFS storage settings defining the root network share path or mount point.</param>
 public class DfsFileStorageService(
-    ILoggerFactory loggerFactory, 
-    TimeProvider timeProvider, 
-    DfsStorageSettings settings) 
+    ILoggerFactory loggerFactory,
+    TimeProvider timeProvider,
+    DfsStorageSettings settings)
     : LocalFileStorageService(loggerFactory, timeProvider, new LocalFileStorageSettings { BaseDirectory = settings.BaseDirectory })
 {
     private readonly ILogger<DfsFileStorageService> _loger = loggerFactory.CreateLogger<DfsFileStorageService>();

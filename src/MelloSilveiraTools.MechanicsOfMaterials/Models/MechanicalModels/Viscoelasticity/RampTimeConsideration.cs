@@ -12,7 +12,7 @@ public enum RampTimeConsideration
 
     /// <summary>
     /// Includes the ramp time but assumes purely elastic behavior during loading. 
-    /// Viscoelastic effects (like relaxation or creep) begin only after the ramp phase is complete.
+    /// Viscoelastic stress relaxation begins only after the ramp phase is complete.
     /// </summary>
     ConsiderWithoutViscoelasticEffect = 2,
 

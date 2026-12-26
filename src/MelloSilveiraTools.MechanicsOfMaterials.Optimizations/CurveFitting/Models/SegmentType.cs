@@ -9,5 +9,6 @@ public enum SegmentType : int
     Ramp = 1,
     Relaxation = 2,
     Descent = 3,
-    Recovery = 4
+    Recovery = 4,
+    All = 5
 }

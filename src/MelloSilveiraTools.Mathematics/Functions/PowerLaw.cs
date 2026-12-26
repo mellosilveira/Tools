@@ -6,24 +6,11 @@ namespace MelloSilveiraTools.Mathematics.Functions;
 /// Represents the Power Law function.
 /// f(x) = a_0 * x^(-a_1)
 /// </summary>
-public class PowerLaw : Function
+public class PowerLaw(
+    double[] coefficients,
+    double? initialVariableValue = null,
+    double? finalVariableValue = null) : Function(FunctionType.PowerLaw, coefficients, initialVariableValue, finalVariableValue)
 {
-    /// <summary>
-    /// Initializes a new instance of <see cref="PowerLaw"/>.
-    /// </summary>
-    /// <param name="coefficients"></param>
-    /// <param name="initialVariableValue"></param>
-    /// <param name="finalVariableValue"></param>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
-    public PowerLaw(
-        double[] coefficients,
-        double? initialVariableValue = null,
-        double? finalVariableValue = null)
-        : base(FunctionType.PowerLaw, coefficients, initialVariableValue, finalVariableValue)
-    {
-        if (coefficients.Length != 2)
-            throw new ArgumentOutOfRangeException(nameof(coefficients), $"'{nameof(PowerLaw)}' must contain exactly 2 coefficients.");
-    }
 
     /// <inheritdoc/>
     public override double Calculate(double variableValue) => Coefficients[0] * Math.Pow(variableValue, -Coefficients[1]);

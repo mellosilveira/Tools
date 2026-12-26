@@ -66,9 +66,9 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
             foreach (MechanicalModelCurveFitOutput output in outputs)
             {
                 Assert.NotNull(output.ConstitutiveParameters);
-                Assert.False(double.IsNaN(output.RSquared), $"Group '{groupName}': RSquared cannot be NaN.");
-                Assert.False(double.IsInfinity(output.RSquared), $"Group '{groupName}': RSquared cannot be Infinity.");
-                Assert.True(output.RSquared >= MinimumAcceptableRSquared, $"Group '{groupName}': Step {typeof(TStep).Name} output RSquared ({output.RSquared:F4}) must be >= {MinimumAcceptableRSquared}.");
+                Assert.False(double.IsNaN(output.GoodnessOfFit.RSquared), $"Group '{groupName}': RSquared cannot be NaN.");
+                Assert.False(double.IsInfinity(output.GoodnessOfFit.RSquared), $"Group '{groupName}': RSquared cannot be Infinity.");
+                Assert.True(output.GoodnessOfFit.RSquared >= MinimumAcceptableRSquared, $"Group '{groupName}': Step {typeof(TStep).Name} output RSquared ({output.GoodnessOfFit.RSquared:F4}) must be >= {MinimumAcceptableRSquared}.");
             }
 
             // Assert: Model-specific physical constraints hook
@@ -77,8 +77,7 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
     }
 
     /// <summary>
-    /// Executes the curve fitter step by feeding all input curve segments sequentially,
-    /// followed by a terminal unknown segment to drain multi-segment batch pipelines.
+    /// Executes the curve fitter step by feeding all input curve segments as a batch array.
     /// </summary>
     /// <param name="segments">The input curve segments.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
@@ -86,27 +85,39 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
     protected async Task<List<MechanicalModelCurveFitOutput>> ExecuteStepPipelineAsync(CurveSegment[] segments, CancellationToken cancellationToken = default)
     {
         List<MechanicalModelCurveFitOutput> outputs = [];
-
+        List<CurveCycle> cycles = [];
+        List<CurveSegment> current = [];
         foreach (CurveSegment segment in segments)
         {
-            await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(segment, cancellationToken))
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
             {
-                outputs.Add(output);
+                cycles.Add(CurveCycle.Create(current));
+                current.Clear();
             }
+
+            current.Add(segment);
         }
 
-        // Emit terminal unknown segment to trigger multi-segment batch completion if applicable
-        CurveSegment terminalSegment = new()
-        {
-            Type = SegmentType.Unknown,
-            TimePoints = [],
-            ExperimentalStrain = [],
-            ExperimentalStress = []
-        };
+        if (current.Count > 0)
+            cycles.Add(CurveCycle.Create(current));
 
-        await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(terminalSegment, cancellationToken))
+        switch (Step)
         {
-            outputs.Add(output);
+            case ISingleCycleCurveFitterStep single:
+                foreach (CurveCycle cycle in cycles)
+                {
+                    await foreach (MechanicalModelCurveFitOutput output in single.ExecuteAsync(cycle, cancellationToken))
+                        outputs.Add(output);
+                }
+
+                break;
+            case IMultiCycleCurveFitterStep multi:
+                await foreach (MechanicalModelCurveFitOutput output in multi.ExecuteAsync([.. cycles], cancellationToken))
+                    outputs.Add(output);
+
+                break;
+            default:
+                throw new NotSupportedException($"Unsupported curve fitter step '{Step.GetType().Name}'.");
         }
 
         return outputs;

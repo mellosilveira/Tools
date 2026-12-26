@@ -24,9 +24,8 @@ public interface IQuasiLinearModelCalculator<TConstitutiveParameters, TReducedRe
     /// </summary>
     /// <param name="input">The mechanical model's input data.</param>
     /// <param name="time">Unit: s (second).</param>
-    /// <param name="displacement">Unit: m (meter).</param>
     /// <returns>Unit: N (Newton).</returns>
-    double CalculateElasticForceResponse(MechanicalModelInput<TConstitutiveParameters> input, double time, double? displacement = null);
+    double CalculateElasticForceResponse(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
     /// <summary>
     /// Calculates the elastic response ($T^{(e)}$). 
@@ -35,12 +34,8 @@ public interface IQuasiLinearModelCalculator<TConstitutiveParameters, TReducedRe
     /// </summary>
     /// <param name="input">The mechanical model's input data.</param>
     /// <param name="time">Unit: s (second).</param>
-    /// <param name="strain">
-    /// Unit: dimensionless. 
-    /// If not provided, this is calculated from the strain parameters on the mechanical model's input.
-    /// </param>
     /// <returns>Unit: MPa (Mega-Pascal).</returns>
-    double CalculateElasticResponse(MechanicalModelInput<TConstitutiveParameters> input, double time, double? strain = null);
+    double CalculateElasticResponse(MechanicalModelInput<TConstitutiveParameters> input, double time);
 
     /// <summary>
     /// Calculates the reduced relaxation function ($G(t)$), which is a normalized function of time representing the viscous decay.

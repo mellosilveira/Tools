@@ -2,6 +2,10 @@ using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Core.Providers.Dynamics;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.Mathematics.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung;
@@ -11,7 +15,10 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Mathema
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.ModifiedSuperpositionMethod;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -19,14 +26,16 @@ using Moq;
 namespace UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="MechanicalModelStepFactory"/> covering creation of Fung, SimplifiedFung, and Schapery
-/// curve fitter steps as well as unsupported model/segment combinations.
+/// Unit tests for <see cref="MechanicalModelStepFactory"/> covering creation of Maxwell, Fung, SimplifiedFung, Schapery,
+/// and ModifiedSuperpositionMethod curve fitter steps across all supported segment combinations.
 /// </summary>
 public sealed class MechanicalModelStepFactoryTests
 {
+    private readonly Mock<IMaxwellModelCalculator> _maxwellCalculatorMock = new();
     private readonly Mock<IFungModelCalculator> _fungCalculatorMock = new();
     private readonly Mock<ISimplifiedFungModelCalculator> _simplifiedFungCalculatorMock = new();
     private readonly Mock<ISchaperyModelCalculator> _schaperyCalculatorMock = new();
+    private readonly Mock<IModifiedSuperpositionMethodCalculator> _msmCalculatorMock = new();
 
     private MechanicalModelStepFactory CreateFactory()
     {
@@ -34,95 +43,95 @@ public sealed class MechanicalModelStepFactoryTests
         services.AddLogging();
         CurveFitterSettings fitterSettings = new();
         services.AddSingleton(fitterSettings);
+        StatisticsCalculator statisticsCalculator = new();
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(statisticsCalculator);
+        MathNetCurveFitter mathNetCurveFitter = new(goodnessOfFitCalculator);
+        services.AddSingleton<IStatisticsCalculator>(statisticsCalculator);
+        services.AddSingleton<IGoodnessOfFitCalculator>(goodnessOfFitCalculator);
         services.AddKeyedSingleton<ICurveFitter, AlglibCurveFitter>(CurveFitterType.Alglib);
         services.AddKeyedSingleton<ICurveFitter, MathNetCurveFitter>(CurveFitterType.MathNet);
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Logarithmic, (_, _) => new LogarithmicCurveFitter(new MathNetCurveFitter()));
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => new ExponentialCurveFitter(new MathNetCurveFitter()));
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => new PolynomialCurveFitter(new MathNetCurveFitter()));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Logarithmic, (_, _) => new LogarithmicCurveFitter(mathNetCurveFitter));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => new ExponentialCurveFitter(mathNetCurveFitter));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => new PolynomialCurveFitter(goodnessOfFitCalculator, mathNetCurveFitter));
+        services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
+        services.AddSingleton<ServiceLocator>();
         services.AddSingleton<FunctionFactory>();
+        services.AddSingleton<FunctionCurveFitterFactory>();
+        services.AddSingleton(_maxwellCalculatorMock.Object);
         services.AddSingleton(_fungCalculatorMock.Object);
         services.AddSingleton(_simplifiedFungCalculatorMock.Object);
         services.AddSingleton(_schaperyCalculatorMock.Object);
+        services.AddSingleton(_msmCalculatorMock.Object);
 
         ServiceProvider serviceProvider = services.BuildServiceProvider();
-        InMemoryDynamicServiceProvider dynamicProvider = new(serviceProvider);
-        ServiceLocator serviceLocator = new(dynamicProvider, serviceProvider);
+        ServiceLocator serviceLocator = serviceProvider.GetRequiredService<ServiceLocator>();
 
-        return new MechanicalModelStepFactory(serviceLocator, NullLoggerFactory.Instance);
+        return new MechanicalModelStepFactory(NullLoggerFactory.Instance, goodnessOfFitCalculator, serviceLocator);
     }
 
     /// <summary>
-    /// Verifies creation of the Fung relaxation-only curve fitter step with Alglib and MathNet fitters.
+    /// Verifies QLV models (Fung and SimplifiedFung) return their unified step with expected options.
     /// </summary>
     [Theory]
-    [InlineData(CurveFitterType.Alglib, 0.95, 0.99)]
-    [InlineData(CurveFitterType.MathNet, 0.92, 0.90)]
-    public void CreateCurveFitterStep_FungRelaxation_ReturnsExpectedStep(
+    [InlineData(nameof(MechanicalModel.Fung), typeof(FungCurveFitterStep), CurveFitterType.Alglib, 0.95, 0.99)]
+    [InlineData(nameof(MechanicalModel.Fung), typeof(FungCurveFitterStep), CurveFitterType.MathNet, 0.92, 0.90)]
+    [InlineData(nameof(MechanicalModel.SimplifiedFung), typeof(SimplifiedFungCurveFitterStep), CurveFitterType.Alglib, 0.94, 0.95)]
+    public void CreateCurveFitterStep_QlvSupportedCombinations_ReturnsExpectedStep(
+        string modelName,
+        Type expectedStepType,
         CurveFitterType fitterType,
         double targetRSquared,
         double confidenceLevel)
     {
         MechanicalModelStepFactory factory = CreateFactory();
 
-        IMechanicalModelCurveFitterStep step = factory.CreateCurveFitterStep(
-            nameof(MechanicalModel.Fung),
-            [SegmentType.Relaxation],
-            fitterType,
-            targetRSquared,
-            confidenceLevel);
+        IMechanicalModelCurveFitterStep step = factory.CreateCurveFitterStep(modelName, fitterType, targetRSquared, confidenceLevel);
 
-        FungRelaxationOnlyCurveFitterStep fungStep = Assert.IsType<FungRelaxationOnlyCurveFitterStep>(step);
-        Assert.Equal(targetRSquared, fungStep.TargetRSquared);
-        Assert.Equal(confidenceLevel, fungStep.ConfidenceLevel);
+        Assert.IsType(expectedStepType, step);
+        Assert.IsAssignableFrom<ISingleCycleCurveFitterStep>(step);
+        MechanicalModelCurveFitterStepBase typedStep = Assert.IsAssignableFrom<MechanicalModelCurveFitterStepBase>(step);
+        Assert.Equal(targetRSquared, typedStep.TargetRSquared);
+        Assert.Equal(confidenceLevel, typedStep.ConfidenceLevel);
+        Assert.Equal([1000.0, 100.0, 10.0], typedStep.CoarseTimeStepScales);
+
+        double[] customScales = [500.0, 25.0];
+        IMechanicalModelCurveFitterStep customStep = factory.CreateCurveFitterStep(modelName, fitterType, targetRSquared, confidenceLevel, customScales);
+        MechanicalModelCurveFitterStepBase typedCustomStep = Assert.IsAssignableFrom<MechanicalModelCurveFitterStepBase>(customStep);
+        Assert.Equal(customScales, typedCustomStep.CoarseTimeStepScales);
     }
 
     /// <summary>
-    /// Verifies creation of SimplifiedFung and Schapery relaxation-only curve fitter steps.
+    /// Verifies Maxwell, Schapery, and ModifiedSuperpositionMethod return their expected steps and cycle-batching interface.
     /// </summary>
-    [Fact]
-    public void CreateCurveFitterStep_SimplifiedFungAndSchapery_ReturnsExpectedSteps()
+    [Theory]
+    [InlineData(nameof(MechanicalModel.Maxwell), typeof(MaxwellCurveFitterStep), typeof(ISingleCycleCurveFitterStep))]
+    [InlineData(nameof(MechanicalModel.Schapery), typeof(SchaperyCurveFitterStep), typeof(IMultiCycleCurveFitterStep))]
+    [InlineData(nameof(MechanicalModel.ModifiedSuperpositionMethod), typeof(ModifiedSuperpositionMethodCurveFitterStep), typeof(IMultiCycleCurveFitterStep))]
+    public void CreateCurveFitterStep_NonQlvSupportedCombinations_ReturnsExpectedStep(string modelName, Type expectedType, Type expectedContractType)
     {
         MechanicalModelStepFactory factory = CreateFactory();
 
-        IMechanicalModelCurveFitterStep simplifiedStep = factory.CreateCurveFitterStep(
-            nameof(MechanicalModel.SimplifiedFung),
-            [SegmentType.Relaxation],
-            CurveFitterType.Alglib,
-            0.94,
-            0.95);
+        IMechanicalModelCurveFitterStep alglibStep = factory.CreateCurveFitterStep(modelName, CurveFitterType.Alglib, 0.95, 0.95);
+        IMechanicalModelCurveFitterStep mathNetStep = factory.CreateCurveFitterStep(modelName, CurveFitterType.MathNet, 0.93, 0.90);
 
-        SimplifiedFungRelaxationOnlyCurveFitterStep simplified = Assert.IsType<SimplifiedFungRelaxationOnlyCurveFitterStep>(simplifiedStep);
-        Assert.Equal(0.94, simplified.TargetRSquared);
-
-        IMechanicalModelCurveFitterStep schaperyStep = factory.CreateCurveFitterStep(
-            nameof(MechanicalModel.Schapery),
-            [SegmentType.Relaxation],
-            CurveFitterType.MathNet,
-            0.91,
-            0.95);
-
-        SchaperyRelaxationOnlyCurveFitterStep schapery = Assert.IsType<SchaperyRelaxationOnlyCurveFitterStep>(schaperyStep);
-        Assert.Equal(0.91, schapery.TargetRSquared);
+        Assert.IsType(expectedType, alglibStep);
+        Assert.IsType(expectedType, mathNetStep);
+        Assert.IsAssignableFrom(expectedContractType, alglibStep);
+        Assert.IsAssignableFrom(expectedContractType, mathNetStep);
+        MechanicalModelCurveFitterStepBase typedAlglibStep = Assert.IsAssignableFrom<MechanicalModelCurveFitterStepBase>(alglibStep);
+        MechanicalModelCurveFitterStepBase typedMathNetStep = Assert.IsAssignableFrom<MechanicalModelCurveFitterStepBase>(mathNetStep);
+        Assert.Equal(0.95, typedAlglibStep.TargetRSquared);
+        Assert.Equal(0.90, typedMathNetStep.ConfidenceLevel);
     }
 
     /// <summary>
-    /// Verifies that unknown models or unsupported segment sets throw ArgumentException.
+    /// Verifies that unknown mechanical model names throw ArgumentException.
     /// </summary>
     [Fact]
     public void CreateCurveFitterStep_UnsupportedConfiguration_ThrowsArgumentException()
     {
         MechanicalModelStepFactory factory = CreateFactory();
 
-        Assert.Throws<ArgumentException>(() => factory.CreateCurveFitterStep(
-            "UnknownModel",
-            [SegmentType.Relaxation],
-            CurveFitterType.Alglib,
-            0.95));
-
-        Assert.Throws<ArgumentException>(() => factory.CreateCurveFitterStep(
-            nameof(MechanicalModel.Fung),
-            [SegmentType.Ramp],
-            CurveFitterType.Alglib,
-            0.95));
+        Assert.Throws<ArgumentException>(() => factory.CreateCurveFitterStep("UnknownModel", CurveFitterType.Alglib, 0.95));
     }
 }

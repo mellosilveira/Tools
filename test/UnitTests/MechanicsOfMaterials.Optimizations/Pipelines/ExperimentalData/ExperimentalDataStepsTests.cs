@@ -1,18 +1,28 @@
 using MelloSilveiraTools.Core.Files.Models;
 using MelloSilveiraTools.Core.Files.Providers;
 using MelloSilveiraTools.Core.Models;
+using MelloSilveiraTools.Core.Providers;
+using MelloSilveiraTools.Core.Providers.Dynamics;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
+using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
+using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
+using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
+using MelloSilveiraTools.Mathematics.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
+using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.Schapery;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung;
+using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Elasticity;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
+using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathExpressions;
@@ -21,7 +31,10 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pip
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Schapery;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.Text;
@@ -111,13 +124,12 @@ public sealed class ExperimentalDataStepsTests
     }
 
     /// <summary>
-    /// Verifies ExperimentalDataSegmenterStep throws InvalidOperationException on incoherent strain pattern
-    /// where startIndex > endIndex during buffer slicing.
+    /// Verifies ExperimentalDataSegmenterStep skips out-of-order/non-increasing timestamps cleanly
+    /// and emits only strictly monotonic normalized points followed by end-of-stream Unknown.
     /// </summary>
     [Fact]
-    public async Task ExperimentalDataSegmenterStep_InvalidStrainPattern_ThrowsInvalidOperationException()
+    public async Task ExperimentalDataSegmenterStep_NonMonotonicTimestamps_SkipsOutOfOrderPointsCleanly()
     {
-        // Out-of-order timestamps (min at index 1 with t=103, max at index 2 with t=102) -> stepTime = -1.0 < 0 -> strainRate < 0 -> SliceBuffer(startIndex: 2, endIndex: 1) throws
         string strainCsv = "Time,Strain\n100.0,0.02\n103.0,0.01\n102.0,0.05\n104.0,0.04\n";
         string stressCsv = "Time,Stress\n100.0,1.0\n103.0,2.0\n102.0,3.0\n104.0,4.0\n";
 
@@ -138,50 +150,73 @@ public sealed class ExperimentalDataStepsTests
             "s2.csv",
             new ExperimentalDataProcessingOptions(BufferSize: 4));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        List<SegmentedDataPoint> output = [];
+        await foreach (SegmentedDataPoint point in step.ExecuteAsync(input, CancellationToken.None))
+            output.Add(point);
+
+        Assert.Equal(4, output.Count);
+        Assert.Equal(SegmentType.Unknown, output[^1].SegmentType);
+
+        List<double> emittedTimes = [];
+        for (int i = 0; i < output.Count - 1; i++)
         {
-            await foreach (SegmentedDataPoint _ in step.ExecuteAsync(input, CancellationToken.None))
-            {
-            }
+            Assert.NotEqual(SegmentType.Unknown, output[i].SegmentType);
+            emittedTimes.Add(output[i].ProcessedDataPoint.Time);
+        }
+
+        double[] expectedTimes = [0.0, 3.0, 4.0];
+        Assert.Equal(expectedTimes, emittedTimes);
+
+        for (int i = 1; i < emittedTimes.Count; i++)
+            Assert.True(emittedTimes[i] > emittedTimes[i - 1]);
+
+        Assert.DoesNotContain(output, static p =>
+        {
+            double diff = Math.Abs(p.ProcessedDataPoint.Time - 2.0);
+            return p.SegmentType != SegmentType.Unknown && diff < 1e-9;
         });
     }
 
     /// <summary>
-    /// Verifies ExperimentalDataDownsamplerStep and CurveSegmentBuilderStep filter, group, and emit segments accurately.
+    /// Verifies ExperimentalDataDownsamplerStep and CurveCycleBuilderStep filter, group, normalize, and pass through EOF accurately.
     /// </summary>
     [Fact]
-    public async Task DownsamplerAndCurveSegmentBuilder_FilterAndGroupCorrectly()
+    public async Task DownsamplerAndCurveCycleBuilder_FilterAndGroupCorrectly()
     {
         await using ExperimentalDataDownsamplerStep downsampler = new(skipTimeStep: 2.0);
-        await using CurveSegmentBuilderStep builder = new();
+        await using CurveCycleBuilderStep builder = new();
 
         Assert.Equal(nameof(ExperimentalDataDownsamplerStep), downsampler.Name);
-        Assert.Equal(nameof(CurveSegmentBuilderStep), builder.Name);
+        Assert.Equal(nameof(CurveCycleBuilderStep), builder.Name);
 
         SegmentedDataPoint[] raw =
         [
-            new(SegmentType.Ramp, new ProcessedDataPoint(0.0, 0.01, 0.01, 0, 1.0, 1.0, 0)),
-            new(SegmentType.Ramp, new ProcessedDataPoint(1.0, 0.02, 0.01, 0, 2.0, 1.0, 0)), // skipped by 2.0 step
-            new(SegmentType.Ramp, new ProcessedDataPoint(2.0, 0.03, 0.01, 0, 3.0, 1.0, 0)),
-            new(SegmentType.Relaxation, new ProcessedDataPoint(4.0, 0.03, 0, 0, 2.5, -0.1, 0.01)),
+            new(SegmentType.Ramp, new ProcessedDataPoint(10.0, 0.01, 0.01, 0, 1.0, 1.0, 0)),
+            new(SegmentType.Ramp, new ProcessedDataPoint(11.0, 0.02, 0.01, 0, 2.0, 1.0, 0)), // skipped by 2.0 step
+            new(SegmentType.Ramp, new ProcessedDataPoint(12.0, 0.03, 0.01, 0, 3.0, 1.0, 0)),
+            new(SegmentType.Relaxation, new ProcessedDataPoint(14.0, 0.03, 0, 0, 2.5, -0.1, 0.01)),
             new(SegmentType.Unknown, default)
         ];
 
-        List<CurveSegment> segments = [];
+        List<CurveCycle> cycles = [];
         foreach (SegmentedDataPoint p in raw)
         {
             await foreach (SegmentedDataPoint ds in downsampler.ExecuteAsync(p, CancellationToken.None))
             {
-                await foreach (CurveSegment seg in builder.ExecuteAsync(ds, CancellationToken.None))
-                    segments.Add(seg);
+                await foreach (CurveCycle cycle in builder.ExecuteAsync(ds, CancellationToken.None))
+                    cycles.Add(cycle);
             }
         }
 
-        Assert.Equal(2, segments.Count);
-        Assert.Equal(SegmentType.Ramp, segments[0].Type);
-        Assert.Equal([0.0, 2.0], segments[0].TimePoints);
-        Assert.Equal(SegmentType.Relaxation, segments[1].Type);
-        Assert.Equal([4.0], segments[1].TimePoints);
+        CurveCycle built = Assert.Single(cycles);
+        Assert.Equal(10.0, built.OriginTime);
+        Assert.Equal(2, built.Segments.Length);
+        Assert.NotNull(built.Ramp);
+        Assert.NotNull(built.Relaxation);
+        Assert.Null(built.Descent);
+        Assert.Null(built.Recovery);
+        Assert.Equal([0.0, 2.0], built.Ramp.TimePoints.ToArray());
+        Assert.Equal([4.0], built.Relaxation.TimePoints.ToArray());
     }
 
     /// <summary>
@@ -222,15 +257,18 @@ public sealed class ExperimentalDataStepsTests
         ElasticConstitutiveParameters elasticParams = new() { YoungModulus = 100.0 };
         MechanicalModelCurveFitOutput fitOutput = new(
             [],
+            [
+                new MechanicalModelParameterConfidenceInterval(
+                    nameof(ElasticConstitutiveParameters.YoungModulus),
+                    new MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval(0, 100.0, 95.0, 105.0, 2.5, 0.95))
+            ],
             elasticParams,
+            new GoodnessOfFitMetrics(0.99, 0.985, 0.01, -50.0, -48.5, 0.001, 0.1, 100, 1),
             new AcceptedRange(0.0, 0.05),
             LoadResponseRelationship.StressStrain,
             ViscoelasticEffect.Relaxation,
             RampTimeConsideration.Disregard,
-            0.99,
-            0.001,
-            5,
-            []);
+            5);
 
         string id1 = idBuilder.Execute(fitOutput);
         string id2 = idBuilder.Execute(fitOutput);
@@ -238,10 +276,14 @@ public sealed class ExperimentalDataStepsTests
         Assert.Equal(id1, id2);
 
         Mock<IRepository> repoMock = new();
+        MechanicalModelCurveFitOutputEntity? capturedEntity = null;
         repoMock.SetupSequence(r => r.TryInsertAsync(It.IsAny<MechanicalModelCurveFitOutputEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.CreateSuccessOk(1L))
             .ReturnsAsync(Result.CreateConflict(0L, "dup"))
             .ReturnsAsync(Result.CreateError(StatusCode.BadRequest, "err"));
+        repoMock.Setup(r => r.TryInsertAsync(It.IsAny<MechanicalModelCurveFitOutputEntity>(), It.IsAny<CancellationToken>()))
+            .Callback<MechanicalModelCurveFitOutputEntity, CancellationToken>((e, _) => capturedEntity ??= e)
+            .ReturnsAsync(Result.CreateSuccessOk(1L));
 
         await using CurveFitOutputPersistenceStep fitPersistence = new(
             NullLogger<CurveFitOutputPersistenceStep>.Instance,
@@ -251,6 +293,18 @@ public sealed class ExperimentalDataStepsTests
 
         Assert.Equal(nameof(CurveFitOutputPersistenceStep), fitPersistence.Name);
         await fitPersistence.ExecuteAsync((id1, fitOutput));
+        Assert.NotNull(capturedEntity);
+        Assert.Equal(0.001, capturedEntity.ResidualSumOfSquares);
+        Assert.Equal(0.99, capturedEntity.RSquared);
+        Assert.Equal(0.985, capturedEntity.AdjustedRSquared);
+        Assert.Equal(0.01, capturedEntity.RootMeanSquaredError);
+        Assert.Equal(-50.0, capturedEntity.Aic);
+        Assert.Equal(-48.5, capturedEntity.Bic);
+        Assert.Equal(100, capturedEntity.SampleCount);
+        Assert.Equal(1, capturedEntity.ParameterCount);
+        Assert.Contains(nameof(ElasticConstitutiveParameters.YoungModulus), capturedEntity.ConfidenceIntervals);
+        Assert.Contains("95", capturedEntity.ConfidenceIntervals);
+        Assert.Contains("105", capturedEntity.ConfidenceIntervals);
         await fitPersistence.ExecuteAsync((id1, fitOutput));
         await fitPersistence.ExecuteAsync((id1, fitOutput));
 
@@ -348,29 +402,28 @@ public sealed class ExperimentalDataStepsTests
         CurveSegment ramp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.05],
-            ExperimentalStress = [0.0, 5.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.05 },
+            ExperimentalStress = new double[] { 0.0, 5.0 }
         };
         CurveSegment relaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 2.0, 3.0],
-            ExperimentalStrain = [0.05, 0.05, 0.05],
-            ExperimentalStress = [5.0, 5.0, 5.0]
+            TimePoints = new double[] { 1.0, 2.0, 3.0 },
+            ExperimentalStrain = new double[] { 0.05, 0.05, 0.05 },
+            ExperimentalStress = new double[] { 5.0, 5.0, 5.0 }
         };
 
         MechanicalModelCurveFitOutput fitOutput = new(
             [ramp, relaxation],
+            [],
             new ElasticConstitutiveParameters { YoungModulus = 100.0 },
+            new GoodnessOfFitMetrics(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5, 1),
             new AcceptedRange(0.0, 0.05),
             LoadResponseRelationship.StressStrain,
             ViscoelasticEffect.Relaxation,
             RampTimeConsideration.Disregard,
-            1.0,
-            0.0,
-            1,
-            []);
+            1);
 
         (double? asymptoteTime, SimulationDeltaOutput delta, StorageEntryMetadata meta) = await step.ExecuteAsync(fitOutput);
 
@@ -430,106 +483,196 @@ public sealed class ExperimentalDataStepsTests
     public async Task CurveFitterSteps_EdgeBranches_ExecuteCorrectly()
     {
         Mock<ICurveFitter> fitterMock = new();
-        fitterMock.Setup(f => f.Fit(It.Is<CurveFitInput>(i => i.InitialParameters.Length == 3)))
+        fitterMock.Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
             .Returns((CurveFitInput i) =>
             {
-                _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0]);
-                _ = i.ValidateParameters?.Invoke([0.5, 1.0, 10.0]);
-                return new CurveFitOutput([new(0, 0.5, 0.4, 0.6, 0.01, 0.95), new(1, 1.0, 0.8, 1.2, 0.01, 0.95), new(2, 10.0, 8.0, 12.0, 0.1, 0.95)], 0.01, 0.98, 5);
-            });
-        fitterMock.Setup(f => f.Fit(It.Is<CurveFitInput>(i => i.InitialParameters.Length == 7)))
-            .Returns(new CurveFitOutput([.. Enumerable.Range(0, 7).Select(idx => new ParameterConfidenceInterval(idx, 0.1, 0.0, 0.2, 0.01, 0.95))], 0.01, 0.98, 5));
-        fitterMock.Setup(f => f.Fit(It.Is<CurveFitInput>(i => i.InitialParameters.Length == 2)))
-            .Returns((CurveFitInput i) =>
-            {
-                _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0]);
-                return new CurveFitOutput([new(0, 1.1, 1.0, 1.2, 0.01, 0.95), new(1, 0.9, 0.8, 1.0, 0.01, 0.95)], 0.01, 0.97, 4);
+                _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0].ToArray());
+                _ = i.ValidateParameters?.Invoke(i.InitialParameters);
+                List<ParameterConfidenceInterval> cis = [.. i.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v * 0.9 + 0.1, 0.0, 20.0, 0.01, 0.95))];
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.98, 0.97, Math.Sqrt(0.01 / i.DependentVariable.Length), 0.0, 0.0, 0.01, 0.5, i.DependentVariable.Length, i.InitialParameters.Length),
+                    5);
             });
 
         CurveSegment ramp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.03],
-            ExperimentalStress = [0.0, 1.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.03 },
+            ExperimentalStress = new double[] { 0.0, 1.0 }
         };
         CurveSegment descent = new()
         {
             Type = SegmentType.Descent,
-            TimePoints = [1.0, 2.0],
-            ExperimentalStrain = [0.03, 0.01],
-            ExperimentalStress = [1.0, 0.2]
+            TimePoints = new double[] { 1.0, 2.0 },
+            ExperimentalStrain = new double[] { 0.03, 0.01 },
+            ExperimentalStress = new double[] { 1.0, 0.2 }
         };
         CurveSegment relaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [2.0, 3.0, 4.0],
-            ExperimentalStrain = [0.03, 0.03, 0.03],
-            ExperimentalStress = [1.0, 0.8, 0.7]
+            TimePoints = new double[] { 2.0, 3.0, 4.0 },
+            ExperimentalStrain = new double[] { 0.03, 0.03, 0.03 },
+            ExperimentalStress = new double[] { 1.0, 0.8, 0.7 }
         };
 
         Mock<IFungModelCalculator> fungCalcMock = new();
-        await using FungRelaxationOnlyCurveFitterStep fungStep = new(fungCalcMock.Object, fitterMock.Object, 0.90);
-        // Ramp followed by Descent clears _currentRamp so next Relaxation hits else branch
-        await foreach (MechanicalModelCurveFitOutput _ in fungStep.ExecuteAsync(ramp)) { }
-        await foreach (MechanicalModelCurveFitOutput _ in fungStep.ExecuteAsync(descent)) { }
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
+        await using FungCurveFitterStep fungStep = new(fungCalcMock.Object, fitterMock.Object, goodnessOfFitCalculator, 0.90);
 
         List<MechanicalModelCurveFitOutput> fungOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(relaxation))
+        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(CurveCycle.Create([ramp, relaxation])))
             fungOutputs.Add(item);
-        Assert.Single(fungOutputs);
+        Assert.Equal(3, fungOutputs.Count);
 
         Mock<ISimplifiedFungModelCalculator> simplifiedCalcMock = new();
-        await using SimplifiedFungRelaxationOnlyCurveFitterStep simplifiedStep = new(
+        await using SimplifiedFungCurveFitterStep simplifiedStep = new(
             simplifiedCalcMock.Object,
             fitterMock.Object,
-            new PronySeriesCurveFitter(fitterMock.Object),
+            goodnessOfFitCalculator,
             0.90);
-        await foreach (MechanicalModelCurveFitOutput _ in simplifiedStep.ExecuteAsync(ramp)) { }
-        await foreach (MechanicalModelCurveFitOutput _ in simplifiedStep.ExecuteAsync(descent)) { }
 
         List<MechanicalModelCurveFitOutput> simplifiedOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in simplifiedStep.ExecuteAsync(relaxation))
+        await foreach (MechanicalModelCurveFitOutput item in simplifiedStep.ExecuteAsync(CurveCycle.Create([ramp, relaxation])))
             simplifiedOutputs.Add(item);
-        Assert.Single(simplifiedOutputs);
+        Assert.Equal(3, simplifiedOutputs.Count);
 
-        // Schapery edge branches: empty Unknown, single relaxation, and all Helmholtz fail
+        // Schapery edge branches: empty input, single coupled cycle, and all Helmholtz fitters fail
         Mock<ISchaperyModelCalculator> schaperyCalcMock = new();
         Mock<IFunctionCurveFitter> failingFnFitter = new();
         failingFnFitter.Setup(f => f.TryFit(It.IsAny<MathematicalCurveFitInput>()))
             .Returns((MathematicalCurveFitInput _) => ("mock", (CurveFitInput?)null, new InvalidOperationException("fail")));
 
-        await using SchaperyRelaxationOnlyCurveFitterStep schaperySingle = new(
-            NullLogger<SchaperyRelaxationOnlyCurveFitterStep>.Instance,
+        ServiceCollection fnServices = new();
+        fnServices.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Logarithmic, (_, _) => failingFnFitter.Object);
+        fnServices.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => failingFnFitter.Object);
+        fnServices.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => failingFnFitter.Object);
+        ServiceProvider fnProvider = fnServices.BuildServiceProvider();
+        FunctionCurveFitterFactory fnFactory = new(new ServiceLocator(new InMemoryDynamicServiceProvider(fnProvider), fnProvider));
+
+        await using SchaperyCurveFitterStep schaperySingle = new(
+            NullLogger<SchaperyCurveFitterStep>.Instance,
             schaperyCalcMock.Object,
             fitterMock.Object,
-            failingFnFitter.Object,
-            failingFnFitter.Object,
-            failingFnFitter.Object,
+            goodnessOfFitCalculator,
             new FunctionFactory(),
+            fnFactory,
             0.90);
 
-        // Empty Unknown -> zero items
+        // Empty -> zero items
         List<MechanicalModelCurveFitOutput> emptyOut = [];
-        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync(new CurveSegment { Type = SegmentType.Unknown, TimePoints = [], ExperimentalStrain = [], ExperimentalStress = [] }))
+        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync([]))
             emptyOut.Add(item);
         Assert.Empty(emptyOut);
 
-        // Single relaxation -> strain.Length == 1 branch returns ConstantFunction
-        await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync(relaxation)) { }
+        // Single coupled cycle -> single ConsiderWithViscoelasticEffect output
         List<MechanicalModelCurveFitOutput> singleOut = [];
-        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync(new CurveSegment { Type = SegmentType.Unknown, TimePoints = [], ExperimentalStrain = [], ExperimentalStress = [] }))
+        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync([CurveCycle.Create([ramp, relaxation])]))
             singleOut.Add(item);
-        Assert.Equal(2, singleOut.Count);
+        Assert.Single(singleOut);
 
         // Multi-strain when all Helmholtz fitters fail -> throws InvalidOperationException
-        await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync(relaxation)) { }
-        await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync(relaxation with { ExperimentalStrain = [0.05, 0.05, 0.05] })) { }
+        CurveSegment rampHigher = ramp with { ExperimentalStrain = new double[] { 0.0, 0.05 } };
+        CurveSegment relaxHigher = relaxation with { ExperimentalStrain = new double[] { 0.05, 0.05, 0.05 } };
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
-            await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync(new CurveSegment { Type = SegmentType.Unknown, TimePoints = [], ExperimentalStrain = [], ExperimentalStress = [] }))
+            await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync([CurveCycle.Create([ramp, relaxation]), CurveCycle.Create([rampHigher, relaxHigher])]))
             {
             }
         });
+    }
+
+    /// <summary>
+    /// Verifies MaxwellCurveFitterStep recovers synthetic exponential relaxation parameters
+    /// and handles non-decaying initial-parameter fallback cleanly.
+    /// </summary>
+    [Fact]
+    public async Task MaxwellCurveFitterStep_RecoversRelaxationParametersAndSkipsNonRelaxationSegments()
+    {
+        MaxwellModelCalculator calculator = new(new GaussLegendreIntegration(), new MechanicalParameterConverter(), new BrentMethod(NullLogger<BrentMethod>.Instance));
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, goodnessOfFitCalculator, new CurveFitterSettings { Seed = 42 });
+
+        await using MaxwellCurveFitterStep step = new(calculator, fitter, goodnessOfFitCalculator, targetRSquared: 0.9999, confidenceLevel: 0.95);
+        Assert.Equal(nameof(MaxwellCurveFitterStep), step.Name);
+
+        // Synthetic Maxwell cycle generated analytically from σ + τ·σ̇ = η·ε̇ (independent of MaxwellModelCalculator):
+        // Stiffness = 200 MPa, Viscosity = 1000 MPa·s (tau = 5 s), strain = 0.04, rampDuration = 0.2 s
+        const double trueStiffness = 200.0;
+        const double trueViscosity = 1000.0;
+        const double tau = trueViscosity / trueStiffness;
+        const double heldStrain = 0.04;
+        const double rampDuration = 0.2;
+        const double strainRate = heldStrain / rampDuration;
+        double[] rampTimes = [0.0, 0.05, 0.1, 0.15, 0.2];
+        double[] rampStrains = [.. rampTimes.Select(t => strainRate * t)];
+        double[] rampStresses = [.. rampTimes.Select(t => trueViscosity * strainRate * (1.0 - Math.Exp(-t / tau)))];
+        CurveSegment rampSegment = new()
+        {
+            Type = SegmentType.Ramp,
+            TimePoints = rampTimes,
+            ExperimentalStrain = rampStrains,
+            ExperimentalStress = rampStresses
+        };
+
+        double[] times = [0.4, 0.8, 1.2, 1.8, 2.5, 3.5, 4.5, 6.0, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 25.0];
+        double[] strains = [.. Enumerable.Repeat(heldStrain, times.Length)];
+        double endRampStress = rampStresses[^1];
+        double[] stresses = [.. times.Select(t => endRampStress * Math.Exp(-(t - rampDuration) / tau))];
+
+        CurveSegment relaxationSegment = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = times,
+            ExperimentalStrain = strains,
+            ExperimentalStress = stresses
+        };
+
+        List<MechanicalModelCurveFitOutput> outputs = [];
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(CurveCycle.Create([rampSegment, relaxationSegment])))
+            outputs.Add(item);
+
+        Assert.Equal(2, outputs.Count);
+        MechanicalModelCurveFitOutput fit = outputs[1];
+        Assert.Equal(RampTimeConsideration.ConsiderWithViscoelasticEffect, fit.RampTimeConsideration);
+        MaxwellConstitutiveParameters recovered = Assert.IsType<MaxwellConstitutiveParameters>(fit.ConstitutiveParameters);
+        Assert.InRange(recovered.Stiffness, 194.0, 206.0);
+        Assert.InRange(recovered.Viscosity, 900.0, 1100.0);
+        Assert.True(fit.GoodnessOfFit.RSquared > 0.999);
+        Assert.Equal(2, fit.ConfidenceIntervals.Count);
+        Assert.Equal(nameof(MaxwellConstitutiveParameters.Stiffness), fit.ConfidenceIntervals[0].ParameterName);
+        Assert.Equal(nameof(MaxwellConstitutiveParameters.Viscosity), fit.ConfidenceIntervals[1].ParameterName);
+
+        // Also cover non-decaying stress fallback branch in EstimateInitialParameters (initialStress <= finalStress)
+        Mock<ICurveFitter> mockFitter = new();
+        mockFitter
+            .Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
+            .Returns((CurveFitInput inp) =>
+            {
+                _ = inp.Calculate(inp.InitialParameters, [inp.IndependentVariables[0].Span[0]]);
+                return new CurveFitOutput(
+                    [
+                        new ParameterConfidenceInterval(0, inp.InitialParameters[0], 0.0, 1000.0, 0.1, 0.95),
+                        new ParameterConfidenceInterval(1, inp.InitialParameters[1], 0.0, 10000.0, 0.1, 0.95)
+                    ],
+                    new GoodnessOfFitMetrics(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, inp.DependentVariable.Length, 2),
+                    1);
+            });
+
+        await using MaxwellCurveFitterStep fallbackStep = new(calculator, mockFitter.Object, goodnessOfFitCalculator, 0.90);
+        CurveSegment flatRelaxation = new()
+        {
+            Type = SegmentType.Relaxation,
+            TimePoints = new double[] { 5.0, 6.0, 7.0 },
+            ExperimentalStrain = new double[] { 0.02, 0.02, 0.02 },
+            ExperimentalStress = new double[] { 4.0, 4.0, 4.0 }
+        };
+
+        List<MechanicalModelCurveFitOutput> fallbackOutputs = [];
+        await foreach (MechanicalModelCurveFitOutput item in fallbackStep.ExecuteAsync(CurveCycle.Create([rampSegment, flatRelaxation])))
+            fallbackOutputs.Add(item);
+
+        Assert.Equal(2, fallbackOutputs.Count);
     }
 }

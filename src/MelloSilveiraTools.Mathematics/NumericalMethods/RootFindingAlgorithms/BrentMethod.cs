@@ -86,13 +86,13 @@ public class BrentMethod(ILogger<BrentMethod> logger) : RootFinding(logger)
     public override (double Root, double Error) FindRoot(RootFindingInput input, Func<double, double> function)
     {
         double previousEstimate = input.InitialPoint;
-        double currentEstimate = input.FinalPoint;
         double previousValue = function(previousEstimate);
-        if (previousValue == 0.0)
+        if (Math.Abs(previousValue) <= input.Tolerance)
             return (previousEstimate, previousValue);
 
+        double currentEstimate = input.FinalPoint;
         double currentValue = function(currentEstimate);
-        if (currentValue == 0.0)
+        if (Math.Abs(currentValue) <= input.Tolerance)
             return (currentEstimate, currentValue);
 
         if ((previousValue > 0.0 && currentValue > 0.0) || (previousValue < 0.0 && currentValue < 0.0))
@@ -126,7 +126,7 @@ public class BrentMethod(ILogger<BrentMethod> logger) : RootFinding(logger)
             double effectiveTolerance = 2.0 * MachineEpsilon * Math.Abs(currentEstimate) + 0.5 * input.Tolerance;
             double halfBracket = 0.5 * (contrapoint - currentEstimate);
 
-            if (Math.Abs(halfBracket) <= effectiveTolerance || currentValue == 0.0 || Math.Abs(currentValue) < input.Tolerance)
+            if (Math.Abs(halfBracket) <= effectiveTolerance || Math.Abs(currentValue) <= input.Tolerance)
                 return (currentEstimate, currentValue);
 
             if (Math.Abs(previousStepSize) >= effectiveTolerance && Math.Abs(previousValue) > Math.Abs(currentValue))

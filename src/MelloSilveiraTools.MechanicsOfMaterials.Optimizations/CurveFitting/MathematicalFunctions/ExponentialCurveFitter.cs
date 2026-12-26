@@ -5,8 +5,14 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions;
 
+/// <summary>
+/// Implements <see cref="IFunctionCurveFitter"/> for multi-term exponential functions
+/// using box-constrained non-linear regression via <see cref="ICurveFitter"/>.
+/// </summary>
+/// <param name="curveFitter">The underlying iterative curve fitting engine.</param>
 public sealed class ExponentialCurveFitter(ICurveFitter curveFitter) : IFunctionCurveFitter
 {
+    /// <inheritdoc />
     public SafeResult<CurveFitInput, CurveFitOutput> TryFit(MathematicalCurveFitInput input)
     {
         CurveFitInput? fitInput = null;

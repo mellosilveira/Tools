@@ -7,13 +7,14 @@ using MelloSilveiraTools.Core.Validators;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.Converters;
+using MelloSilveiraTools.Mathematics.Functions;
 using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
+using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
 using MelloSilveiraTools.MechanicsOfMaterials.Files;
 using MelloSilveiraTools.MechanicsOfMaterials.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
-using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity;
 using MelloSilveiraTools.MechanicsOfMaterials.Serializers.Json;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +30,7 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Commands.SpecimenAnalysis;
 /// <param name="calculatorFactory">Factory that constructs the compiled <see cref="IMechanicalModelCalculatorFacade"/> for the resolved model.</param>
 /// <param name="fileStorageService">Default file storage service used to persist generated CSV outputs.</param>
 /// <param name="repository">Repository for managing storage entry metadata.</param>
+/// <param name="parameterConverter">Converter translating displacement trajectories into continuum strain histories when executing <see cref="LoadResponseRelationship.ForceDisplacement"/> analyses.</param>
 /// <param name="serviceLocator">Service locator used to resolve the keyed <see cref="IMechanicalModelTypeResolver"/> and <see cref="IFileStorageService"/>.</param>
 public sealed class ExecuteSpecimenAnalysisCommand(
     ILogger<ExecuteSpecimenAnalysisCommand> logger,
@@ -36,6 +38,7 @@ public sealed class ExecuteSpecimenAnalysisCommand(
     IMechanicalModelCalculatorFactory calculatorFactory,
     IFileStorageService fileStorageService,
     IRepository repository,
+    IMechanicalParameterConverter parameterConverter,
     ServiceLocator serviceLocator)
     : CommandBaseWithData<ExecuteSpecimenAnalysisRequest, ExecuteSpecimenAnalysisResultData>(validator)
 {
@@ -92,7 +95,7 @@ public sealed class ExecuteSpecimenAnalysisCommand(
         return new ExecuteSpecimenAnalysisResultData(deltaOutput, asymptoteTime, outputMetadataEntityId);
     }
 
-    private static GenericMechanicalModelInput BuildInput(ExecuteSpecimenAnalysisRequest request, string identifier, ConstitutiveParameters constitutiveParameters)
+    private GenericMechanicalModelInput BuildInput(ExecuteSpecimenAnalysisRequest request, string identifier, ConstitutiveParameters constitutiveParameters)
     {
         SpecimenParameter? specimen = request.Specimen is null
             ? null
@@ -107,7 +110,16 @@ public sealed class ExecuteSpecimenAnalysisCommand(
         MechanicalParameter independentParameter = request.AnalysisParameter.IndependentMechanicalParameter;
         MechanicalParameter dependentParameter = new(request.AnalysisParameter.InitialDependentMechanicalParameterValue);
 
-        GenericMechanicalModelInput baseInput = new()
+        (MechanicalParameter strain, MechanicalParameter stress) = request.LoadResponseRelationship switch
+        {
+            LoadResponseRelationship.StressStrain => (independentParameter, dependentParameter),
+            LoadResponseRelationship.ForceDisplacement => (
+                ConvertDisplacementParameterToStrain(specimen!, independentParameter),
+                new MechanicalParameter(parameterConverter.CalculateStressFromForce(specimen!, request.AnalysisParameter.InitialDependentMechanicalParameterValue))),
+            _ => throw new ArgumentOutOfRangeException(nameof(request), $"Unsupported load response relationship: {request.LoadResponseRelationship}.")
+        };
+
+        return new GenericMechanicalModelInput
         {
             Identifier = identifier,
             MechanicalModelName = request.MechanicalModelName,
@@ -117,18 +129,30 @@ public sealed class ExecuteSpecimenAnalysisCommand(
             RampTimeConsideration = request.RampTimeConsideration,
             RampTime = request.RampTime,
             TimeStep = request.TimeStep,
+            Strain = strain,
+            Stress = stress,
             Specimen = specimen,
             ConstitutiveParameters = constitutiveParameters
         };
+    }
 
-        return (request.LoadResponseRelationship, request.ViscoelasticEffect) switch
-        {
-            (LoadResponseRelationship.StressStrain, ViscoelasticEffect.Relaxation) => baseInput with { Strain = independentParameter, Stress = dependentParameter },
-            (LoadResponseRelationship.StressStrain, ViscoelasticEffect.Creep) => baseInput with { Strain = dependentParameter, Stress = independentParameter },
-            (LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Relaxation) => baseInput with { Displacement = independentParameter, Force = dependentParameter },
-            (LoadResponseRelationship.ForceDisplacement, ViscoelasticEffect.Creep) => baseInput with { Displacement = dependentParameter, Force = independentParameter },
-            _ => throw new ArgumentOutOfRangeException(nameof(request), $"Unsupported combination: {request.LoadResponseRelationship} and {request.ViscoelasticEffect}.")
-        };
+    private MechanicalParameter ConvertDisplacementParameterToStrain(SpecimenParameter specimen, MechanicalParameter displacementParameter)
+    {
+        double initialStrain = parameterConverter.CalculateStrainFromDisplacement(specimen, displacementParameter.InitialValue);
+        if (displacementParameter.Expression is null)
+            return new MechanicalParameter(initialStrain);
+
+        GenericFunction strainDeltaExpression = new(
+            displacementParameter.Expression.InitialVariableValue,
+            displacementParameter.Expression.FinalVariableValue,
+            time => parameterConverter.CalculateStrainFromDisplacement(specimen, displacementParameter.CalculateValue(time)) - initialStrain,
+            time =>
+            {
+                (double displacement, double displacementDerivative) = displacementParameter.CalculateValueAndDerivative(time);
+                return parameterConverter.CalculateStrainDerivativeFromDisplacement(specimen, displacement, displacementDerivative);
+            });
+
+        return new MechanicalParameter(initialStrain, strainDeltaExpression);
     }
 
     private static bool HasReachedAsymptote(MechanicalModelOutput lastOutput, MechanicalModelOutput currentOutput, int threshold, ref int asymptoteCount)

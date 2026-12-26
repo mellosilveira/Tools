@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using Microsoft.Extensions.Logging;
 
@@ -9,8 +10,12 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Alg
 /// adaptive Differential Evolution (<c>mindf</c> GDEMO) with deterministic pseudo-random seeding.
 /// </summary>
 /// <param name="logger">The logger instance for diagnostics and reporting.</param>
+/// <param name="goodnessOfFitCalculator">Calculator used for total sum of squares (<c>TSS</c>) and coefficient of determination (<c>R²</c>).</param>
 /// <param name="settings">Curve fitter configuration settings including deterministic seed.</param>
-public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSettings settings) : CurveFitterBase
+public class AlglibCurveFitter(
+    ILogger<AlglibCurveFitter> logger,
+    IGoodnessOfFitCalculator goodnessOfFitCalculator,
+    CurveFitterSettings settings) : CurveFitterBase(goodnessOfFitCalculator)
 {
     /// <inheritdoc />
     public override CurveFitOutput Fit(CurveFitInput input) => (input.Profile, input.ValidateParameters) switch
@@ -20,29 +25,48 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         _ => throw new ArgumentOutOfRangeException(nameof(input), input.Profile, "Unsupported curve fit profile.")
     };
 
+    /// <inheritdoc />
+    protected override double CalculateStudentTCriticalValue(int degreesOfFreedom, double probability) => alglib.invstudenttdistribution(degreesOfFreedom, probability);
+
     /// <summary>
-    /// Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>).
+    /// Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>) and computes parameter confidence intervals.
     /// </summary>
     private CurveFitOutput FitStandard(CurveFitInput input)
     {
+        (double[] workingParameters, double finalRss, int iterations) = FitStandardCore(input);
+        return CreateCurveFitOutput(input, workingParameters, finalRss, iterations);
+    }
+
+    /// <summary>
+    /// Executes local gradient-based optimization using ALGLIB's bounded L-BFGS solver (<c>minbleic</c>)
+    /// without computing parameter confidence intervals or goodness-of-fit metrics.
+    /// </summary>
+    private (double[] Parameters, double ResidualSumOfSquares, int Iterations) FitStandardCore(CurveFitInput input)
+    {
         double[] workingParameters = (double[])input.InitialParameters.Clone();
+        double[] parameterScales = new double[workingParameters.Length];
+        for (int i = 0; i < workingParameters.Length; i++)
+        {
+            double absParam = Math.Abs(workingParameters[i]);
+            parameterScales[i] = Math.Max(absParam, 1e-3);
+        }
 
         alglib.minbleiccreate(workingParameters, out alglib.minbleicstate optimizerState);
         alglib.minbleicsetbc(optimizerState, input.LowerBounds, input.UpperBounds);
+        alglib.minbleicsetscale(optimizerState, parameterScales);
         alglib.minbleicsetcond(optimizerState, input.Tolerance, input.Tolerance, input.Tolerance, input.MaxIterations);
         alglib.minbleicoptimize(optimizerState, (double[] currentParameters, ref double objectiveFunctionValue, double[] gradientVector, object callbackContext) =>
         {
             objectiveFunctionValue = CalculateObjectiveFunction(input, currentParameters);
             double[] computedGradientVector = CalculateNumericalGradient(input, currentParameters);
             Array.Copy(computedGradientVector, gradientVector, currentParameters.Length);
-        }, null!, null!);
+        }, null, null);
         alglib.minbleicresults(optimizerState, out workingParameters, out alglib.minbleicreport optimizerReport);
 
         if (optimizerReport.terminationtype > 0)
         {
-            double rSquared = CalculateRSquared(input, workingParameters);
-            ParameterConfidenceInterval[] parameters = CalculateConfidenceIntervals(input, workingParameters, optimizerState.f);
-            return new CurveFitOutput(parameters, optimizerState.f, rSquared, optimizerReport.iterationscount);
+            double finalRss = CalculateObjectiveFunction(input, workingParameters);
+            return (workingParameters, finalRss, optimizerReport.iterationscount);
         }
 
         logger.LogWarning("Failed to fit curve using ALGLIB (minbleic). Report: {@Report}", optimizerReport);
@@ -52,7 +76,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
     /// <summary>
     /// Executes derivative-free global optimization using ALGLIB's GDEMO (adaptive Differential Evolution / SHADE, <c>mindf</c>)
     /// with box bounds and short-circuit rejection (penalty barrier 1e12) for arbitrary non-linear parameter rules,
-    /// followed by a secondary local gradient polish (<c>FitStandard</c>) from the best found solution.
+    /// followed by a secondary local gradient polish (<c>FitStandardCore</c>) from the best found solution.
     /// </summary>
     private CurveFitOutput FitRuleConstrained(CurveFitInput input)
     {
@@ -65,7 +89,13 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         int seed = settings.Seed;
         alglib.mindfsetseed(optimizerState, seed);
 
-        double[] parameterScales = [.. Enumerable.Repeat(1.0, parameterCount)];
+        double[] parameterScales = new double[parameterCount];
+        for (int i = 0; i < parameterCount; i++)
+        {
+            double absParam = Math.Abs(workingParameters[i]);
+            parameterScales[i] = Math.Max(absParam, 1e-3);
+        }
+
         alglib.mindfsetscale(optimizerState, parameterScales);
 
         int populationSize = input.PopulationMultiplier * parameterCount;
@@ -73,49 +103,62 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
 
         alglib.mindfoptimize(optimizerState, (double[] currentParameters, double[] objectiveFunctionValues, object callbackContext) =>
         {
-            objectiveFunctionValues[0] = input.ValidateParameters != null && !input.ValidateParameters(currentParameters)
-                ? 1e12
-                : CalculateObjectiveFunction(input, currentParameters);
-        }, null!, null!);
+            if (input.ValidateParameters != null && !input.ValidateParameters(currentParameters))
+            {
+                objectiveFunctionValues[0] = 1e12;
+                return;
+            }
+
+            double rss = CalculateObjectiveFunction(input, currentParameters);
+            objectiveFunctionValues[0] = double.IsFinite(rss) ? rss : 1e12;
+        }, null, null);
 
         alglib.mindfresults(optimizerState, out workingParameters, out alglib.mindfreport optimizerReport);
 
         if (optimizerReport.terminationtype > 0)
         {
-            double gdemoError = CalculateObjectiveFunction(input, workingParameters);
+            double winningRss = CalculateObjectiveFunction(input, workingParameters);
+            double[] winningParameters = workingParameters;
+            int winningIterations = optimizerReport.iterationscount;
+
             try
             {
                 // Secondary local polish phase using L-BFGS initialized at the global optimum found by GDEMO.
                 CurveFitInput polishInput = input with { InitialParameters = (double[])workingParameters.Clone() };
-                CurveFitOutput polished = FitStandard(polishInput);
+                (double[] polishedParams, double polishedRss, int polishIterations) = FitStandardCore(polishInput);
 
-                // Strictly ensure polished parameters satisfy validation constraints and improve objective function error
-                if ((input.ValidateParameters == null || input.ValidateParameters(polished.OptimizedParameters)) && polished.FinalError < gdemoError)
-                    return polished;
+                // Strictly ensure polished parameters satisfy validation constraints and improve objective function RSS
+                if ((input.ValidateParameters == null || input.ValidateParameters(polishedParams)) && polishedRss < winningRss)
+                {
+                    winningParameters = polishedParams;
+                    winningRss = polishedRss;
+                    winningIterations = polishIterations;
+                }
             }
-            // Fall back to GDEMO global result if local gradient polish faults
             catch (Exception ex)
             {
                 // Fall back to GDEMO global result if local gradient polish faults
                 logger.LogDebug(ex, "Local gradient polish failed after ALGLIB GDEMO optimization; retaining global optimum.");
             }
 
-            double rSquared = CalculateRSquared(input, workingParameters);
-            ParameterConfidenceInterval[] parameters = CalculateConfidenceIntervals(input, workingParameters, gdemoError);
-            return new CurveFitOutput(parameters, gdemoError, rSquared, optimizerReport.iterationscount);
+            return CreateCurveFitOutput(input, winningParameters, winningRss, winningIterations);
         }
 
         logger.LogWarning("Failed to fit curve using ALGLIB (mindf GDEMO). Report: {@Report}", optimizerReport);
         throw new InvalidOperationException($"Failed to fit curve using ALGLIB (mindf GDEMO). Termination type: {optimizerReport.terminationtype}. Iterations: {optimizerReport.iterationscount}");
     }
 
+    private CurveFitOutput CreateCurveFitOutput(CurveFitInput input, double[] parameters, double residualSumOfSquares, int iterations)
+    {
+        GoodnessOfFitMetrics metrics = GoodnessOfFitCalculator.CalculateFromResidualSumOfSquares(residualSumOfSquares, input.DependentVariable, parameters.Length);
+        ParameterConfidenceInterval[] confidenceIntervals = CalculateConfidenceIntervals(input, parameters, residualSumOfSquares);
+        return new CurveFitOutput(confidenceIntervals, metrics, iterations);
+    }
+
     /// <summary>
-    /// Computes statistical parameter confidence intervals using ALGLIB matrix inversion and Student-t distribution routines.
+    /// Computes statistical parameter confidence intervals using ALGLIB matrix inversion and the shared base builder.
     /// </summary>
-    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(
-        CurveFitInput input,
-        double[] optimizedParameters,
-        double finalError)
+    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(CurveFitInput input, double[] optimizedParameters, double residualSumOfSquares)
     {
         int parameterCount = optimizedParameters.Length;
         int sampleCount = input.DependentVariable.Length;
@@ -123,21 +166,7 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         double confidenceLevel = input.ConfidenceLevel;
 
         if (degreesOfFreedom <= 0 || sampleCount == 0)
-        {
-            ParameterConfidenceInterval[] fallback = new ParameterConfidenceInterval[parameterCount];
-            for (int i = 0; i < parameterCount; i++)
-            {
-                fallback[i] = new ParameterConfidenceInterval(
-                    i,
-                    optimizedParameters[i],
-                    optimizedParameters[i],
-                    optimizedParameters[i],
-                    0.0,
-                    confidenceLevel);
-            }
-
-            return fallback;
-        }
+            return CreateZeroWidthConfidenceIntervals(optimizedParameters, confidenceLevel);
 
         double[,] jacobian = CalculateNumericalJacobian(input, optimizedParameters);
         double[,] jtj = new double[parameterCount, parameterCount];
@@ -152,6 +181,9 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
                     sum += jacobian[i, r] * jacobian[i, c];
                 }
 
+                if (!double.IsFinite(sum))
+                    return CreateZeroWidthConfidenceIntervals(optimizedParameters, confidenceLevel);
+
                 jtj[r, c] = sum;
                 jtj[c, r] = sum;
             }
@@ -160,31 +192,13 @@ public class AlglibCurveFitter(ILogger<AlglibCurveFitter> logger, CurveFitterSet
         double[,] invJtj = (double[,])jtj.Clone();
         alglib.rmatrixinverse(invJtj, parameterCount, out alglib.matinvreport invReport);
 
-        double sSquared = Math.Max(0.0, finalError / degreesOfFreedom);
-        double alpha = 1.0 - confidenceLevel;
-        double pStudent = 1.0 - (alpha / 2.0);
-        double tCrit = alglib.invstudenttdistribution(degreesOfFreedom, pStudent);
+        if (invReport.terminationtype <= 0)
+            return CreateZeroWidthConfidenceIntervals(optimizedParameters, confidenceLevel);
 
-        ParameterConfidenceInterval[] intervals = new ParameterConfidenceInterval[parameterCount];
+        double[] diagonalInvJtJ = new double[parameterCount];
         for (int j = 0; j < parameterCount; j++)
-        {
-            double variance = invReport.terminationtype > 0
-               ? Math.Max(0.0, invJtj[j, j] * sSquared)
-               : 0.0;
+            diagonalInvJtJ[j] = invJtj[j, j];
 
-            double standardError = Math.Sqrt(variance);
-            double marginOfError = tCrit * standardError;
-            double paramVal = optimizedParameters[j];
-
-            intervals[j] = new ParameterConfidenceInterval(
-                j,
-                paramVal,
-                paramVal - marginOfError,
-                paramVal + marginOfError,
-                standardError,
-                confidenceLevel);
-        }
-
-        return intervals;
+        return BuildConfidenceIntervals(optimizedParameters, diagonalInvJtJ, residualSumOfSquares, sampleCount, confidenceLevel);
     }
 }

@@ -114,10 +114,8 @@ public sealed class MathematicalFunctionsTests
     }
 
     [Fact]
-    public void PowerLaw_ValidatesCoefficientLengthAndExecutesDerivativeAndIntegral()
+    public void PowerLaw_ExecutesValueDerivativeAndIntegral()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PowerLaw([1.0]));
-
         PowerLaw p1 = new([2.0, 3.0], 1.0, 5.0);
         Assert.Equal(2.0 * Math.Pow(2.0, -3.0), p1.Calculate(2.0), 10);
 

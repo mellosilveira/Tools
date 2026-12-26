@@ -1,4 +1,4 @@
-using MelloSilveiraTools.Mathematics.Models.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics;
 
 namespace MelloSilveiraTools.Mathematics.Models;
 

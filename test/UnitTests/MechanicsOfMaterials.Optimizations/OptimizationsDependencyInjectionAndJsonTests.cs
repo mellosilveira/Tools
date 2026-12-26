@@ -6,6 +6,9 @@ using MelloSilveiraTools.Core.ResiliencePipelines;
 using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
+using MelloSilveiraTools.Mathematics.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations;
@@ -20,6 +23,7 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Fac
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Entities;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.Models.Range;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.SensitivityAnalyses.ParametricSweep.Commands.Process;
@@ -75,12 +79,17 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         emptyServices.AddOptimizationsServices();
         ServiceProvider emptyProvider = emptyServices.BuildServiceProvider();
         Assert.Null(emptyProvider.GetService<ICurveFitter>());
-        Assert.Null(emptyProvider.GetService<IMechanicalModelStepFactory>());
+        Assert.Null(emptyProvider.GetService<MechanicalModelStepFactory>());
 
         ServiceCollection services = new();
         services.AddLogging();
         services.AddCoreServices(DefaultResilience);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(Mock.Of<IRepository>());
         services.AddSingleton(Mock.Of<IFileStorageService>());
@@ -94,8 +103,12 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         Assert.IsType<MathNetCurveFitter>(provider.GetRequiredService<ICurveFitter>());
         Assert.IsType<AlglibCurveFitter>(provider.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.Alglib));
         Assert.IsType<MathNetCurveFitter>(provider.GetRequiredKeyedService<ICurveFitter>(CurveFitterType.MathNet));
-        Assert.IsType<MechanicalModelStepFactory>(provider.GetRequiredService<IMechanicalModelStepFactory>());
+        Assert.IsType<MechanicalModelStepFactory>(provider.GetRequiredService<MechanicalModelStepFactory>());
         Assert.IsType<PronySeriesCurveFitter>(provider.GetRequiredKeyedService<IMathExpressionCurveFitter>(MathExpressionType.PronySeries));
+        FunctionCurveFitterFactory functionFitterFactory = provider.GetRequiredService<FunctionCurveFitterFactory>();
+        Assert.IsType<LogarithmicCurveFitter>(functionFitterFactory.Create(FunctionType.Logarithmic));
+        Assert.IsType<ExponentialCurveFitter>(functionFitterFactory.Create(FunctionType.Exponential));
+        Assert.IsType<PolynomialCurveFitter>(functionFitterFactory.Create(FunctionType.Polynomial));
         Assert.IsType<LogarithmicCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Logarithmic));
         Assert.IsType<ExponentialCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Exponential));
         Assert.IsType<PolynomialCurveFitter>(provider.GetRequiredKeyedService<IFunctionCurveFitter>(FunctionType.Polynomial));
@@ -107,6 +120,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         Assert.NotNull(provider.GetRequiredService<ExecuteParametricSweepPipeline>());
         Assert.NotNull(provider.GetRequiredService<ExecuteParametricSweepFromExperimentalDataCommand>());
         Assert.IsType<ParametricSweepPipeline>(provider.GetRequiredService<IPipeline<ParametricSweepPipelineInput, string>>());
+        Assert.IsType<MaxwellParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Maxwell)));
         Assert.IsType<FungParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Fung)));
         Assert.IsType<SimplifiedFungParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.SimplifiedFung)));
         Assert.IsType<SchaperyParametricSweepGeneratorStep>(provider.GetRequiredKeyedService<IParametricSweepGeneratorStep>(nameof(MechanicalModel.Schapery)));
@@ -228,7 +242,12 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddCoreServices(DefaultResilience);
-        services.AddMathematicsServices();
+        services.AddMathematicsServices(new MathematicsSettings
+        {
+            DefaultRootFindingAlgorithm = RootFindingAlgorithm.BrentMethod,
+            DefaultDifferentialEquationMethodType = DifferentialEquationMethodType.NewmarkBeta,
+            DefaultIntegrationMethodType = IntegrationMethodType.GaussLegendre
+        });
         services.AddMechanicsOfMaterialsServices(addMechanicalModels: true);
         services.AddSingleton(repoMock.Object);
         services.AddSingleton(storageMock.Object);
@@ -246,7 +265,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             StrainFileLocation = "strain.csv",
             StressFileLocation = "stress.csv",
             MechanicalModelName = nameof(MechanicalModel.Fung),
-            TargetSegments = [SegmentType.Relaxation],
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType = CurveFitterType.Alglib,
             TargetRSquared = 0.9,
             ConfidenceLevel = 0.95,
@@ -290,68 +309,60 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             .Returns((CurveFitInput inp) =>
             {
                 _ = inp.ValidateParameters?.Invoke(inp.InitialParameters);
-                double[] xSample = [.. inp.IndependentVariables.Select(v => v[0])];
+                double[] xSample = [.. inp.IndependentVariables.Select(v => v.Span[0])];
                 _ = inp.Calculate(inp.InitialParameters, xSample);
                 List<ParameterConfidenceInterval> cis = [.. inp.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v, v, v, 0.0, 0.95))];
-                return new CurveFitOutput(cis, 0.001, 0.99, 5);
-            });
-
-        Mock<IMathExpressionCurveFitter> fastPronyMock = new();
-        fastPronyMock
-            .Setup(f => f.Fit(It.IsAny<MathematicalCurveFitInput>()))
-            .Returns((MathematicalCurveFitInput inp) =>
-            {
-                _ = inp.ValidateParameters?.Invoke(inp.InitialParameters!);
-                _ = inp.ValidateParameters?.Invoke([0.5, 0.2, -0.5, 0.15, -0.1, 0.15, -0.01]);
-                List<ParameterConfidenceInterval> cis = [.. inp.InitialParameters!.Select((v, idx) => new ParameterConfidenceInterval(idx, v, v, v, 0.0, 0.95))];
-                return new CurveFitOutput(cis, 0.001, 0.99, 5);
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.99, 0.98, Math.Sqrt(0.001 / inp.DependentVariable.Length), 0.0, 0.0, 0.001, 0.1, inp.DependentVariable.Length, inp.InitialParameters.Length),
+                    5);
             });
 
         CurveSegment rampSeg = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.05],
-            ExperimentalStress = [0.0, 10.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.05 },
+            ExperimentalStress = new double[] { 0.0, 10.0 }
         };
         CurveSegment zeroSpanRampSeg = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [1.0],
-            ExperimentalStrain = [0.05],
-            ExperimentalStress = [10.0]
+            TimePoints = new double[] { 1.0 },
+            ExperimentalStrain = new double[] { 0.05 },
+            ExperimentalStress = new double[] { 10.0 }
         };
         CurveSegment relaxSeg = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 2.0, 5.0, 10.0],
-            ExperimentalStrain = [0.05, 0.05, 0.05, 0.05],
-            ExperimentalStress = [10.0, 8.0, 7.0, 6.5]
+            TimePoints = new double[] { 1.0, 2.0, 5.0, 10.0 },
+            ExperimentalStrain = new double[] { 0.05, 0.05, 0.05, 0.05 },
+            ExperimentalStress = new double[] { 10.0, 8.0, 7.0, 6.5 }
         };
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung.FungRelaxationOnlyCurveFitterStep fungStep = new(
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
+        FungCurveFitterStep fungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator>(),
             fastFitterMock.Object,
+            goodnessOfFitCalculator,
             0.9,
             0.95);
 
-        await foreach (MechanicalModelCurveFitOutput _ in fungStep.ExecuteAsync(rampSeg)) { }
         List<MechanicalModelCurveFitOutput> fungRampOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(relaxSeg))
+        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(CurveCycle.Create([rampSeg, relaxSeg])))
             fungRampOutputs.Add(item);
-        Assert.Equal(2, fungRampOutputs.Count);
+        Assert.Equal(3, fungRampOutputs.Count);
 
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.SimplifiedFungRelaxationOnlyCurveFitterStep simpFungStep = new(
+        SimplifiedFungCurveFitterStep simpFungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator>(),
             fastFitterMock.Object,
-            fastPronyMock.Object,
+            goodnessOfFitCalculator,
             0.9,
             0.95);
 
-        await foreach (MechanicalModelCurveFitOutput _ in simpFungStep.ExecuteAsync(zeroSpanRampSeg)) { }
         List<MechanicalModelCurveFitOutput> simpFungRampOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in simpFungStep.ExecuteAsync(relaxSeg))
+        await foreach (MechanicalModelCurveFitOutput item in simpFungStep.ExecuteAsync(CurveCycle.Create([zeroSpanRampSeg, relaxSeg])))
             simpFungRampOutputs.Add(item);
-        Assert.Equal(2, simpFungRampOutputs.Count);
+        Assert.Equal(3, simpFungRampOutputs.Count);
     }
 }

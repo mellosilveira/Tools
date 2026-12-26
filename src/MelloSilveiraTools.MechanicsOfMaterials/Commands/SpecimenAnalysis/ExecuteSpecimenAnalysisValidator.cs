@@ -41,7 +41,7 @@ public sealed class ExecuteSpecimenAnalysisValidator : IValidator<ExecuteSpecime
                 .AddErrorIfNegativeOrZero(value.Specimen.InitialLengthInMillimeters, "Specimen InitialLengthInMillimeters must be greater than zero.")
                 .AddErrorIfNullOrWhiteSpace(value.Specimen.InitialAngleAsString, "Specimen InitialAngleAsString is required.")
                 .AddErrorIf(
-                    !string.IsNullOrWhiteSpace(value.Specimen.InitialAngleAsString) && !Vector3D.TryParse(value.Specimen.InitialAngleAsString, out _), 
+                    !string.IsNullOrWhiteSpace(value.Specimen.InitialAngleAsString) && !Vector3D.TryParse(value.Specimen.InitialAngleAsString, out _),
                     "Specimen InitialAngleAsString must be a valid comma-separated 3D vector (e.g. '0,0,0').");
         }
 

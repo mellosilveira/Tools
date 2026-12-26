@@ -5,7 +5,6 @@ using MelloSilveiraTools.Core.Files.Providers;
 using MelloSilveiraTools.Core.Files.Providers.Local;
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Core.ResiliencePipelines;
-using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Plugins;
 using MelloSilveiraTools.Plugins.Application.Commands.Upload;
 using MelloSilveiraTools.Plugins.Infrastructure;
@@ -14,7 +13,6 @@ using MelloSilveiraTools.Plugins.Infrastructure.Persistences;
 using MelloSilveiraTools.Plugins.Infrastructure.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Polly;
 
 namespace AcceptanceTests.Plugins;

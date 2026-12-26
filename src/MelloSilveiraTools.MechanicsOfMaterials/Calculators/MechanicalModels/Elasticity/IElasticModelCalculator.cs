@@ -15,13 +15,5 @@ public interface IElasticModelCalculator : IMechanicalModelCalculator<ElasticCon
     /// <param name="input">The elastic constitutive parameters.</param>
     /// <param name="time">Unit: s (second).</param>
     /// <returns>The calculated structural stiffness.</returns>
-    double CalculateStiffnessThroughDisplacement(MechanicalModelInput<ElasticConstitutiveParameters> input, double time);
-
-    /// <summary>
-    /// Calculates the stiffness based on force.
-    /// </summary>
-    /// <param name="input">The elastic constitutive parameters.</param>
-    /// <param name="time">Unit: s (second).</param>
-    /// <returns>The calculated structural stiffness.</returns>
-    double CalculateStiffnessThroughForce(MechanicalModelInput<ElasticConstitutiveParameters> input, double time);
+    double CalculateStiffness(MechanicalModelInput<ElasticConstitutiveParameters> input, double time);
 }

@@ -8,6 +8,7 @@ using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Factories;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps;
@@ -33,7 +34,7 @@ public sealed class ExperimentalDataProcessingPipeline(
     IDifferentiation differentiation,
     IFileStorageService fileStorageService,
     IMechanicalModelCalculatorFactory mechanicalModelCalculatorFactory,
-    IMechanicalModelStepFactory mechanicalModelStepFactory,
+    MechanicalModelStepFactory mechanicalModelStepFactory,
     IRepository repository,
     PipelineFactory pipelineFactory,
     ServiceLocator serviceLocator,
@@ -53,17 +54,17 @@ public sealed class ExperimentalDataProcessingPipeline(
             IMechanicalModelTypeResolver mechanicalModelTypeResolver = serviceLocator.GetRequiredKeyedService<IMechanicalModelTypeResolver>(input.MechanicalModelName);
 
             ExperimentalDataSegmenterStep segmenterStep = new(loggerFactory.CreateLogger<ExperimentalDataSegmenterStep>(), differentiation, fileStorageService);
-            (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier).ConfigureAwait(false);
+            (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier, cancellationToken).ConfigureAwait(false);
             ExperimentalDataDownsamplerStep downsamplerStep = new(input.DownsamplingSkipTimeStep);
-            CurveSegmentBuilderStep curveSegmentBuilderStep = new();
-            IMechanicalModelCurveFitterStep curveFitterStep = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.TargetSegments, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel);
+            CurveCycleBuilderStep curveCycleBuilderStep = new();
+            IMechanicalModelCurveFitterStep curveFitterStep = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel, input.CoarseTimeStepScales);
             CurveFitOutputIdentifierBuilderStep curveFitOutputIdentifierBuilderStep = new();
             MechanicalModelSimulationStep mechanicalModelSimulationStep = new(fileStorageService, mechanicalModelTypeResolver, mechanicalModelCalculatorFactory, input.Identifier, input.SimulationTimeStep, input.FinalSimulationTime, input.AsymptoteConsecutivePointsThreshold);
             CurveFitOutputPersistenceStep curveFitPersistenceStep = new(loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(), repository, input.Identifier, input.MechanicalModelName);
             MechanicalModelOutputPersistenceStep mechanicalModelOutputPersistenceStep = new(loggerFactory.CreateLogger<MechanicalModelOutputPersistenceStep>(), fileStorageService, repository, input.Identifier, input.MechanicalModelName);
 
             PipelineStepOptions fileWriterOptions = ResolveSequentialStepOptions(logger, nameof(ExperimentalDataFileWriterStep), settings.FileWriterOptions);
-            PipelineStepOptions segmentBuilderOptions = ResolveSequentialStepOptions(logger, nameof(CurveSegmentBuilderStep), settings.SegmentBuilderOptions);
+            PipelineStepOptions segmentBuilderOptions = ResolveSequentialStepOptions(logger, nameof(CurveCycleBuilderStep), settings.SegmentBuilderOptions);
             PipelineStepOptions curveFitterOptions = ResolveSequentialStepOptions(logger, curveFitterStep.GetType().Name, settings.CurveFitterOptions);
 
             IDataflowPipeline<ExperimentalDataSegmenterInput> pipeline = pipelineFactory
@@ -72,8 +73,16 @@ public sealed class ExperimentalDataProcessingPipeline(
                 .AddStep(segmenterStep, settings.SegmenterOptions)
                 .AddBroadcastStep(experimentalDataFileWriterStep, options: fileWriterOptions)
                 .AddStep(downsamplerStep, PipelineStepOptions.Synchronous)
-                .AddStep(curveSegmentBuilderStep, segmentBuilderOptions)
-                .AddStep(curveFitterStep, curveFitterOptions)
+                .AddStep(curveCycleBuilderStep, segmentBuilderOptions)
+                .AddDataMapping(cycle => cycle.Filter(input.TargetSegments), segmentBuilderOptions)
+                .AddFilterStep(static cycle => cycle is not null, segmentBuilderOptions)
+                .AddDataMapping(static cycle => cycle!, segmentBuilderOptions)
+                .Apply(branch => curveFitterStep switch
+                {
+                    ISingleCycleCurveFitterStep single => branch.AddStep(single, curveFitterOptions),
+                    IMultiCycleCurveFitterStep multi => branch.AddCollectAllStep(segmentBuilderOptions).AddStep(multi, curveFitterOptions),
+                    _ => throw new NotSupportedException($"Unsupported curve fitter step '{curveFitterStep.GetType().Name}'.")
+                })
                 .Fork(
                     originalBranch => originalBranch,
                     identifierBranch => identifierBranch.AddStep(curveFitOutputIdentifierBuilderStep),
@@ -113,10 +122,7 @@ public sealed class ExperimentalDataProcessingPipeline(
         }
     }
 
-    private static PipelineStepOptions ResolveSequentialStepOptions(
-        ILogger logger,
-        string stepName,
-        PipelineStepOptions options)
+    private static PipelineStepOptions ResolveSequentialStepOptions(ILogger logger, string stepName, PipelineStepOptions options)
     {
         if (options.MaxWorkers != 1 || !options.KeepOrder)
         {

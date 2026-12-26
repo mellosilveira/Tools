@@ -155,7 +155,7 @@ public static class ClassExtensions
                 continue;
 
             string tableAlias = filterColumnAttribute.TableName is null
-                ? filterAttribute.TableDefinition!.Alias
+                ? filterAttribute.TableDefinition.Alias
                 : filterAttribute.JoinTablesDefinition[filterColumnAttribute.TableName].Alias;
 
             string columnName = (filterColumnAttribute.PropertyName ?? property.Name).ToSnakeCase();

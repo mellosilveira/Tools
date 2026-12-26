@@ -74,7 +74,7 @@
             <param name="readStorageEntriesCommand">Command used to check for already-uploaded sample files for idempotency.</param>
             <param name="settings">Host settings carrying superuser credentials and sample-seeding flags.</param>
         </member>
-        <member name="M:MelloSilveiraTools.WebApi.Host.Services.SampleDatasetsStartupSeeder.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Host.Services.SampleDatasetsStartupSeeder},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Security.ICurrentUserProvider,MelloSilveiraTools.Core.Services.Encryption.IEncryptionService,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create.AddStorageEntryCommand,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesCommand,MelloSilveiraTools.WebApi.Host.Settings)">
+        <member name="M:MelloSilveiraTools.WebApi.Host.Services.SampleDatasetsStartupSeeder.#ctor(Microsoft.Extensions.Logging.ILogger{MelloSilveiraTools.WebApi.Host.Services.SampleDatasetsStartupSeeder},MelloSilveiraTools.Database.Repositories.IRepository,MelloSilveiraTools.Core.Security.ICurrentUserProvider,MelloSilveiraTools.Core.Services.Encryption.IEncryptionService,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add.AddStorageEntryCommand,MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read.ReadStorageEntriesCommand,MelloSilveiraTools.WebApi.Host.Settings)">
             <summary>
             Hosted service that bootstraps the configured superuser account on startup and,
             when <see cref="P:MelloSilveiraTools.WebApi.Host.Settings.UploadSampleDatasetsOnStartup"/> is enabled, uploads bundled CSV files
@@ -188,12 +188,17 @@
         </member>
         <member name="P:MelloSilveiraTools.WebApi.Host.Settings.Email">
             <summary>
-            Gets optional SMTP email service settings.
+            Gets SMTP email service settings.
             </summary>
         </member>
         <member name="P:MelloSilveiraTools.WebApi.Host.Settings.Logger">
             <summary>
-            Gets optional Serilog multi-sink logger settings.
+            Gets Serilog multi-sink logger settings.
+            </summary>
+        </member>
+        <member name="P:MelloSilveiraTools.WebApi.Host.Settings.Mathematics">
+            <summary>
+            Gets the mathematics settings.
             </summary>
         </member>
         <member name="M:MelloSilveiraTools.WebApi.Host.Settings.Validate(System.Boolean)">

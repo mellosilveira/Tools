@@ -1,4 +1,4 @@
-namespace MelloSilveiraTools.Mathematics.Models.Statistics;
+namespace MelloSilveiraTools.Mathematics.Statistics;
 
 /// <summary>
 /// Represents the statistical data of some information.

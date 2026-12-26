@@ -1,17 +1,20 @@
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelasticity.QuasiLinear;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Fung;
+using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear;
 
 namespace AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps;
 
 /// <summary>
-/// Acceptance tests for <see cref="FungRelaxationOnlyCurveFitterStep"/> validating end-to-end curve fitting.
+/// Acceptance tests for <see cref="FungCurveFitterStep"/> validating end-to-end coupled curve fitting.
 /// </summary>
-public class FungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<FungRelaxationOnlyCurveFitterStep>
+public class FungRelaxationOnlyCurveFitterStepAcceptanceTests : CurveFitterAcceptanceTestBase<FungCurveFitterStep>
 {
     /// <inheritdoc/>
     protected override string Prefix => "FungRelaxationOnly";
+
+    /// <inheritdoc/>
+    protected override bool UseSharedFiles => false;
 
     /// <inheritdoc/>
     protected override double MinimumAcceptableRSquared => 0.90;

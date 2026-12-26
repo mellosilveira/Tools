@@ -74,7 +74,14 @@ public sealed class DataflowBackpressureDlqAndTelemetryAcceptanceTests
         public bool Disposed { get; private set; }
 
         public (string GroupName, double MeanStrain) Execute((string GroupName, CurveSegment Segment) input)
-            => (input.GroupName, input.Segment.ExperimentalStrain.Average());
+        {
+            ReadOnlySpan<double> strains = input.Segment.ExperimentalStrain.Span;
+            double sum = 0.0;
+            for (int i = 0; i < strains.Length; i++)
+                sum += strains[i];
+
+            return (input.GroupName, sum / strains.Length);
+        }
 
         public void Dispose() => Disposed = true;
     }

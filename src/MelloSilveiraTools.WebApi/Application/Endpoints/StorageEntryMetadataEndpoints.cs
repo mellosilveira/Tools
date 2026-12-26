@@ -3,7 +3,7 @@ using MelloSilveiraTools.Core.Files.Models;
 using MelloSilveiraTools.Core.Models;
 using MelloSilveiraTools.Database.RelationalDatabase.Models.Entities;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata;
-using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Create;
+using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Add;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Delete;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Download;
 using MelloSilveiraTools.WebApi.Application.Commands.StorageEntryMetadata.Read;

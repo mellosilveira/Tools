@@ -16,6 +16,16 @@ public class MathExpression
     /// <summary>
     /// Initializes a new instance of <see cref="MathExpression"/>.
     /// </summary>
+    /// <param name="initialVariableValue"></param>
+    /// <param name="finalVariableValue"></param>
+    /// <param name="functions"></param>
+    /// <exception cref="ArgumentNullException">When <paramref name="functions"/> is null or empty.</exception>
+    public MathExpression(List<Function> functions, double? initialVariableValue = null, double? finalVariableValue = null)
+        : this(MathExpressionType.Generic, functions, initialVariableValue, finalVariableValue) { }
+
+    /// <summary>
+    /// Initializes a new instance of <see cref="MathExpression"/>.
+    /// </summary>
     /// <param name="type"></param>
     /// <param name="initialVariableValue"></param>
     /// <param name="finalVariableValue"></param>

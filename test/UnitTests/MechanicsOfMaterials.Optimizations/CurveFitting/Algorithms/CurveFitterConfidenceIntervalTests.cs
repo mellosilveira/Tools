@@ -1,3 +1,5 @@
+using MelloSilveiraTools.Mathematics.Statistics;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -6,11 +8,12 @@ namespace UnitTests.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 
 public class CurveFitterConfidenceIntervalTests
 {
+    private static readonly GoodnessOfFitCalculator GoodnessOfFitCalculator = new(new StatisticsCalculator());
     [Fact]
     public void Fit_CalculatesConfidenceIntervals_SymmetricAndCorrectLevel()
     {
         // Arrange: linear model y = p0 * x + p1 with slight deviations
-        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings());
 
         double[] xValues = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
         double[] yValues = [7.1, 8.9, 11.2, 12.8, 15.1, 16.9, 19.2, 20.8, 23.1, 24.9];
@@ -31,13 +34,13 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert: unified Parameters property contains both optimized values and intervals
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.Equal(output.Parameters.Count, output.OptimizedParameters.Length);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.Equal(output.ConfidenceIntervals.Count, output.OptimizedParameters.Length);
 
-        for (int i = 0; i < output.Parameters.Count; i++)
+        for (int i = 0; i < output.ConfidenceIntervals.Count; i++)
         {
-            ParameterConfidenceInterval parameter = output.Parameters[i];
+            ParameterConfidenceInterval parameter = output.ConfidenceIntervals[i];
             Assert.Equal(i, parameter.Index);
             Assert.Equal(output.OptimizedParameters[i], parameter.Value, precision: 6);
             Assert.Equal(0.95, parameter.ConfidenceLevel, precision: 4);
@@ -55,7 +58,7 @@ public class CurveFitterConfidenceIntervalTests
     public void Fit_HigherConfidenceLevel_ProducesWiderIntervalsMonotonically()
     {
         // Arrange
-        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings());
 
         double[] xValues = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
         double[] yValues = [2.2, 3.8, 6.1, 8.2, 10.1, 11.9, 14.2, 15.8];
@@ -83,18 +86,18 @@ public class CurveFitterConfidenceIntervalTests
         // Assert: for each parameter, margin of error widens as confidence increases
         for (int i = 0; i < 2; i++)
         {
-            double margin90 = output90.Parameters[i].UpperBound - output90.Parameters[i].Value;
-            double margin95 = output95.Parameters[i].UpperBound - output95.Parameters[i].Value;
-            double margin99 = output99.Parameters[i].UpperBound - output99.Parameters[i].Value;
+            double margin90 = output90.ConfidenceIntervals[i].UpperBound - output90.ConfidenceIntervals[i].Value;
+            double margin95 = output95.ConfidenceIntervals[i].UpperBound - output95.ConfidenceIntervals[i].Value;
+            double margin99 = output99.ConfidenceIntervals[i].UpperBound - output99.ConfidenceIntervals[i].Value;
 
             Assert.True(margin95 > margin90, $"Expected 95% margin ({margin95}) > 90% margin ({margin90}) for parameter {i}");
             Assert.True(margin99 > margin95, $"Expected 99% margin ({margin99}) > 95% margin ({margin95}) for parameter {i}");
 
             // The 99% interval strictly encloses the 95% interval, which encloses the 90% interval
-            Assert.True(output99.Parameters[i].LowerBound < output95.Parameters[i].LowerBound);
-            Assert.True(output95.Parameters[i].LowerBound < output90.Parameters[i].LowerBound);
-            Assert.True(output99.Parameters[i].UpperBound > output95.Parameters[i].UpperBound);
-            Assert.True(output95.Parameters[i].UpperBound > output90.Parameters[i].UpperBound);
+            Assert.True(output99.ConfidenceIntervals[i].LowerBound < output95.ConfidenceIntervals[i].LowerBound);
+            Assert.True(output95.ConfidenceIntervals[i].LowerBound < output90.ConfidenceIntervals[i].LowerBound);
+            Assert.True(output99.ConfidenceIntervals[i].UpperBound > output95.ConfidenceIntervals[i].UpperBound);
+            Assert.True(output95.ConfidenceIntervals[i].UpperBound > output90.ConfidenceIntervals[i].UpperBound);
         }
     }
 
@@ -102,7 +105,7 @@ public class CurveFitterConfidenceIntervalTests
     public void Fit_MathNetFitter_CalculatesConfidenceIntervalsSuccessfully()
     {
         // Arrange
-        MathNetCurveFitter fitter = new();
+        MathNetCurveFitter fitter = new(GoodnessOfFitCalculator);
 
         double[] xValues = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
         double[] yValues = [3.1, 4.9, 7.2, 8.8, 11.1, 13.0];
@@ -122,18 +125,18 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
-        Assert.True(output.Parameters[0].StandardError > 0.0);
-        Assert.True(output.Parameters[1].StandardError > 0.0);
-        Assert.True(output.Parameters[0].LowerBound < output.Parameters[0].UpperBound);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
+        Assert.True(output.ConfidenceIntervals[0].StandardError > 0.0);
+        Assert.True(output.ConfidenceIntervals[1].StandardError > 0.0);
+        Assert.True(output.ConfidenceIntervals[0].LowerBound < output.ConfidenceIntervals[0].UpperBound);
     }
 
     [Fact]
     public void Fit_InsufficientDegreesOfFreedom_ReturnsFallbackIntervalsWithoutFaulting()
     {
         // Arrange: 2 points for 2 parameters (degrees of freedom = 0)
-        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings());
 
         double[] xValues = [1.0, 2.0];
         double[] yValues = [3.0, 5.0];
@@ -154,13 +157,13 @@ public class CurveFitterConfidenceIntervalTests
         CurveFitOutput output = fitter.Fit(input);
 
         // Assert: should return non-null fallback intervals with bounds equal to parameter values
-        Assert.NotNull(output.Parameters);
-        Assert.Equal(2, output.Parameters.Count);
+        Assert.NotNull(output.ConfidenceIntervals);
+        Assert.Equal(2, output.ConfidenceIntervals.Count);
         for (int i = 0; i < 2; i++)
         {
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].Value);
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].LowerBound);
-            Assert.Equal(output.OptimizedParameters[i], output.Parameters[i].UpperBound);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].Value);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].LowerBound);
+            Assert.Equal(output.OptimizedParameters[i], output.ConfidenceIntervals[i].UpperBound);
         }
     }
 
@@ -171,8 +174,8 @@ public class CurveFitterConfidenceIntervalTests
         double[] x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
         double[] y = [2.1, 4.9, 8.2, 10.9, 14.2, 16.8];
 
-        Moq.Mock<ICurveFitter> mockInner = new(Moq.MockBehavior.Strict);
-        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.PolynomialCurveFitter fitter = new(mockInner.Object);
+        AlglibCurveFitter innerFitter = new(NullLogger<AlglibCurveFitter>.Instance, GoodnessOfFitCalculator, new CurveFitterSettings());
+        MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions.PolynomialCurveFitter fitter = new(GoodnessOfFitCalculator, innerFitter);
 
         MathematicalCurveFitInput input = new()
         {
@@ -187,8 +190,9 @@ public class CurveFitterConfidenceIntervalTests
 
         Assert.True(result.Success);
         Assert.NotNull(result.Output);
-        Assert.Equal(2, result.Output.Parameters.Count);
-        Assert.All(result.Output.Parameters, p =>
+        Assert.Equal(1, result.Output.Iterations);
+        Assert.Equal(2, result.Output.ConfidenceIntervals.Count);
+        Assert.All(result.Output.ConfidenceIntervals, p =>
         {
             Assert.True(p.StandardError > 0.0);
             Assert.True(p.LowerBound < p.Value);

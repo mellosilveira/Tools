@@ -322,11 +322,11 @@ public sealed class CoreDependencyInjectionTests : IDisposable
     }
 
     /// <summary>
-    /// Verifies that fallback temp storage is created by AddCoreServices (and passes health check),
-    /// while an explicit Local BaseDirectory is NOT auto-created and fails health check until provisioned.
+    /// Verifies that both fallback temp storage and an explicit Local BaseDirectory are auto-created by AddCoreServices
+    /// and pass health checks.
     /// </summary>
     [Fact]
-    public async Task AddCoreServices_CreatesFallbackTempStorageOnly_AndDoesNotAutoCreateExplicitLocalDirectory()
+    public async Task AddCoreServices_CreatesFallbackTempStorageAndExplicitLocalDirectory()
     {
         // Fallback temp/storage is created and healthy
         ServiceCollection fallbackServices = new();
@@ -335,7 +335,7 @@ public sealed class CoreDependencyInjectionTests : IDisposable
         IFileStorageService fallbackStorage = fallbackProvider.GetRequiredService<IFileStorageService>();
         Assert.True(await fallbackStorage.IsHealthAsync());
 
-        // Explicit missing Local.BaseDirectory is NOT created and reports unhealthy (false)
+        // Explicit missing Local.BaseDirectory is auto-created and reports healthy (true)
         string missingExplicitDir = Path.Combine(_tempDirectory, "missing-local-root");
         ServiceCollection explicitServices = new();
         explicitServices.AddCoreServices(
@@ -347,9 +347,8 @@ public sealed class CoreDependencyInjectionTests : IDisposable
             });
         using ServiceProvider explicitProvider = explicitServices.BuildServiceProvider();
         IFileStorageService explicitStorage = explicitProvider.GetRequiredService<IFileStorageService>();
-        Assert.False(Directory.Exists(missingExplicitDir));
-        Assert.False(await explicitStorage.IsHealthAsync());
-        Assert.False(Directory.Exists(missingExplicitDir));
+        Assert.True(Directory.Exists(missingExplicitDir));
+        Assert.True(await explicitStorage.IsHealthAsync());
     }
 
     /// <summary>

@@ -57,14 +57,14 @@ namespace MelloSilveiraTools.Core.Files.Providers.AwsS3;
 /// </para>
 /// </remarks>
 /// <param name="logger">Logger instance for structured tracing of operations and transmission progress.</param>
-/// <param name="defaultStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
+/// <param name="localStorage">The default file storage service used to buffer writes before streaming to S3. In this version, a local file storage is used.</param>
 /// <param name="amazonS3Client">Amazon S3 client instance shared across the application lifecycle.</param>
 /// <param name="timeProvider">The time provider instance used for temporal operations.</param>
 /// <param name="settings">AWS S3 storage settings defining bucket, region, credentials, and virtual prefixes.</param>
 /// <param name="resiliencePipeline">Resilience pipeline for AWS S3 operations providing retry, backoff, and circuit-breaker strategies.</param>
 public class AwsS3FileStorageService(
     ILogger<AwsS3FileStorageService> logger,
-    IFileStorageService defaultStorage,
+    IFileStorageService localStorage,
     IAmazonS3 amazonS3Client,
     TimeProvider timeProvider,
     AwsS3StorageSettings settings,
@@ -86,10 +86,10 @@ public class AwsS3FileStorageService(
     /// <inheritdoc />
     public override async ValueTask<Stream> OpenWriteAsync(string location, CancellationToken cancellationToken = default)
     {
-        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(defaultStorage, "s3-uploads", location, cancellationToken).ConfigureAwait(false);
+        (Stream localStream, string tempLocation) = await OpenSpoolWriteAsync(localStorage, "s3-uploads", location, cancellationToken).ConfigureAwait(false);
 
         logger.LogDebug("Starting temporary buffer for AWS S3 upload. Bucket: {BucketName}, Key: {Key}, TempLocation: {TempLocation}", settings.BucketName, location, tempLocation);
-        return new S3DiskUploadStream(logger, defaultStorage, amazonS3Client, settings.BucketName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
+        return new S3DiskUploadStream(logger, localStorage, amazonS3Client, settings.BucketName, location, localStream, tempLocation, resiliencePipeline, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -281,7 +281,7 @@ public class AwsS3FileStorageService(
             return;
 
         amazonS3Client.Dispose();
-        defaultStorage.Dispose();
+        localStorage.Dispose();
 
         GC.SuppressFinalize(this);
     }
@@ -293,7 +293,7 @@ public class AwsS3FileStorageService(
             return;
 
         amazonS3Client.Dispose();
-        await defaultStorage.DisposeAsync().ConfigureAwait(false);
+        await localStorage.DisposeAsync().ConfigureAwait(false);
         GC.SuppressFinalize(this);
     }
 

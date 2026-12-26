@@ -51,6 +51,7 @@ services:
     environment:
       # Supplied automatically by MelloSilveiraTools.Launcher (--docker), or provide non-placeholder host env vars.
       Database__ConnectionString: ${TOOLS_DOCKER_APP_CONNECTION_STRING:-Host=postgres;Port=5432;Database=tools_db;Username=tools_app;Password=tools_app_pass;}
+      Logger__Database__ConnectionString: ${TOOLS_DOCKER_APP_CONNECTION_STRING:-Host=postgres;Port=5432;Database=tools_db;Username=tools_app;Password=tools_app_pass;}
       Jwt__EncryptionKey: ${JWT__ENCRYPTIONKEY:-}
       Jwt__SigningKey: ${JWT__SIGNINGKEY:-}
       Superuser__Password: ${SUPERUSER__PASSWORD:-}

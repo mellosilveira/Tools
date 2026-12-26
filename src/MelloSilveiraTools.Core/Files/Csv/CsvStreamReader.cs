@@ -274,7 +274,7 @@ public class CsvStreamReader : IAsyncDisposable
             if (token.IsEmpty || !Utf8Parser.TryParse(token, out double val, out int bytesConsumed) || bytesConsumed != token.Length)
                 return 0;
 
-            if (count >= _rowBuffer!.Length)
+            if (count >= _rowBuffer.Length)
             {
                 double[] newBuffer = ArrayPool<double>.Shared.Rent(_rowBuffer.Length * 2);
                 _rowBuffer.AsSpan().CopyTo(newBuffer);

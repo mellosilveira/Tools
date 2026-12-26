@@ -1,4 +1,3 @@
-using MelloSilveiraTools.Mathematics.Models.Statistics;
 using MelloSilveiraTools.Mathematics.Statistics;
 
 namespace UnitTests.Mathematics.Statistics;
@@ -46,5 +45,16 @@ public class StatisticsCalculatorTests
         calculator.Calculate(original);
 
         Assert.Equal(copy, original);
+    }
+
+    [Fact]
+    public void CalculateTotalSumOfSquares_ComputesExactTss()
+    {
+        StatisticsCalculator calculator = new();
+        double[] values = [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0];
+
+        double tss = calculator.CalculateTotalSumOfSquares(values);
+
+        Assert.Equal(32.0, tss, 12);
     }
 }

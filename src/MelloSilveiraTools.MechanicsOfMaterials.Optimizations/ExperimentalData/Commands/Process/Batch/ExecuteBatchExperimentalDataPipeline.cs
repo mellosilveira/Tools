@@ -113,7 +113,7 @@ public class ExecuteBatchExperimentalDataPipeline(
             StressFileLocation = stressLocation,
             StartExperimentalTimeThreshold = group.StartExperimentalTimeThreshold,
             MechanicalModelName = request.MechanicalModelName,
-            TargetSegments = request.TargetSegments,
+            TargetSegments = [.. request.TargetSegments.OrderBy(static s => (int)s)],
             CurveFitterType = request.CurveFitterType,
             TargetRSquared = request.TargetRSquared,
             ConfidenceLevel = request.ConfidenceLevel,
@@ -121,6 +121,7 @@ public class ExecuteBatchExperimentalDataPipeline(
             SimulationTimeStep = request.SimulationTimeStep,
             FinalSimulationTime = request.FinalSimulationTime,
             DownsamplingSkipTimeStep = request.DownsamplingSkipTimeStep,
+            CoarseTimeStepScales = request.CoarseTimeStepScales,
             Options = request.Options ?? new ExperimentalDataProcessingOptions()
         };
 }
