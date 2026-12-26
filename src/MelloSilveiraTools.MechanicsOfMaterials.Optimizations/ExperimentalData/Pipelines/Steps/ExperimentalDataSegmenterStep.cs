@@ -137,7 +137,8 @@ public sealed class ExperimentalDataSegmenterStep(
                     break;
             }
 
-            yield return new SegmentedDataPoint(SegmentType.Unknown, default);
+            if (!cancellationToken.IsCancellationRequested)
+                yield return new SegmentedDataPoint(SegmentType.Unknown, default);
         }
         finally
         {

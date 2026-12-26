@@ -54,7 +54,7 @@ public sealed class ExperimentalDataProcessingPipeline(
             IMechanicalModelTypeResolver mechanicalModelTypeResolver = serviceLocator.GetRequiredKeyedService<IMechanicalModelTypeResolver>(input.MechanicalModelName);
 
             ExperimentalDataSegmenterStep segmenterStep = new(loggerFactory.CreateLogger<ExperimentalDataSegmenterStep>(), differentiation, fileStorageService);
-            (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier).ConfigureAwait(false);
+            (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier, cancellationToken).ConfigureAwait(false);
             ExperimentalDataDownsamplerStep downsamplerStep = new(input.DownsamplingSkipTimeStep);
             CurveSegmentBuilderStep curveSegmentBuilderStep = new();
             (IMechanicalModelCurveFitterStep curveFitterStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.TargetSegments, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel);
@@ -121,10 +121,7 @@ public sealed class ExperimentalDataProcessingPipeline(
         }
     }
 
-    private static PipelineStepOptions ResolveSequentialStepOptions(
-        ILogger logger,
-        string stepName,
-        PipelineStepOptions options)
+    private static PipelineStepOptions ResolveSequentialStepOptions(ILogger logger, string stepName, PipelineStepOptions options)
     {
         if (options.MaxWorkers != 1 || !options.KeepOrder)
         {

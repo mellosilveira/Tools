@@ -16,8 +16,7 @@ public class SimpsonRuleIntegration : IIntegration
         if (span <= 0.0)
             return 0.0;
 
-        double rawDivisions = Math.Ceiling(span / integralInput.Step);
-        int divisions = Math.Max(1, (int)rawDivisions);
+        int divisions = (int)Math.Ceiling(span / integralInput.Step);
         double actualStep = span / divisions;
 
         (double step, int numberOfDivisions, Func<int, int, int> integralFactorFunc, double simpsonRuleFactor) = divisions % 2 == 0

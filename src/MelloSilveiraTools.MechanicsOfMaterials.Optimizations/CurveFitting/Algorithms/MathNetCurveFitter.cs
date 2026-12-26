@@ -2,6 +2,7 @@ using MathNet.Numerics.Distributions;
 using MathNet.Numerics.LinearAlgebra;
 using MathNet.Numerics.LinearAlgebra.Double;
 using MathNet.Numerics.Optimization;
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
@@ -11,7 +12,8 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Alg
 /// Executes two-stage optimization (unconstrained BFGS followed by Nelder-Mead simplex local search)
 /// and calculates parameter confidence intervals via MathNet linear algebra and Student-t distribution routines.
 /// </summary>
-public class MathNetCurveFitter : CurveFitterBase
+/// <param name="goodnessOfFitCalculator">Calculator used for total sum of squares (<c>TSS</c>) and coefficient of determination (<c>R²</c>).</param>
+public class MathNetCurveFitter(IGoodnessOfFitCalculator goodnessOfFitCalculator) : CurveFitterBase(goodnessOfFitCalculator)
 {
     /// <inheritdoc />
     public override CurveFitOutput Fit(CurveFitInput input)
@@ -36,19 +38,19 @@ public class MathNetCurveFitter : CurveFitterBase
 
         double[] finalParameters = [.. finalResult.MinimizingPoint];
         double residualSumOfSquares = finalResult.FunctionInfoAtMinimum.Value;
-        double rSquared = CalculateRSquared(input, finalParameters);
+        GoodnessOfFitMetrics metrics = GoodnessOfFitCalculator.CalculateFromResidualSumOfSquares(residualSumOfSquares, input.DependentVariable, finalParameters.Length);
         ParameterConfidenceInterval[] confidenceIntervals = CalculateConfidenceIntervals(input, finalParameters, residualSumOfSquares);
 
-        return new CurveFitOutput(confidenceIntervals, residualSumOfSquares, rSquared, finalResult.Iterations);
+        return new CurveFitOutput(confidenceIntervals, metrics, finalResult.Iterations);
     }
 
+    /// <inheritdoc />
+    protected override double CalculateStudentTCriticalValue(int degreesOfFreedom, double probability) => StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, probability);
+
     /// <summary>
-    /// Computes statistical parameter confidence intervals using MathNet matrix operations and Student-t distribution routines.
+    /// Computes statistical parameter confidence intervals using MathNet matrix operations and the shared base builder.
     /// </summary>
-    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(
-        CurveFitInput input,
-        double[] optimizedParameters,
-        double rss)
+    private ParameterConfidenceInterval[] CalculateConfidenceIntervals(CurveFitInput input, double[] optimizedParameters, double residualSumOfSquares)
     {
         int parameterCount = optimizedParameters.Length;
         int sampleCount = input.DependentVariable.Length;
@@ -56,49 +58,17 @@ public class MathNetCurveFitter : CurveFitterBase
         double confidenceLevel = input.ConfidenceLevel;
 
         if (degreesOfFreedom <= 0 || sampleCount == 0)
-        {
-            ParameterConfidenceInterval[] fallback = new ParameterConfidenceInterval[parameterCount];
-            for (int i = 0; i < parameterCount; i++)
-            {
-                fallback[i] = new ParameterConfidenceInterval(
-                    i,
-                    optimizedParameters[i],
-                    optimizedParameters[i],
-                    optimizedParameters[i],
-                    0.0,
-                    confidenceLevel);
-            }
-
-            return fallback;
-        }
+            return CreateZeroWidthConfidenceIntervals(optimizedParameters, confidenceLevel);
 
         double[,] jacobian = CalculateNumericalJacobian(input, optimizedParameters);
         Matrix<double> jMatrix = DenseMatrix.OfArray(jacobian);
         Matrix<double> jtj = jMatrix.TransposeThisAndMultiply(jMatrix);
         Matrix<double> jtjInv = jtj.PseudoInverse();
 
-        double sSquared = Math.Max(0.0, rss / degreesOfFreedom);
-        double alpha = 1.0 - confidenceLevel;
-        double pStudent = 1.0 - (alpha / 2.0);
-        double tCrit = StudentT.InvCDF(0.0, 1.0, degreesOfFreedom, pStudent);
-
-        ParameterConfidenceInterval[] intervals = new ParameterConfidenceInterval[parameterCount];
+        double[] diagonalInvJtJ = new double[parameterCount];
         for (int j = 0; j < parameterCount; j++)
-        {
-            double variance = Math.Max(0.0, jtjInv[j, j] * sSquared);
-            double standardError = Math.Sqrt(variance);
-            double marginOfError = tCrit * standardError;
-            double paramVal = optimizedParameters[j];
+            diagonalInvJtJ[j] = jtjInv[j, j];
 
-            intervals[j] = new ParameterConfidenceInterval(
-                j,
-                paramVal,
-                paramVal - marginOfError,
-                paramVal + marginOfError,
-                standardError,
-                confidenceLevel);
-        }
-
-        return intervals;
+        return BuildConfidenceIntervals(optimizedParameters, diagonalInvJtJ, residualSumOfSquares, sampleCount, confidenceLevel);
     }
 }

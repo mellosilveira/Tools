@@ -92,6 +92,15 @@ public interface IDataflowPipelineBuilder<THead, TTail>
     IDataflowPipelineBuilder<THead, TTail> AddConditionalStep(bool condition, Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TTail>> whenTrue);
 
     /// <summary>
+    /// Applies a custom fluent configuration delegate to the current builder, keeping topology construction unbroken
+    /// (for example, when branching on pattern matching or runtime step contracts).
+    /// </summary>
+    /// <typeparam name="TNextOut">The output type produced by the configured branch.</typeparam>
+    /// <param name="configure">Configuration delegate receiving the current builder and returning the next builder stage.</param>
+    /// <returns>The <see cref="IDataflowPipelineBuilder{THead, TNextOut}"/> returned by <paramref name="configure"/>.</returns>
+    IDataflowPipelineBuilder<THead, TNextOut> Apply<TNextOut>(Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> configure);
+
+    /// <summary>
     /// Forks the pipeline into two parallel branches, processing the same payload concurrently, and joins the results into a Tuple.
     /// </summary>
     /// <typeparam name="TOut1">The output type produced by the first branch.</typeparam>

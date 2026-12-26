@@ -24,12 +24,11 @@ public static class CurveFitStatisticsAssertions
         Assert.NotEmpty(output.CurveSegments);
         Assert.NotEmpty(output.ConfidenceIntervals);
 
-        Assert.True(double.IsFinite(output.RSquared), $"{context}: Reported RSquared must be finite.");
+        GoodnessOfFitMetrics metrics = output.GoodnessOfFit;
+        Assert.True(double.IsFinite(metrics.RSquared), $"{context}: Reported RSquared must be finite.");
         Assert.True(
             output.AcceptedRange.InitialPoint >= 0.0 && output.AcceptedRange.FinalPoint >= output.AcceptedRange.InitialPoint,
             $"{context}: AcceptedRange [{output.AcceptedRange.InitialPoint}, {output.AcceptedRange.FinalPoint}] is invalid.");
-
-        GoodnessOfFitMetrics metrics = output.GoodnessOfFit;
         Assert.True(double.IsFinite(metrics.AdjustedRSquared), $"{context}: Reported AdjustedRSquared must be finite.");
         Assert.True(double.IsFinite(metrics.RootMeanSquaredError), $"{context}: Reported RMSE must be finite.");
         Assert.True(double.IsFinite(metrics.ResidualSumOfSquares), $"{context}: Reported RSS must be finite.");
@@ -48,11 +47,11 @@ public static class CurveFitStatisticsAssertions
             rmseDiff <= FormulaTolerance,
             $"{context}: Reported RMSE ({metrics.RootMeanSquaredError:G10}) does not match sqrt(RSS / n) ({expectedRmse:G10}).");
 
-        if (metrics.SampleCount > metrics.ParameterCount && output.RSquared <= 1.0)
+        if (metrics.SampleCount > metrics.ParameterCount && metrics.RSquared <= 1.0)
         {
             Assert.True(
-                metrics.AdjustedRSquared <= output.RSquared + FormulaTolerance,
-                $"{context}: Reported AdjustedRSquared ({metrics.AdjustedRSquared:F6}) cannot exceed RSquared ({output.RSquared:F6}).");
+                metrics.AdjustedRSquared <= metrics.RSquared + FormulaTolerance,
+                $"{context}: Reported AdjustedRSquared ({metrics.AdjustedRSquared:F6}) cannot exceed RSquared ({metrics.RSquared:F6}).");
         }
 
         if (metrics.SampleCount >= 8)

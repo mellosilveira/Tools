@@ -19,13 +19,15 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
 /// <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
 /// <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+/// <param name="coarseTimeStepScales">Optional coarse-to-fine time-step scale multipliers. When <see langword="null"/>, defaults to the step base values.</param>
 public sealed class SimplifiedFungCurveFitterStep(
     ISimplifiedFungModelCalculator mechanicalModelCalculator,
     ICurveFitter curveFitter,
     IGoodnessOfFitCalculator goodnessOfFitCalculator,
     double targetRSquared,
-    double confidenceLevel = 0.95)
-    : QuasiLinearCurveFitterStepBase<SimplifiedFungConstitutiveParameters, PronySeries>(mechanicalModelCalculator, curveFitter, goodnessOfFitCalculator, targetRSquared, confidenceLevel)
+    double confidenceLevel = 0.95,
+    IReadOnlyList<double>? coarseTimeStepScales = null)
+    : QuasiLinearCurveFitterStepBase<SimplifiedFungConstitutiveParameters, PronySeries>(mechanicalModelCalculator, curveFitter, goodnessOfFitCalculator, targetRSquared, confidenceLevel, coarseTimeStepScales)
 {
     // 6-parameter stick-breaking layout: [u₁, b₁, u₂, b₂, u₃, b₃] representing
     // G(t) = c₀ + A₁·e^(b₁t) + A₂·e^(b₂t) + A₃·e^(b₃t) with c₀ + A₁ + A₂ + A₃ = 1.
@@ -34,7 +36,7 @@ public sealed class SimplifiedFungCurveFitterStep(
     // Initial guess [0.2, -0.002, 0.1875, -0.04, 3/13, -0.8] maps to [c₀=0.5, A₁=0.2, A₂=0.15, A₃=0.15] (τ = [500, 25, 1.25] s).
     private static readonly double[] RelaxationLowerBounds = [1e-4, -0.015, 1e-4, -0.25, 1e-4, -100.0];
     private static readonly double[] RelaxationUpperBounds = [0.99, -1e-6, 0.99, -0.015, 0.99, -0.25];
-    private static readonly double[] RelaxationInitialParameters = [0.2, -0.002, 0.1875, -0.04, 3 / 13, -0.8];
+    private static readonly double[] RelaxationInitialParameters = [0.2, -0.002, 0.1875, -0.04, 3.0 / 13.0, -0.8];
 
     /// <inheritdoc />
     protected override string MechanicalModelName => nameof(MechanicalModel.SimplifiedFung);
@@ -73,9 +75,6 @@ public sealed class SimplifiedFungCurveFitterStep(
         double independentParameter = Math.Max(0.0, oneMinusU1 * oneMinusU2 * oneMinusU3);
         return new PronySeries(independentParameter, [a1, b1, a2, b2, a3, b3]);
     }
-
-    /// <inheritdoc />
-    protected override SimplifiedFungConstitutiveParameters CreateConstitutiveParameters(double elasticStressConstant, double elasticPowerConstant, PronySeries reducedRelaxationFunction) => new(elasticStressConstant, elasticPowerConstant, reducedRelaxationFunction);
 
     /// <inheritdoc />
     protected override IReadOnlyList<MechanicalModelParameterConfidenceInterval> BuildRelaxationConfidenceIntervals(IReadOnlyList<ParameterConfidenceInterval> rawConfidenceIntervals, int startIndex)
@@ -126,13 +125,13 @@ public sealed class SimplifiedFungCurveFitterStep(
 
         return
         [
-            new(independentCi, nameof(PronySeries.IndependentParameter)),
-            new(a1Ci, $"{nameof(PronySeries.IteratorCoefficients)}_0"),
-            new(b1Ci, $"{nameof(PronySeries.IteratorCoefficients)}_1"),
-            new(a2Ci, $"{nameof(PronySeries.IteratorCoefficients)}_2"),
-            new(b2Ci, $"{nameof(PronySeries.IteratorCoefficients)}_3"),
-            new(a3Ci, $"{nameof(PronySeries.IteratorCoefficients)}_4"),
-            new(b3Ci, $"{nameof(PronySeries.IteratorCoefficients)}_5")
+            new(nameof(PronySeries.IndependentParameter), independentCi),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_0", a1Ci),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_1", b1Ci),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_2", a2Ci),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_3", b2Ci),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_4", a3Ci),
+            new($"{nameof(PronySeries.IteratorCoefficients)}_5", b3Ci)
         ];
     }
 

@@ -142,7 +142,7 @@ public sealed class CurveFitForwardValidator(
             scenarioName,
             outputIndex,
             output.RampTimeConsideration,
-            output.RSquared,
+            output.GoodnessOfFit.RSquared,
             simulatedRSquared,
             output.GoodnessOfFit,
             simulatedMetrics,

@@ -121,6 +121,7 @@ public class ExecuteBatchExperimentalDataPipeline(
             SimulationTimeStep = request.SimulationTimeStep,
             FinalSimulationTime = request.FinalSimulationTime,
             DownsamplingSkipTimeStep = request.DownsamplingSkipTimeStep,
+            CoarseTimeStepScales = request.CoarseTimeStepScales,
             Options = request.Options ?? new ExperimentalDataProcessingOptions()
         };
 }

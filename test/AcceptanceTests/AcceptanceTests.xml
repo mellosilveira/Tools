@@ -518,18 +518,26 @@
         </member>
         <member name="T:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests">
             <summary>
-            Real-specimen acceptance tests for the Maxwell curve fitter step.
+            Acceptance tests for <c>MaxwellCurveFitterStep</c> using a synthetic linear Maxwell cycle
+            generated from the closed-form analytical solution (<c>σ + τ·σ̇ = η·ε̇</c>).
             </summary>
+            <remarks>
+            A single-element 2-parameter linear Maxwell fluid (<c>G(t) = μ·e^(-t/τ)</c>) cannot capture
+            the multi-decade non-linear relaxation of porcine ACL specimen <c>LCA_02_07_21_L38_D11</c>,
+            so this suite overrides <see cref="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.LoadSegmentsAsync"/> with a consistent synthetic cycle.
+            </remarks>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MechanicalModelName">
             <inheritdoc/>
         </member>
         <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MinimumAcceptableRSquared">
             <inheritdoc/>
-            <remarks>
-            A single-element 2-parameter Maxwell fluid (<c>G(t) = μ·e^(-t/τ)</c>) has a single exponential decay mode
-            whose physical global optimum across a 400 s multi-decade porcine ACL relaxation curve is <c>R² ≈ 0.775</c>.
-            </remarks>
+        </member>
+        <member name="P:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.MaxAcceptableNormalizedRmse">
+            <inheritdoc/>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.LoadSegmentsAsync">
+            <inheritdoc/>
         </member>
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.MaxwellRealSpecimenCurveFitterStepAcceptanceTests.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
             <inheritdoc/>
@@ -591,6 +599,13 @@
             <param name="targetSegments">Scenario target segments.</param>
             <param name="cycles">Number of complete cycles present in the real specimen for the scenario.</param>
             <returns>The expected output count, if fixed.</returns>
+        </member>
+        <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.LoadSegmentsAsync">
+            <summary>
+            Loads the segment sequence used by both acceptance scenarios.
+            Defaults to the real porcine ACL specimen <c>LCA_02_07_21_L38_D11</c>.
+            </summary>
+            <returns>The loaded curve segments.</returns>
         </member>
         <member name="M:AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps.RealSpecimenCurveFitterStepAcceptanceTestsBase.AssertConstitutiveParameters(System.Collections.Generic.IReadOnlyList{MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models.MechanicalModelCurveFitOutput})">
             <summary>

@@ -8,8 +8,8 @@ public record CurveFitInput
     public required double[] InitialParameters { get; init; }
     public required double[] LowerBounds { get; init; }
     public required double[] UpperBounds { get; init; }
-    public required List<double[]> IndependentVariables { get; init; }
-    public required double[] DependentVariable { get; init; }
+    public required List<ReadOnlyMemory<double>> IndependentVariables { get; init; }
+    public required ReadOnlyMemory<double> DependentVariable { get; init; }
     public required Func<double[], double[], double> Calculate { get; init; }
 
     /// <summary>

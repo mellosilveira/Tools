@@ -6,7 +6,6 @@ using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.Viscoelast
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods;
 using System.Runtime.CompilerServices;
 
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.Maxwell;
@@ -19,14 +18,18 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
 /// <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
 /// <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+/// <param name="coarseTimeStepScales">Optional coarse-to-fine time-step scale multipliers. When <see langword="null"/>, defaults to the step base values.</param>
 public class MaxwellCurveFitterStep(
     IMaxwellModelCalculator mechanicalModelCalculator,
     ICurveFitter curveFitter,
     IGoodnessOfFitCalculator goodnessOfFitCalculator,
     double targetRSquared,
-    double confidenceLevel = 0.95)
-    : MechanicalModelCurveFitterStepBase(goodnessOfFitCalculator, targetRSquared, confidenceLevel)
+    double confidenceLevel = 0.95,
+    IReadOnlyList<double>? coarseTimeStepScales = null)
+    : MechanicalModelCurveFitterStepBase(goodnessOfFitCalculator, targetRSquared, confidenceLevel, coarseTimeStepScales), ISingleCycleCurveFitterStep
 {
+    private const int StiffnessIndex = 0;
+    private const int ViscosityIndex = 1;
     private static readonly double[] LowerBounds = [1e-6, 1e-6];
     private static readonly double[] UpperBounds = [1e6, 1e9];
 
@@ -40,38 +43,32 @@ public class MaxwellCurveFitterStep(
     protected override ViscoelasticEffect ViscoelasticEffect => ViscoelasticEffect.Relaxation;
 
     /// <inheritdoc />
-    public override async IAsyncEnumerable<MechanicalModelCurveFitOutput> ExecuteAsync(CurveSegment[] segments, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<MechanicalModelCurveFitOutput> ExecuteAsync(CurveCycle cycle, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        CurveSegment combinedSegment = segments.Combine();
-        double rampTime = segments.GetFirstRampTime();
-        double[] initialParameters = EstimateInitialParameters(segments);
+        CurveSegment combinedSegment = cycle.Combined;
+        double rampTime = cycle.RampTime;
+        double[] initialParameters = EstimateInitialParameters(cycle);
 
-        yield return Fit(segments, combinedSegment, rampTime, initialParameters, RampTimeConsideration.ConsiderWithoutViscoelasticEffect, cancellationToken);
-        yield return Fit(segments, combinedSegment, rampTime, initialParameters, RampTimeConsideration.ConsiderWithViscoelasticEffect, cancellationToken);
+        yield return Fit(cycle.Segments, combinedSegment, rampTime, initialParameters, RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
+        yield return Fit(cycle.Segments, combinedSegment, rampTime, initialParameters, RampTimeConsideration.ConsiderWithViscoelasticEffect);
 
         await Task.CompletedTask;
     }
 
-    private MechanicalModelCurveFitOutput Fit(CurveSegment[] segments, CurveSegment combinedSegment, double rampTime, double[] initialParameters, RampTimeConsideration rampTimeConsideration, CancellationToken cancellationToken)
+    private MechanicalModelCurveFitOutput Fit(CurveSegment[] segments, CurveSegment combinedSegment, double rampTime, double[] initialParameters, RampTimeConsideration rampTimeConsideration)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         MechanicalModelInput<MaxwellConstitutiveParameters> baseInput = CreateModelInput<MaxwellConstitutiveParameters>(combinedSegment, rampTimeConsideration, rampTime);
-        MechanicalModelInput<MaxwellConstitutiveParameters>? cachedInput = null;
 
         CurveFitInput fitInput = new()
         {
             IndependentVariables = [combinedSegment.TimePoints],
             DependentVariable = combinedSegment.ExperimentalStress,
-            Calculate = (parameters, xValues) =>
-            {
-                if (cachedInput is null || cachedInput.ConstitutiveParameters.Stiffness != parameters[0] || cachedInput.ConstitutiveParameters.Viscosity != parameters[1])
-                    cachedInput = baseInput with { ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = parameters[0], Viscosity = parameters[1] } };
-
-                return mechanicalModelCalculator.CalculateStress(cachedInput, xValues[0]);
-            },
+            Calculate = CreateModelEvaluator(
+                baseInput,
+                static parameters => new MaxwellConstitutiveParameters { Stiffness = parameters[StiffnessIndex], Viscosity = parameters[ViscosityIndex] },
+                mechanicalModelCalculator.CalculateStress),
             LowerBounds = LowerBounds,
             UpperBounds = UpperBounds,
             InitialParameters = initialParameters,
@@ -81,41 +78,36 @@ public class MaxwellCurveFitterStep(
         };
 
         CurveFitOutput fitOutput = curveFitter.Fit(fitInput);
-        ParameterConfidenceInterval stiffnessCi = fitOutput.ConfidenceIntervals[0];
-        ParameterConfidenceInterval viscosityCi = fitOutput.ConfidenceIntervals[1];
-
-        MaxwellConstitutiveParameters constitutiveParameters = new() { Stiffness = stiffnessCi.Value, Viscosity = viscosityCi.Value };
-        List<MechanicalModelParameterConfidenceInterval> confidenceIntervals =
-        [
-            new(stiffnessCi, nameof(MaxwellConstitutiveParameters.Stiffness)),
-            new(viscosityCi, nameof(MaxwellConstitutiveParameters.Viscosity))
-        ];
-
+        MaxwellConstitutiveParameters constitutiveParameters = new() { Stiffness = fitOutput.OptimizedParameters[StiffnessIndex], Viscosity = fitOutput.OptimizedParameters[ViscosityIndex] };
         return CreateCurveFitOutput(
             segments,
-            confidenceIntervals,
+            [
+                new(nameof(MaxwellConstitutiveParameters.Stiffness), fitOutput.ConfidenceIntervals[StiffnessIndex]),
+                new(nameof(MaxwellConstitutiveParameters.Viscosity), fitOutput.ConfidenceIntervals[ViscosityIndex])
+            ],
             constitutiveParameters,
+            fitOutput,
             baseInput.AcceptedStrainRange,
-            rampTimeConsideration,
-            fitOutput.RSquared,
-            fitOutput.ResidualSumOfSquares,
-            fitOutput.Iterations);
+            baseInput.RampTimeConsideration);
     }
 
-    private static double[] EstimateInitialParameters(CurveSegment[] segments)
+    private static double[] EstimateInitialParameters(CurveCycle cycle)
     {
-        CurveSegment relaxation = segments.First(static s => s.Type is SegmentType.Relaxation);
+        CurveSegment relaxation = cycle.Relaxation;
 
-        double initialStrain = relaxation.ExperimentalStrain[0];
-        double initialStress = relaxation.ExperimentalStress[0];
-        double initialStiffness = Math.Clamp(initialStress / initialStrain, 1e-3, 1e5);
+        ReadOnlySpan<double> relaxTimes = relaxation.TimePoints.Span;
+        ReadOnlySpan<double> relaxStress = relaxation.ExperimentalStress.Span;
+        double initialStrain = relaxation.ExperimentalStrain.Span[0];
+        double initialStress = relaxStress[0];
+        double finalStress = relaxStress[^1];
 
-        double duration = relaxation.TimePoints[^1] - relaxation.TimePoints[0];
-        double finalStress = relaxation.ExperimentalStress[^1];
+        double duration = relaxTimes[^1] - relaxTimes[0];
         double initialTau = initialStress > finalStress && finalStress > 0.0
             ? Math.Clamp(duration / Math.Log(initialStress / finalStress), 1e-2, 1e5)
             : 10.0;
 
+        double rawStiffness = Math.Abs(initialStrain) > 1e-12 ? initialStress / initialStrain : 1.0;
+        double initialStiffness = double.IsFinite(rawStiffness) ? Math.Clamp(rawStiffness, 1e-3, 1e5) : 1.0;
         double initialViscosity = Math.Clamp(initialStiffness * initialTau, 1e-3, 1e8);
         return [initialStiffness, initialViscosity];
     }

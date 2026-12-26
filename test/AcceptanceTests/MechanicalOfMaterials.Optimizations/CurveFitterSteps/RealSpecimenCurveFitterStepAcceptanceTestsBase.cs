@@ -53,6 +53,14 @@ public abstract class RealSpecimenCurveFitterStepAcceptanceTestsBase
     protected virtual int? ExpectedOutputCount(IReadOnlyList<SegmentType> targetSegments, int cycles) => null;
 
     /// <summary>
+    /// Loads the segment sequence used by both acceptance scenarios.
+    /// Defaults to the real porcine ACL specimen <c>LCA_02_07_21_L38_D11</c>.
+    /// </summary>
+    /// <returns>The loaded curve segments.</returns>
+    protected virtual Task<CurveSegment[]> LoadSegmentsAsync()
+        => GlobalServiceProvider.Provider.GetRequiredService<RealSpecimenSegmentLoader>().LoadAsync();
+
+    /// <summary>
     /// Asserts model-specific physical validity of the fitted constitutive parameters.
     /// </summary>
     /// <param name="outputs">Every output emitted for the scenario.</param>
@@ -77,8 +85,7 @@ public abstract class RealSpecimenCurveFitterStepAcceptanceTestsBase
 
     private async Task RunScenarioAsync(SegmentType[] targetSegments)
     {
-        RealSpecimenSegmentLoader loader = GlobalServiceProvider.Provider.GetRequiredService<RealSpecimenSegmentLoader>();
-        CurveSegment[] segments = await loader.LoadAsync();
+        CurveSegment[] segments = await LoadSegmentsAsync();
         int cycles = RealSpecimenCycles.Count(segments, targetSegments);
         Assert.True(cycles > 0, $"The real specimen must contain at least one [{string.Join(", ", targetSegments)}] cycle.");
 

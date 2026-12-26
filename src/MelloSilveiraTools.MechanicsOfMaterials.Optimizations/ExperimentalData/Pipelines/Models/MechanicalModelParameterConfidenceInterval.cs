@@ -10,11 +10,9 @@ public sealed record MechanicalModelParameterConfidenceInterval : ParameterConfi
     /// <summary>
     /// Initializes a new instance of the <see cref="MechanicalModelParameterConfidenceInterval"/> record.
     /// </summary>
-    /// <param name="parameterConfidenceInterval">The statistical confidence interval for the optimized model parameter.</param>
     /// <param name="parameterName">The exact property name of the constitutive model parameter.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="parameterConfidenceInterval"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="parameterName"/> is <see langword="null"/>, empty, or whitespace.</exception>
-    public MechanicalModelParameterConfidenceInterval(ParameterConfidenceInterval parameterConfidenceInterval, string parameterName) : base(parameterConfidenceInterval)
+    /// <param name="parameterConfidenceInterval">The statistical confidence interval for the optimized model parameter.</param>
+    public MechanicalModelParameterConfidenceInterval(string parameterName, ParameterConfidenceInterval parameterConfidenceInterval) : base(parameterConfidenceInterval)
     {
         ParameterName = parameterName;
     }

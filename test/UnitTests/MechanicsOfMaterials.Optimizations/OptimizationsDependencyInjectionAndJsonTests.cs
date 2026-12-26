@@ -7,6 +7,7 @@ using MelloSilveiraTools.Database.Repositories;
 using MelloSilveiraTools.Mathematics;
 using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
+using MelloSilveiraTools.Mathematics.Statistics;
 using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials;
 using MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels;
@@ -311,7 +312,10 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
                 double[] xSample = [.. inp.IndependentVariables.Select(v => v[0])];
                 _ = inp.Calculate(inp.InitialParameters, xSample);
                 List<ParameterConfidenceInterval> cis = [.. inp.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v, v, v, 0.0, 0.95))];
-                return new CurveFitOutput(cis, 0.001, 0.99, 5);
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.99, 0.98, Math.Sqrt(0.001 / inp.DependentVariable.Length), 0.0, 0.0, 0.001, 0.1, inp.DependentVariable.Length, inp.InitialParameters.Length),
+                    5);
             });
 
         CurveSegment rampSeg = new()
@@ -336,10 +340,11 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             ExperimentalStress = [10.0, 8.0, 7.0, 6.5]
         };
 
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
         FungCurveFitterStep fungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung.IFungModelCalculator>(),
             fastFitterMock.Object,
-            new GoodnessOfFitCalculator(),
+            goodnessOfFitCalculator,
             0.9,
             0.95);
 
@@ -351,7 +356,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         SimplifiedFungCurveFitterStep simpFungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator>(),
             fastFitterMock.Object,
-            new GoodnessOfFitCalculator(),
+            goodnessOfFitCalculator,
             0.9,
             0.95);
 

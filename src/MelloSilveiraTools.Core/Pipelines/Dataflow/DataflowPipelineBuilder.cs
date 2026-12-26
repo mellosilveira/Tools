@@ -89,6 +89,9 @@ internal sealed class DataflowPipelineBuilder<THead, TTail>(
         => condition ? whenTrue(this) : this;
 
     /// <inheritdoc/>
+    public IDataflowPipelineBuilder<THead, TNextOut> Apply<TNextOut>(Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TNextOut>> configure) => configure(this);
+
+    /// <inheritdoc/>
     public IDataflowPipelineBuilder<THead, Tuple<TOut1, TOut2>> Fork<TOut1, TOut2>(
         Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TOut1>> branch1,
         Func<IDataflowPipelineBuilder<THead, TTail>, IDataflowPipelineBuilder<THead, TOut2>> branch2,

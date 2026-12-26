@@ -1,7 +1,7 @@
 using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.Models.NumericalMethods;
-using MelloSilveiraTools.Mathematics.Models.Statistics;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
+using MelloSilveiraTools.Mathematics.Statistics;
 
 namespace UnitTests.Mathematics.Models;
 

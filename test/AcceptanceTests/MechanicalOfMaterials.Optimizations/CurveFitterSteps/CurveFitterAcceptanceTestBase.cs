@@ -66,9 +66,9 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
             foreach (MechanicalModelCurveFitOutput output in outputs)
             {
                 Assert.NotNull(output.ConstitutiveParameters);
-                Assert.False(double.IsNaN(output.RSquared), $"Group '{groupName}': RSquared cannot be NaN.");
-                Assert.False(double.IsInfinity(output.RSquared), $"Group '{groupName}': RSquared cannot be Infinity.");
-                Assert.True(output.RSquared >= MinimumAcceptableRSquared, $"Group '{groupName}': Step {typeof(TStep).Name} output RSquared ({output.RSquared:F4}) must be >= {MinimumAcceptableRSquared}.");
+                Assert.False(double.IsNaN(output.GoodnessOfFit.RSquared), $"Group '{groupName}': RSquared cannot be NaN.");
+                Assert.False(double.IsInfinity(output.GoodnessOfFit.RSquared), $"Group '{groupName}': RSquared cannot be Infinity.");
+                Assert.True(output.GoodnessOfFit.RSquared >= MinimumAcceptableRSquared, $"Group '{groupName}': Step {typeof(TStep).Name} output RSquared ({output.GoodnessOfFit.RSquared:F4}) must be >= {MinimumAcceptableRSquared}.");
             }
 
             // Assert: Model-specific physical constraints hook

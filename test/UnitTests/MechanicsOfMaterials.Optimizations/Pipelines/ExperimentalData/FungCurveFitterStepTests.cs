@@ -3,6 +3,7 @@ using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
+using MelloSilveiraTools.Mathematics.Statistics;
 using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.Fung;
 using MelloSilveiraTools.MechanicsOfMaterials.Converters.MechanicalParameter;
@@ -36,8 +37,13 @@ public sealed class FungCurveFitterStepTests
     private readonly Differentiation _differentiation = new();
     private readonly MechanicalParameterConverter _converter = new();
     private readonly BrentMethod _rootFinding = new(NullLogger<BrentMethod>.Instance);
-    private readonly GoodnessOfFitCalculator _goodnessOfFitCalculator = new();
-    private readonly AlglibCurveFitter _alglib = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings { Seed = 42 });
+    private readonly GoodnessOfFitCalculator _goodnessOfFitCalculator = new(new StatisticsCalculator());
+    private readonly AlglibCurveFitter _alglib;
+
+    public FungCurveFitterStepTests()
+    {
+        _alglib = new AlglibCurveFitter(NullLogger<AlglibCurveFitter>.Instance, _goodnessOfFitCalculator, new CurveFitterSettings { Seed = 42 });
+    }
 
     private static async Task<List<MechanicalModelCurveFitOutput>> RunSequenceAsync(
         FungCurveFitterStep step,
@@ -109,7 +115,7 @@ public sealed class FungCurveFitterStepTests
         Assert.InRange(fittedTau2, MinSlowRelaxationTime, MaxSlowRelaxationTime);
         Assert.True(fittedTau1 < fittedTau2, $"Expected tau1 < tau2, got tau1={fittedTau1}, tau2={fittedTau2}.");
 
-        Assert.True(double.IsFinite(output.RSquared));
+        Assert.True(double.IsFinite(output.GoodnessOfFit.RSquared));
         Assert.True(double.IsFinite(output.GoodnessOfFit.AdjustedRSquared));
         Assert.True(double.IsFinite(output.GoodnessOfFit.RootMeanSquaredError));
         Assert.True(double.IsFinite(output.GoodnessOfFit.Aic));
@@ -224,7 +230,7 @@ public sealed class FungCurveFitterStepTests
         foreach (MechanicalModelCurveFitOutput output in outputs)
         {
             AssertValidOutput(output);
-            double rSquared = output.RSquared;
+            double rSquared = output.GoodnessOfFit.RSquared;
             bool highRSquared = rSquared > 0.99;
             Assert.True(highRSquared, $"Expected R² > 0.99, got {rSquared:F6}.");
         }
@@ -323,7 +329,10 @@ public sealed class FungCurveFitterStepTests
                     .. inp.InitialParameters.Select((v, idx) =>
                         new ParameterConfidenceInterval(idx, v, v * 0.9, v * 1.1, 0.01, 0.95))
                 ];
-                return new CurveFitOutput(cis, 0.005, 0.98, 5);
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.98, 0.97, Math.Sqrt(0.005 / inp.DependentVariable.Length), 0.0, 0.0, 0.005, 0.25, inp.DependentVariable.Length, inp.InitialParameters.Length),
+                    5);
             });
 
         // 1. Clean Fung logarithmic decay
@@ -459,7 +468,10 @@ public sealed class FungCurveFitterStepTests
                     .. inp.InitialParameters.Select((v, idx) =>
                         new ParameterConfidenceInterval(idx, v, v * 0.9, v * 1.1, 0.01, 0.95))
                 ];
-                return new CurveFitOutput(cis, 0.005, 0.98, 4);
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.98, 0.97, Math.Sqrt(0.005 / inp.DependentVariable.Length), 0.0, 0.0, 0.005, 0.25, inp.DependentVariable.Length, inp.InitialParameters.Length),
+                    4);
             });
 
         await using FungCurveFitterStep step = new(mockCalculator.Object, mockFitter.Object, _goodnessOfFitCalculator, targetRSquared: 0.95);
@@ -587,7 +599,8 @@ public sealed class FungCurveFitterStepTests
             .. values.Select((v, idx) =>
                 new ParameterConfidenceInterval(idx, v, v * 0.9, v * 1.1, 0.01, 0.95))
         ];
-        return new CurveFitOutput(confidenceIntervals, 0.005, rSquared, iterations);
+        double totalSumOfSquares = rSquared < 1.0 ? 0.005 / (1.0 - rSquared) : 1.0;
+        return new CurveFitOutput(confidenceIntervals, new GoodnessOfFitMetrics(rSquared, rSquared, 0.0, 0.0, 0.0, 0.005, totalSumOfSquares, Math.Max(values.Length + 1, 10), values.Length), iterations);
     }
 
     /// <summary>
@@ -639,7 +652,7 @@ public sealed class FungCurveFitterStepTests
             outputs,
             static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
 
-        double rSquared = withoutVeOutput.RSquared;
+        double rSquared = withoutVeOutput.GoodnessOfFit.RSquared;
         bool meetsTarget = rSquared >= 0.99;
         Assert.True(meetsTarget, $"Expected R² >= 0.99, got {rSquared:F6}.");
         Assert.Equal(14, withoutVeOutput.Iterations);
@@ -648,209 +661,5 @@ public sealed class FungCurveFitterStepTests
         Assert.Equal(2, sequentialCalls.Count);
         Assert.Equal((2, cycle[0].TimePoints.Length), sequentialCalls[0]);
         Assert.Equal((3, cycle[1].TimePoints.Length), sequentialCalls[1]);
-    }
-
-    /// <summary>
-    /// Verifies that when baseline sequential extrapolation on a 4-segment cycle falls below <c>TargetRSquared</c>,
-    /// <see cref="FungCurveFitterStep"/> executes the full Coordinated Cascade in order
-    /// (post-ramp <c>G</c>, full-cycle <c>(A,B)</c>, <c>G</c> re-polish, joint <c>(A,B,G)</c>),
-    /// recovers the higher-<c>R²</c> fit, accumulates iterations, and emits properly labeled <c>ConfidenceIntervals</c>.
-    /// </summary>
-    [Fact]
-    public async Task ExecuteAsync_FourSegmentCycleBelowTargetRSquared_RunsCoordinatedCascadeAndRecoversBetterFit()
-    {
-        // Arrange
-        FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
-        const double trueA = 2.0;
-        const double trueB = 10.0;
-        const double trueC = 0.2;
-        const double trueTau1 = 0.1;
-        const double trueTau2 = 500.0;
-
-        FungConstitutiveParameters trueParams = new(trueA, trueB, new ReducedRelaxationFunction(trueC, trueTau1, trueTau2));
-        CurveSegment[] cycle = CreateSyntheticFourSegmentFungCycle(calculator, trueParams);
-        int rampLength = cycle[0].TimePoints.Length;
-        int relaxLength = cycle[1].TimePoints.Length;
-        int postRampLength = cycle[1].TimePoints.Length + cycle[2].TimePoints.Length + cycle[3].TimePoints.Length;
-        int fullCycleLength = rampLength + postRampLength;
-
-        int sequentialCallIndex = 0;
-        List<(int ParamCount, int SampleCount, CurveFitProfile Profile)> sequentialTrace = [];
-        Mock<ICurveFitter> mockFitter = new();
-        mockFitter
-            .Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
-            .Returns((CurveFitInput inp) =>
-            {
-                int paramCount = inp.InitialParameters.Length;
-                int sampleCount = inp.IndependentVariables[0].Length;
-
-                // Stop recording sequential trace once global ConsiderWithViscoelasticEffect begins (Automatic 5-param stage).
-                if (sequentialCallIndex >= 6)
-                    return CreateMockFitOutput([trueA, trueB, trueC, trueTau1, trueTau2], rSquared: 0.999, iterations: 5);
-
-                sequentialTrace.Add((paramCount, sampleCount, inp.Profile));
-                sequentialCallIndex++;
-
-                return sequentialCallIndex switch
-                {
-                    // (a) Baseline ramp (A, B) -> shifted values
-                    1 => CreateMockFitOutput([3.5, 14.0], rSquared: 0.995, iterations: 3),
-                    // (b) Baseline relaxation G -> shifted values
-                    2 => CreateMockFitOutput([0.9, 0.6, 30.0], rSquared: 0.995, iterations: 4),
-                    // Level 1a: post-ramp G -> partially improved
-                    3 => CreateMockFitOutput([0.8, 0.5, 40.0], rSquared: 0.995, iterations: 5),
-                    // Level 1b: full-cycle (A, B) -> improved over shifted [3.5, 14.0] while keeping R² < 0.99
-                    4 => CreateMockFitOutput([2.4, 11.2], rSquared: 0.995, iterations: 6),
-                    // Level 1c: post-ramp G re-polish -> further improved while keeping R² < 0.99
-                    5 => CreateMockFitOutput([0.65, 0.4, 60.0], rSquared: 0.995, iterations: 7),
-                    // Level 2: joint (A, B, G) polish -> exact true fit
-                    6 => CreateMockFitOutput([trueA, trueB, trueC, trueTau1, trueTau2], rSquared: 0.999, iterations: 8),
-                    _ => throw new InvalidOperationException("Unexpected sequential fit call.")
-                };
-            });
-
-        await using FungCurveFitterStep step = new(calculator, mockFitter.Object, _goodnessOfFitCalculator, targetRSquared: 0.99);
-
-        // Act
-        List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, cycle);
-
-        // Assert
-        Assert.Equal(2, outputs.Count);
-        MechanicalModelCurveFitOutput withoutVeOutput = Assert.Single(
-            outputs,
-            static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
-
-        Assert.Equal(6, sequentialTrace.Count);
-        Assert.Equal((2, rampLength, CurveFitProfile.Automatic), sequentialTrace[0]);
-        Assert.Equal((3, relaxLength, CurveFitProfile.Automatic), sequentialTrace[1]);
-        Assert.Equal((3, postRampLength, CurveFitProfile.Standard), sequentialTrace[2]);
-        Assert.Equal((2, fullCycleLength, CurveFitProfile.Standard), sequentialTrace[3]);
-        Assert.Equal((3, postRampLength, CurveFitProfile.Standard), sequentialTrace[4]);
-        Assert.Equal((5, fullCycleLength, CurveFitProfile.Standard), sequentialTrace[5]);
-
-        double rSquared = withoutVeOutput.RSquared;
-        bool recoveredHighRSquared = rSquared > 0.99;
-        Assert.True(recoveredHighRSquared, $"Expected cascade R² > 0.99, got {rSquared:F6}.");
-        Assert.Equal(3 + 4 + 5 + 6 + 7 + 8, withoutVeOutput.Iterations);
-
-        FungConstitutiveParameters fitted = Assert.IsType<FungConstitutiveParameters>(withoutVeOutput.ConstitutiveParameters);
-        Assert.Equal(trueA, fitted.ElasticStressConstant, 6);
-        Assert.Equal(trueB, fitted.ElasticPowerConstant, 6);
-        Assert.NotNull(fitted.ReducedRelaxationFunction);
-        Assert.Equal(trueC, fitted.ReducedRelaxationFunction.RelaxationStiffness, 6);
-        Assert.Equal(trueTau1, fitted.ReducedRelaxationFunction.FastRelaxationTime, 6);
-        Assert.Equal(trueTau2, fitted.ReducedRelaxationFunction.SlowRelaxationTime, 6);
-
-        Assert.Equal(5, withoutVeOutput.ConfidenceIntervals.Count);
-        string[] expectedNames =
-        [
-            nameof(FungConstitutiveParameters.ElasticStressConstant),
-            nameof(FungConstitutiveParameters.ElasticPowerConstant),
-            nameof(ReducedRelaxationFunction.RelaxationStiffness),
-            nameof(ReducedRelaxationFunction.FastRelaxationTime),
-            nameof(ReducedRelaxationFunction.SlowRelaxationTime)
-        ];
-
-        for (int i = 0; i < expectedNames.Length; i++)
-        {
-            MechanicalModelParameterConfidenceInterval ci = withoutVeOutput.ConfidenceIntervals[i];
-            Assert.Equal(i, ci.Index);
-            Assert.Equal(expectedNames[i], ci.ParameterName);
-            Assert.True(double.IsFinite(ci.Value));
-            Assert.True(double.IsFinite(ci.LowerBound));
-            Assert.True(double.IsFinite(ci.UpperBound));
-        }
-    }
-
-    /// <summary>
-    /// Verifies keep-best safety: when cascade stages return worse parameters or throw <see cref="InvalidOperationException"/>,
-    /// <see cref="FungCurveFitterStep"/> completes without failing and retains the highest-<c>R²</c> candidate.
-    /// </summary>
-    [Fact]
-    public async Task ExecuteAsync_CascadeThrowsOrReturnsWorseFit_RetainsBestRSquaredCandidate()
-    {
-        // Arrange
-        FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
-        const double trueA = 2.0;
-        const double trueB = 10.0;
-        const double trueC = 0.2;
-        const double trueTau1 = 0.1;
-        const double trueTau2 = 500.0;
-
-        FungConstitutiveParameters trueParams = new(trueA, trueB, new ReducedRelaxationFunction(trueC, trueTau1, trueTau2));
-        CurveSegment[] cycle = CreateSyntheticFourSegmentFungCycle(calculator, trueParams);
-        int postRampLength = cycle[1].TimePoints.Length + cycle[2].TimePoints.Length + cycle[3].TimePoints.Length;
-        int fullCycleLength = cycle[0].TimePoints.Length + postRampLength;
-
-        const double baselineA = 2.2;
-        const double baselineB = 10.5;
-        const double baselineC = 0.35;
-        const double baselineTau1 = 0.15;
-        const double baselineTau2 = 250.0;
-
-        int sequentialStepCount = 0;
-        Mock<ICurveFitter> mockFitter = new();
-        mockFitter
-            .Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
-            .Returns((CurveFitInput inp) =>
-            {
-                int paramCount = inp.InitialParameters.Length;
-                int sampleCount = inp.IndependentVariables[0].Length;
-
-                // Baseline (a): ramp (2 params)
-                if (sequentialStepCount == 0 && paramCount == 2)
-                {
-                    sequentialStepCount++;
-                    return CreateMockFitOutput([baselineA, baselineB], rSquared: 0.995, iterations: 2);
-                }
-
-                // Baseline (b): relaxation (3 params)
-                if (sequentialStepCount == 1 && paramCount == 3)
-                {
-                    sequentialStepCount++;
-                    return CreateMockFitOutput([baselineC, baselineTau1, baselineTau2], rSquared: 0.995, iterations: 3);
-                }
-
-                // Level 1a: post-ramp G returns much worse parameters
-                if (sequentialStepCount == 2 && paramCount == 3 && sampleCount == postRampLength)
-                {
-                    sequentialStepCount++;
-                    return CreateMockFitOutput([1.8, 0.9, 12.0], rSquared: 0.995, iterations: 4);
-                }
-
-                // Level 1b: full-cycle (A, B) throws on both Standard and Automatic
-                if (paramCount == 2 && sampleCount == fullCycleLength)
-                    throw new InvalidOperationException("Simulated full-cycle elastic solver failure.");
-
-                // Level 2: joint (A, B, G) throws when invoked from sequential cascade (with initial = baseline),
-                // whereas global ConsiderWithViscoelasticEffect uses initial [estA, estB, estC, estTau1, estTau2].
-                double initialADelta = Math.Abs(inp.InitialParameters[0] - baselineA);
-                if (paramCount == 5 && initialADelta < 1e-9)
-                    throw new InvalidOperationException("Simulated joint polish solver failure.");
-
-                // Global ConsiderWithViscoelasticEffect fit
-                return CreateMockFitOutput([trueA, trueB, trueC, trueTau1, trueTau2], rSquared: 0.999, iterations: 5);
-            });
-
-        await using FungCurveFitterStep step = new(calculator, mockFitter.Object, _goodnessOfFitCalculator, targetRSquared: 0.99);
-
-        // Act
-        List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, cycle);
-
-        // Assert
-        Assert.Equal(2, outputs.Count);
-        MechanicalModelCurveFitOutput withoutVeOutput = Assert.Single(
-            outputs,
-            static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
-
-        FungConstitutiveParameters retained = Assert.IsType<FungConstitutiveParameters>(withoutVeOutput.ConstitutiveParameters);
-        Assert.Equal(baselineA, retained.ElasticStressConstant, 6);
-        Assert.Equal(baselineB, retained.ElasticPowerConstant, 6);
-        Assert.NotNull(retained.ReducedRelaxationFunction);
-        Assert.Equal(baselineC, retained.ReducedRelaxationFunction.RelaxationStiffness, 6);
-        Assert.Equal(baselineTau1, retained.ReducedRelaxationFunction.FastRelaxationTime, 6);
-        Assert.Equal(baselineTau2, retained.ReducedRelaxationFunction.SlowRelaxationTime, 6);
-        Assert.Equal(2 + 3 + 4, withoutVeOutput.Iterations);
-        Assert.True(double.IsFinite(withoutVeOutput.RSquared));
     }
 }

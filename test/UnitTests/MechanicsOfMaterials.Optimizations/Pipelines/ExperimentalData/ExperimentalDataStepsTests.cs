@@ -10,6 +10,7 @@ using MelloSilveiraTools.Mathematics.Models;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Differentiations;
 using MelloSilveiraTools.Mathematics.NumericalMethods.Integrals;
 using MelloSilveiraTools.Mathematics.NumericalMethods.RootFindingAlgorithms;
+using MelloSilveiraTools.Mathematics.Statistics;
 using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.TypeResolvers;
@@ -254,16 +255,15 @@ public sealed class ExperimentalDataStepsTests
             [],
             [
                 new MechanicalModelParameterConfidenceInterval(
-                    new MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval(0, 100.0, 95.0, 105.0, 2.5, 0.95),
-                    nameof(ElasticConstitutiveParameters.YoungModulus))
+                    nameof(ElasticConstitutiveParameters.YoungModulus),
+                    new MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.ParameterConfidenceInterval(0, 100.0, 95.0, 105.0, 2.5, 0.95))
             ],
             elasticParams,
-            new GoodnessOfFitMetrics(0.985, 0.01, -50.0, -48.5, 0.001, 100, 1),
+            new GoodnessOfFitMetrics(0.99, 0.985, 0.01, -50.0, -48.5, 0.001, 0.1, 100, 1),
             new AcceptedRange(0.0, 0.05),
             LoadResponseRelationship.StressStrain,
             ViscoelasticEffect.Relaxation,
             RampTimeConsideration.Disregard,
-            0.99,
             5);
 
         string id1 = idBuilder.Execute(fitOutput);
@@ -414,12 +414,11 @@ public sealed class ExperimentalDataStepsTests
             [ramp, relaxation],
             [],
             new ElasticConstitutiveParameters { YoungModulus = 100.0 },
-            new GoodnessOfFitMetrics(1.0, 0.0, 0.0, 0.0, 0.0, 5, 1),
+            new GoodnessOfFitMetrics(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5, 1),
             new AcceptedRange(0.0, 0.05),
             LoadResponseRelationship.StressStrain,
             ViscoelasticEffect.Relaxation,
             RampTimeConsideration.Disregard,
-            1.0,
             1);
 
         (double? asymptoteTime, SimulationDeltaOutput delta, StorageEntryMetadata meta) = await step.ExecuteAsync(fitOutput);
@@ -486,7 +485,10 @@ public sealed class ExperimentalDataStepsTests
                 _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0]);
                 _ = i.ValidateParameters?.Invoke(i.InitialParameters);
                 List<ParameterConfidenceInterval> cis = [.. i.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v * 0.9 + 0.1, 0.0, 20.0, 0.01, 0.95))];
-                return new CurveFitOutput(cis, 0.01, 0.98, 5);
+                return new CurveFitOutput(
+                    cis,
+                    new GoodnessOfFitMetrics(0.98, 0.97, Math.Sqrt(0.01 / i.DependentVariable.Length), 0.0, 0.0, 0.01, 0.5, i.DependentVariable.Length, i.InitialParameters.Length),
+                    5);
             });
 
         CurveSegment ramp = new()
@@ -512,7 +514,7 @@ public sealed class ExperimentalDataStepsTests
         };
 
         Mock<IFungModelCalculator> fungCalcMock = new();
-        GoodnessOfFitCalculator goodnessOfFitCalculator = new();
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
         await using FungCurveFitterStep fungStep = new(fungCalcMock.Object, fitterMock.Object, goodnessOfFitCalculator, 0.90);
 
         List<MechanicalModelCurveFitOutput> fungOutputs = [];
@@ -585,41 +587,24 @@ public sealed class ExperimentalDataStepsTests
     [Fact]
     public async Task MaxwellCurveFitterStep_RecoversRelaxationParametersAndSkipsNonRelaxationSegments()
     {
-        MaxwellModelCalculator calculator = new(new SimpsonRuleIntegration(), new MechanicalParameterConverter(), new BrentMethod(NullLogger<BrentMethod>.Instance));
-        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, new CurveFitterSettings { Seed = 42 });
+        MaxwellModelCalculator calculator = new(new GaussLegendreIntegration(), new MechanicalParameterConverter(), new BrentMethod(NullLogger<BrentMethod>.Instance));
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
+        AlglibCurveFitter fitter = new(NullLogger<AlglibCurveFitter>.Instance, goodnessOfFitCalculator, new CurveFitterSettings { Seed = 42 });
 
-        await using MaxwellCurveFitterStep step = new(calculator, fitter, new GoodnessOfFitCalculator(), targetRSquared: 0.9999, confidenceLevel: 0.95);
+        await using MaxwellCurveFitterStep step = new(calculator, fitter, goodnessOfFitCalculator, targetRSquared: 0.9999, confidenceLevel: 0.95);
         Assert.Equal(nameof(MaxwellCurveFitterStep), step.Name);
 
-        // Synthetic Maxwell cycle: Stiffness = 200 MPa, Viscosity = 1000 MPa·s (tau = 5 s), strain = 0.04, rampTime = 1.0 s
+        // Synthetic Maxwell cycle generated analytically from σ + τ·σ̇ = η·ε̇ (independent of MaxwellModelCalculator):
+        // Stiffness = 200 MPa, Viscosity = 1000 MPa·s (tau = 5 s), strain = 0.04, rampDuration = 0.2 s
         const double trueStiffness = 200.0;
         const double trueViscosity = 1000.0;
+        const double tau = trueViscosity / trueStiffness;
         const double heldStrain = 0.04;
         const double rampDuration = 0.2;
         const double strainRate = heldStrain / rampDuration;
         double[] rampTimes = [0.0, 0.05, 0.1, 0.15, 0.2];
         double[] rampStrains = [.. rampTimes.Select(t => strainRate * t)];
-
-        MelloSilveiraTools.Mathematics.Functions.GenericFunction trueStrainFn = new(
-            0.0,
-            25.0,
-            t => t <= rampDuration ? strainRate * t : heldStrain,
-            t => t < rampDuration ? strainRate : 0.0);
-        MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalModels.MechanicalModelInput<MaxwellConstitutiveParameters> trueInput = new()
-        {
-            MechanicalModelName = nameof(MechanicalModel.Maxwell),
-            AcceptedStrainRange = new AcceptedRange(0.0, heldStrain),
-            LoadResponseRelationship = LoadResponseRelationship.StressStrain,
-            ViscoelasticEffect = ViscoelasticEffect.Relaxation,
-            RampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect,
-            RampTime = rampDuration,
-            Strain = new MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalParameter(0.0, trueStrainFn),
-            Stress = new MelloSilveiraTools.MechanicsOfMaterials.Models.MechanicalParameter(0.0),
-            TimeStep = 0.05,
-            ConstitutiveParameters = new MaxwellConstitutiveParameters { Stiffness = trueStiffness, Viscosity = trueViscosity }
-        };
-
-        double[] rampStresses = [.. rampTimes.Select(t => calculator.CalculateStress(trueInput, t))];
+        double[] rampStresses = [.. rampTimes.Select(t => trueViscosity * strainRate * (1.0 - Math.Exp(-t / tau)))];
         CurveSegment rampSegment = new()
         {
             Type = SegmentType.Ramp,
@@ -630,7 +615,8 @@ public sealed class ExperimentalDataStepsTests
 
         double[] times = [0.4, 0.8, 1.2, 1.8, 2.5, 3.5, 4.5, 6.0, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 25.0];
         double[] strains = [.. Enumerable.Repeat(heldStrain, times.Length)];
-        double[] stresses = [.. times.Select(t => calculator.CalculateStress(trueInput, t))];
+        double endRampStress = rampStresses[^1];
+        double[] stresses = [.. times.Select(t => endRampStress * Math.Exp(-(t - rampDuration) / tau))];
 
         CurveSegment relaxationSegment = new()
         {
@@ -650,7 +636,7 @@ public sealed class ExperimentalDataStepsTests
         MaxwellConstitutiveParameters recovered = Assert.IsType<MaxwellConstitutiveParameters>(fit.ConstitutiveParameters);
         Assert.InRange(recovered.Stiffness, 194.0, 206.0);
         Assert.InRange(recovered.Viscosity, 900.0, 1100.0);
-        Assert.True(fit.RSquared > 0.999);
+        Assert.True(fit.GoodnessOfFit.RSquared > 0.999);
         Assert.Equal(2, fit.ConfidenceIntervals.Count);
         Assert.Equal(nameof(MaxwellConstitutiveParameters.Stiffness), fit.ConfidenceIntervals[0].ParameterName);
         Assert.Equal(nameof(MaxwellConstitutiveParameters.Viscosity), fit.ConfidenceIntervals[1].ParameterName);
@@ -667,12 +653,11 @@ public sealed class ExperimentalDataStepsTests
                         new ParameterConfidenceInterval(0, inp.InitialParameters[0], 0.0, 1000.0, 0.1, 0.95),
                         new ParameterConfidenceInterval(1, inp.InitialParameters[1], 0.0, 10000.0, 0.1, 0.95)
                     ],
-                    0.0,
-                    1.0,
+                    new GoodnessOfFitMetrics(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, inp.DependentVariable.Length, 2),
                     1);
             });
 
-        await using MaxwellCurveFitterStep fallbackStep = new(calculator, mockFitter.Object, new GoodnessOfFitCalculator(), 0.90);
+        await using MaxwellCurveFitterStep fallbackStep = new(calculator, mockFitter.Object, goodnessOfFitCalculator, 0.90);
         CurveSegment flatRelaxation = new()
         {
             Type = SegmentType.Relaxation,

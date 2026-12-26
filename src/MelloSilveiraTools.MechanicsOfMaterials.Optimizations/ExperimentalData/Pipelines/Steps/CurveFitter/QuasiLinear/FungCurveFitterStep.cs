@@ -18,13 +18,15 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
 /// <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
 /// <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+/// <param name="coarseTimeStepScales">Optional coarse-to-fine time-step scale multipliers. When <see langword="null"/>, defaults to the step base values.</param>
 public sealed class FungCurveFitterStep(
     IFungModelCalculator mechanicalModelCalculator,
     ICurveFitter curveFitter,
     IGoodnessOfFitCalculator goodnessOfFitCalculator,
     double targetRSquared,
-    double confidenceLevel = 0.95)
-    : QuasiLinearCurveFitterStepBase<FungConstitutiveParameters, ReducedRelaxationFunction>(mechanicalModelCalculator, curveFitter, goodnessOfFitCalculator, targetRSquared, confidenceLevel)
+    double confidenceLevel = 0.95,
+    IReadOnlyList<double>? coarseTimeStepScales = null)
+    : QuasiLinearCurveFitterStepBase<FungConstitutiveParameters, ReducedRelaxationFunction>(mechanicalModelCalculator, curveFitter, goodnessOfFitCalculator, targetRSquared, confidenceLevel, coarseTimeStepScales)
 {
     // Continuous QLV spectrum S(τ) = c / τ for τ₁ <= τ <= τ₂ (Fung, 1993, Sec. 7.6.5, pp. 285–286, Eq. 34).
     // Fallback initial guesses represent typical collagenous soft-tissue orders of magnitude when R² < 0.85.
@@ -63,8 +65,8 @@ public sealed class FungCurveFitterStep(
     /// <inheritdoc />
     protected override double[] EstimateInitialRelaxationParameters(CurveSegment relaxation)
     {
-        double[] timePoints = relaxation.TimePoints;
-        double[] stress = relaxation.ExperimentalStress;
+        ReadOnlySpan<double> timePoints = relaxation.TimePoints.Span;
+        ReadOnlySpan<double> stress = relaxation.ExperimentalStress.Span;
         if (timePoints.Length != stress.Length || timePoints.Length < MinimumInputLength)
             return DefaultInitialParameters;
 
@@ -102,6 +104,7 @@ public sealed class FungCurveFitterStep(
 
         // Centered two-pass OLS regression avoids catastrophic cancellation in semi-log time:
         // G(t) = A - S * ln(t), where S = -dG/d(ln t) = c / [1 + c * ln(τ₂/τ₁)] > 0 (Fung, 1993, Sec. 7.6.5, p. 286, Eq. 38).
+        // Kept inline to avoid allocations for this single caller; extract to a centralized class if another scenario needs it.
         double meanX = sumX / validCount;
         double meanY = sumY / validCount;
         double sumCrossDiff = 0.0;
@@ -130,13 +133,7 @@ public sealed class FungCurveFitterStep(
         if (slope <= tolerance)
             return DefaultInitialParameters;
 
-        double rSquared = 0.0;
-        if (sumSquareDiffY > tolerance)
-        {
-            double rawRSquared = (sumCrossDiff * sumCrossDiff) / (sumSquareDiffX * sumSquareDiffY);
-            rSquared = Math.Clamp(rawRSquared, 0.0, 1.0);
-        }
-
+        double rSquared = sumSquareDiffY <= tolerance ? 0.0 : (sumCrossDiff * sumCrossDiff) / (sumSquareDiffX * sumSquareDiffY);
         if (rSquared < MinimumLogarithmicRSquared)
             return DefaultInitialParameters;
 
@@ -170,13 +167,10 @@ public sealed class FungCurveFitterStep(
     protected override ReducedRelaxationFunction CreateReducedRelaxationFunction(IReadOnlyList<double> relaxationValues) => new(relaxationValues[0], relaxationValues[1], relaxationValues[2]);
 
     /// <inheritdoc />
-    protected override FungConstitutiveParameters CreateConstitutiveParameters(double elasticStressConstant, double elasticPowerConstant, ReducedRelaxationFunction reducedRelaxationFunction) => new(elasticStressConstant, elasticPowerConstant, reducedRelaxationFunction);
-
-    /// <inheritdoc />
     protected override IReadOnlyList<MechanicalModelParameterConfidenceInterval> BuildRelaxationConfidenceIntervals(IReadOnlyList<ParameterConfidenceInterval> rawConfidenceIntervals, int startIndex) =>
     [
-        new(rawConfidenceIntervals[startIndex], nameof(ReducedRelaxationFunction.RelaxationStiffness)),
-        new(rawConfidenceIntervals[startIndex + 1], nameof(ReducedRelaxationFunction.FastRelaxationTime)),
-        new(rawConfidenceIntervals[startIndex + 2], nameof(ReducedRelaxationFunction.SlowRelaxationTime))
+        new(nameof(ReducedRelaxationFunction.RelaxationStiffness), rawConfidenceIntervals[startIndex]),
+        new(nameof(ReducedRelaxationFunction.FastRelaxationTime), rawConfidenceIntervals[startIndex + 1]),
+        new(nameof(ReducedRelaxationFunction.SlowRelaxationTime), rawConfidenceIntervals[startIndex + 2])
     ];
 }

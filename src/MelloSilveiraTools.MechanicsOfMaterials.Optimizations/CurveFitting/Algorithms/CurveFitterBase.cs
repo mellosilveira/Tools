@@ -1,3 +1,4 @@
+using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 
 namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorithms;
@@ -7,8 +8,14 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Alg
 /// Provides core numerical methods for objective function evaluation, numerical gradient estimation,
 /// Jacobian matrix computation, and coefficient of determination (R²).
 /// </summary>
-public abstract class CurveFitterBase : ICurveFitter
+/// <param name="goodnessOfFitCalculator">Calculator used for residual sum of squares (<c>RSS</c>), total sum of squares (<c>TSS</c>), and coefficient of determination (<c>R²</c>).</param>
+public abstract class CurveFitterBase(IGoodnessOfFitCalculator goodnessOfFitCalculator) : ICurveFitter
 {
+    /// <summary>
+    /// Gets the goodness-of-fit calculator shared with derived curve fitters.
+    /// </summary>
+    protected IGoodnessOfFitCalculator GoodnessOfFitCalculator { get; } = goodnessOfFitCalculator;
+
     /// <summary>
     /// Computes the residual sum of squares (RSS) of the model for a given parameter vector.
     /// </summary>
@@ -17,23 +24,20 @@ public abstract class CurveFitterBase : ICurveFitter
     /// <returns>The residual sum of squares.</returns>
     protected double CalculateObjectiveFunction(CurveFitInput input, double[] currentParameters)
     {
-        double residualSumOfSquares = 0.0;
-        int sampleCount = input.IndependentVariables[0].Length;
         int varCount = input.IndependentVariables.Count;
         // Reuse a single input buffer across samples to avoid per-point LINQ/array allocations in hot optimizer loops.
-        double[] x = new double[varCount];
+        double[] buffer = new double[varCount];
 
-        for (int i = 0; i < sampleCount; i++)
-        {
-            for (int v = 0; v < varCount; v++)
-                x[v] = input.IndependentVariables[v][i];
+        return GoodnessOfFitCalculator.CalculateResidualSumOfSquares(
+            input.DependentVariable,
+            (input, currentParameters, buffer, varCount),
+            static (state, i) =>
+            {
+                for (int v = 0; v < state.varCount; v++)
+                    state.buffer[v] = state.input.IndependentVariables[v].Span[i];
 
-            double predictedValue = input.Calculate(currentParameters, x);
-            double residual = input.DependentVariable[i] - predictedValue;
-            residualSumOfSquares += residual * residual;
-        }
-
-        return residualSumOfSquares;
+                return state.input.Calculate(state.currentParameters, state.buffer);
+            });
     }
 
     /// <summary>
@@ -91,7 +95,7 @@ public abstract class CurveFitterBase : ICurveFitter
             double[] x = new double[varCount];
             for (int v = 0; v < varCount; v++)
             {
-                x[v] = input.IndependentVariables[v][i];
+                x[v] = input.IndependentVariables[v].Span[i];
             }
 
             xValues[i] = x;
@@ -132,42 +136,94 @@ public abstract class CurveFitterBase : ICurveFitter
         return jacobian;
     }
 
-    /// <summary>
-    /// Calculates the coefficient of determination (R²) for the given parameter set.
-    /// </summary>
-    /// <param name="input">The curve fitting problem input definition.</param>
-    /// <param name="currentParameters">The parameter vector to evaluate.</param>
-    /// <returns>The calculated R² value.</returns>
-    protected double CalculateRSquared(CurveFitInput input, double[] currentParameters)
-    {
-        double sumOfSquaresResiduals = 0.0;
-        double sumOfSquaresTotal = 0.0;
-        double meanDependentVariable = input.DependentVariable.Average();
-        int sampleCount = input.IndependentVariables[0].Length;
-        int varCount = input.IndependentVariables.Count;
-        // Reuse a single input buffer across samples to avoid per-point LINQ/array allocations.
-        double[] x = new double[varCount];
-
-        for (int i = 0; i < sampleCount; i++)
-        {
-            for (int v = 0; v < varCount; v++)
-                x[v] = input.IndependentVariables[v][i];
-
-            double predictedValue = input.Calculate(currentParameters, x);
-            double actualValue = input.DependentVariable[i];
-
-            double residual = actualValue - predictedValue;
-            sumOfSquaresResiduals += residual * residual;
-
-            double deviation = actualValue - meanDependentVariable;
-            sumOfSquaresTotal += deviation * deviation;
-        }
-
-        return sumOfSquaresTotal == 0.0 ? 1.0 : 1.0 - (sumOfSquaresResiduals / sumOfSquaresTotal);
-    }
-
     /// <inheritdoc />
     public abstract CurveFitOutput Fit(CurveFitInput input);
+
+    /// <inheritdoc />
+    public ParameterConfidenceInterval[] BuildConfidenceIntervals(double[] parameters, double[] diagonalInvJtJ, double residualSumOfSquares, int sampleCount, double confidenceLevel)
+    {
+        // Confidence interval equations (nonlinear least squares / Gauss-Newton covariance approximation):
+        //   1. Degrees of freedom:      ν = n - k
+        //   2. Residual variance:       s² = max(0, RSS / ν)
+        //   3. Student-t quantile:      p = (1 + CL) / 2,  t_crit = F_t⁻¹(p; ν)
+        //   4. Standard error:          SE(θⱼ) = √([(JᵀJ)⁻¹]ⱼⱼ · s²)
+        //   5. Margin & interval:       MEⱼ = t_crit · SE(θⱼ),  CIⱼ = θⱼ ± MEⱼ
+        int parameterCount = parameters.Length;
+        int degreesOfFreedom = sampleCount - parameterCount;
+        if (degreesOfFreedom <= 0 || sampleCount == 0)
+            return CreateZeroWidthConfidenceIntervals(parameters, confidenceLevel);
+
+        double rawSSquared = residualSumOfSquares / degreesOfFreedom;
+        if (!double.IsFinite(rawSSquared))
+            return CreateZeroWidthConfidenceIntervals(parameters, confidenceLevel);
+
+        double sSquared = Math.Max(0.0, rawSSquared);
+        double probability = (1.0 + confidenceLevel) * 0.5;
+        double tCrit = CalculateStudentTCriticalValue(degreesOfFreedom, probability);
+        if (!double.IsFinite(tCrit))
+            return CreateZeroWidthConfidenceIntervals(parameters, confidenceLevel);
+
+        ParameterConfidenceInterval[] intervals = new ParameterConfidenceInterval[parameterCount];
+        for (int j = 0; j < parameterCount; j++)
+        {
+            double diag = diagonalInvJtJ[j];
+            double standardError = 0.0;
+            double marginOfError = 0.0;
+
+            if (double.IsFinite(diag) && diag > 0.0)
+            {
+                double variance = diag * sSquared;
+                if (double.IsFinite(variance) && variance > 0.0)
+                {
+                    double candidateStdError = Math.Sqrt(variance);
+                    double candidateMargin = tCrit * candidateStdError;
+                    if (double.IsFinite(candidateStdError) && double.IsFinite(candidateMargin))
+                    {
+                        standardError = candidateStdError;
+                        marginOfError = candidateMargin;
+                    }
+                }
+            }
+
+            double value = parameters[j];
+            intervals[j] = new ParameterConfidenceInterval(
+                j,
+                value,
+                value - marginOfError,
+                value + marginOfError,
+                standardError,
+                confidenceLevel);
+        }
+
+        return intervals;
+    }
+
+    /// <summary>
+    /// Computes the inverse cumulative distribution function (quantile) of the Student-t distribution
+    /// for the specified degrees of freedom and cumulative probability.
+    /// </summary>
+    /// <param name="degreesOfFreedom">Positive degrees of freedom (<c>n - k</c>).</param>
+    /// <param name="probability">Upper cumulative probability (<c>(1 + confidenceLevel) / 2</c>).</param>
+    /// <returns>The Student-t critical value.</returns>
+    protected abstract double CalculateStudentTCriticalValue(int degreesOfFreedom, double probability);
+
+    /// <summary>
+    /// Creates zero-width confidence intervals centered at each parameter value when covariance or Student-t estimates are unavailable.
+    /// </summary>
+    /// <param name="parameters">Fitted parameter vector.</param>
+    /// <param name="confidenceLevel">Desired confidence level.</param>
+    /// <returns>Zero-width confidence intervals aligned with <paramref name="parameters"/>.</returns>
+    protected static ParameterConfidenceInterval[] CreateZeroWidthConfidenceIntervals(double[] parameters, double confidenceLevel)
+    {
+        ParameterConfidenceInterval[] fallback = new ParameterConfidenceInterval[parameters.Length];
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            double value = parameters[i];
+            fallback[i] = new ParameterConfidenceInterval(i, value, value, value, 0.0, confidenceLevel);
+        }
+
+        return fallback;
+    }
 
     private static (double ForwardParam, double BackwardParam, double Span) ResolveFiniteDifferenceStep(CurveFitInput input, int parameterIndex, double originalParam)
     {

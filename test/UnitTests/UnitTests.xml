@@ -904,7 +904,7 @@
         </member>
         <member name="T:UnitTests.Mathematics.Statistics.GoodnessOfFitCalculatorTests">
             <summary>
-            Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator"/> verifying Adjusted R², RMSE, AIC, and BIC computations.
+            Unit tests for <see cref="T:MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit.GoodnessOfFitCalculator"/> verifying RSS, TSS, R², Adjusted R², RMSE, AIC, and BIC computations.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Controllers.OptimizationsControllersAndCommandsTests">
@@ -1202,20 +1202,6 @@
             <summary>
             Verifies that when sequential extrapolation on a 4-segment cycle already meets <c>TargetRSquared</c>,
             <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> skips the cascade fallback and executes only stages (a) and (b).
-            </summary>
-        </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_FourSegmentCycleBelowTargetRSquared_RunsCoordinatedCascadeAndRecoversBetterFit">
-            <summary>
-            Verifies that when baseline sequential extrapolation on a 4-segment cycle falls below <c>TargetRSquared</c>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> executes the full Coordinated Cascade in order
-            (post-ramp <c>G</c>, full-cycle <c>(A,B)</c>, <c>G</c> re-polish, joint <c>(A,B,G)</c>),
-            recovers the higher-<c>R²</c> fit, accumulates iterations, and emits properly labeled <c>ConfidenceIntervals</c>.
-            </summary>
-        </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.FungCurveFitterStepTests.ExecuteAsync_CascadeThrowsOrReturnsWorseFit_RetainsBestRSquaredCandidate">
-            <summary>
-            Verifies keep-best safety: when cascade stages return worse parameters or throw <see cref="T:System.InvalidOperationException"/>,
-            <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveFitter.QuasiLinear.FungCurveFitterStep"/> completes without failing and retains the highest-<c>R²</c> candidate.
             </summary>
         </member>
         <member name="T:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.SensitivityAnalysis.ParametricSweepStepsAndGeneratorsTests">

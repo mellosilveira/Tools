@@ -2,6 +2,7 @@ using MelloSilveiraTools.Core.Providers;
 using MelloSilveiraTools.Core.Providers.Dynamics;
 using MelloSilveiraTools.Mathematics.Factories.Functions;
 using MelloSilveiraTools.Mathematics.Models;
+using MelloSilveiraTools.Mathematics.Statistics;
 using MelloSilveiraTools.Mathematics.Statistics.GoodnessOfFit;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.Linear.Maxwell;
 using MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.NonLinear.ModifiedSuperpositionMethod;
@@ -42,11 +43,16 @@ public sealed class MechanicalModelStepFactoryTests
         services.AddLogging();
         CurveFitterSettings fitterSettings = new();
         services.AddSingleton(fitterSettings);
+        StatisticsCalculator statisticsCalculator = new();
+        GoodnessOfFitCalculator goodnessOfFitCalculator = new(statisticsCalculator);
+        MathNetCurveFitter mathNetCurveFitter = new(goodnessOfFitCalculator);
+        services.AddSingleton<IStatisticsCalculator>(statisticsCalculator);
+        services.AddSingleton<IGoodnessOfFitCalculator>(goodnessOfFitCalculator);
         services.AddKeyedSingleton<ICurveFitter, AlglibCurveFitter>(CurveFitterType.Alglib);
         services.AddKeyedSingleton<ICurveFitter, MathNetCurveFitter>(CurveFitterType.MathNet);
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Logarithmic, (_, _) => new LogarithmicCurveFitter(new MathNetCurveFitter()));
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => new ExponentialCurveFitter(new MathNetCurveFitter()));
-        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => new PolynomialCurveFitter(new MathNetCurveFitter()));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Logarithmic, (_, _) => new LogarithmicCurveFitter(mathNetCurveFitter));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Exponential, (_, _) => new ExponentialCurveFitter(mathNetCurveFitter));
+        services.AddKeyedSingleton<IFunctionCurveFitter>(FunctionType.Polynomial, (_, _) => new PolynomialCurveFitter(goodnessOfFitCalculator, mathNetCurveFitter));
         services.AddSingleton<IDynamicServiceProvider, InMemoryDynamicServiceProvider>();
         services.AddSingleton<ServiceLocator>();
         services.AddSingleton<FunctionFactory>();
@@ -60,7 +66,7 @@ public sealed class MechanicalModelStepFactoryTests
         ServiceProvider serviceProvider = services.BuildServiceProvider();
         ServiceLocator serviceLocator = serviceProvider.GetRequiredService<ServiceLocator>();
 
-        return new MechanicalModelStepFactory(NullLoggerFactory.Instance, new GoodnessOfFitCalculator(), serviceLocator);
+        return new MechanicalModelStepFactory(NullLoggerFactory.Instance, goodnessOfFitCalculator, serviceLocator);
     }
 
     /// <summary>

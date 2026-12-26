@@ -1,5 +1,4 @@
 using MelloSilveiraTools.Mathematics.Extensions;
-using MelloSilveiraTools.Mathematics.Models.Statistics;
 
 namespace MelloSilveiraTools.Mathematics.Statistics;
 
@@ -12,10 +11,10 @@ public class StatisticsCalculator : IStatisticsCalculator
     private const double ZScoreModifiedConstant = 0.6745;
 
     /// <inheritdoc/>
-    public StatisticalData Calculate(double[] values, double threshold = 3.5)
+    public StatisticalData Calculate(ReadOnlyMemory<double> values, double threshold = 3.5)
     {
-        // Clone before sorting so the caller's array is never mutated.
-        double[] sorted = (double[])values.Clone();
+        // Copy before sorting so the caller's buffer is never mutated.
+        double[] sorted = values.ToArray();
         Array.Sort(sorted);
 
         (double[] valuesWithoutOutliers, double[] outliers, double lowerLimit, double upperLimit) = CalculateOutliers(sorted, threshold);
@@ -24,16 +23,41 @@ public class StatisticsCalculator : IStatisticsCalculator
         (
             Median: CalculateMedian(valuesWithoutOutliers),
             Mode: CalculateMode(valuesWithoutOutliers),
+            StandardDeviation: CalculateStandardDeviation(valuesWithoutOutliers, mean),
             Mean: mean,
             Minimum: valuesWithoutOutliers[0],
             Maximum: valuesWithoutOutliers[^1],
             LowerLimit: lowerLimit,
             UpperLimit: upperLimit,
-            StandardDeviation: CalculateStandardDeviation(valuesWithoutOutliers, mean),
             Outliers: outliers,
-            Values: values
+            Values: values.ToArray()
         );
     }
+
+    /// <inheritdoc/>
+    public double CalculateTotalSumOfSquares(ReadOnlyMemory<double> values) => CalculateTotalSumOfSquares(values.Span, CalculateMean(values));
+
+    /// <inheritdoc/>
+    public double CalculateMean(ReadOnlyMemory<double> values)
+    {
+        ReadOnlySpan<double> span = values.Span;
+        double sum = 0.0;
+        for (int i = 0; i < span.Length; i++)
+            sum += span[i];
+
+        return sum / span.Length;
+    }
+
+    private static double CalculateTotalSumOfSquares(ReadOnlySpan<double> values, double mean)
+    {
+        double totalSumOfSquares = 0.0;
+        for (int i = 0; i < values.Length; i++)
+            totalSumOfSquares += (values[i] - mean).Squared();
+
+        return totalSumOfSquares;
+    }
+
+    private static double CalculateStandardDeviation(double[] values, double mean) => Math.Sqrt(CalculateTotalSumOfSquares(values, mean) / values.Length);
 
     private static double CalculateMode(double[] sortedValues)
     {
@@ -76,28 +100,6 @@ public class StatisticsCalculator : IStatisticsCalculator
         return sortedValues.Length % 2 == 0
             ? (sortedValues[midIndex - 1] + sortedValues[midIndex]) / 2.0
             : sortedValues[midIndex];
-    }
-
-    private static double CalculateMean(double[] values)
-    {
-        double sum = 0;
-        for (int i = 0; i < values.Length; i++)
-        {
-            sum += values[i];
-        }
-
-        return sum / values.Length;
-    }
-
-    private static double CalculateStandardDeviation(double[] values, double mean)
-    {
-        double sumSquaredDifferences = 0;
-        for (int i = 0; i < values.Length; i++)
-        {
-            sumSquaredDifferences += (values[i] - mean).Squared();
-        }
-
-        return Math.Sqrt(sumSquaredDifferences / values.Length);
     }
 
     private static (double[] ValuesWithoutOutliers, double[] Outliers, double LowerLimit, double UpperLimit) CalculateOutliers(double[] sortedValues, double threshold)

@@ -70,6 +70,24 @@ public static class CurveSegmentExtensions
         }
 
         /// <summary>
+        /// Combines the curve segments matching any of the specified <paramref name="segmentTypes"/> into a single zero-based <see cref="CurveSegment"/>.
+        /// </summary>
+        /// <param name="segmentTypes">Segment types to include in the combined trajectory.</param>
+        /// <returns>A combined <see cref="CurveSegment"/> with <see cref="SegmentType.All"/> and origin-shifted time points.</returns>
+        public CurveSegment Combine(params ReadOnlySpan<SegmentType> segmentTypes)
+        {
+            List<CurveSegment> selected = [];
+            for (int i = 0; i < curveSegments.Count; i++)
+            {
+                CurveSegment segment = curveSegments[i];
+                if (segmentTypes.Contains(segment.Type))
+                    selected.Add(segment);
+            }
+
+            return selected.Combine();
+        }
+
+        /// <summary>
         /// Extracts the jagged array of time points from all curve segments without LINQ allocations.
         /// </summary>
         /// <returns>A jagged array where each element is the time points array of the corresponding curve segment.</returns>
@@ -88,11 +106,7 @@ public static class CurveSegmentExtensions
         /// </summary>
         /// <returns>The duration of the first ramp segment.</returns>
         /// <exception cref="InvalidOperationException">Thrown when no <see cref="SegmentType.Ramp"/> segment exists in the collection.</exception>
-        public double GetFirstRampTime()
-        {
-            CurveSegment curveSegment = curveSegments.First(static cs => cs.Type == SegmentType.Ramp);
-            return curveSegment.TimePoints[^1] - curveSegment.TimePoints[0];
-        }
+        public double GetFirstRampTime() => curveSegments.First(static cs => cs.Type == SegmentType.Ramp).GetRampTime();
 
         /// <summary>
         /// Calculates the total count of time points across all curve segments in the collection.
@@ -108,5 +122,17 @@ public static class CurveSegmentExtensions
 
             return totalCount;
         }
+    }
+
+    extension(CurveSegment curveSegment)
+    {
+        /// <summary>
+        /// Retrieves the elapsed time duration (Δt) of a ramp curve segment.
+        /// </summary>
+        /// <returns>The duration of the ramp segment.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="CurveSegment.Type"/> is not <see cref="SegmentType.Ramp"/>.</exception>
+        public double GetRampTime() => curveSegment.Type == SegmentType.Ramp
+            ? curveSegment.TimePoints[^1] - curveSegment.TimePoints[0]
+            : throw new InvalidOperationException($"Expected segment type '{SegmentType.Ramp}', but got '{curveSegment.Type}'.");
     }
 }

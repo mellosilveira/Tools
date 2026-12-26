@@ -70,6 +70,12 @@ public sealed record ExperimentalDataProcessingInput : PipelineInputBase
     public double? DownsamplingSkipTimeStep { get; init; }
 
     /// <summary>
+    /// Optional coarse-to-fine time-step scale multipliers applied during global cycle fitting (e.g. <c>[1000.0, 100.0, 10.0]</c>).
+    /// When omitted (<see langword="null"/>), defaults to the step base values.
+    /// </summary>
+    public IReadOnlyList<double>? CoarseTimeStepScales { get; init; }
+
+    /// <summary>
     /// Processing options for segmentation tolerances and smoothing.
     /// </summary>
     public required ExperimentalDataProcessingOptions Options { get; init; }
