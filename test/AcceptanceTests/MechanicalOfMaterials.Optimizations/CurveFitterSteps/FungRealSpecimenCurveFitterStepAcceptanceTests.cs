@@ -14,7 +14,7 @@ public sealed class FungRealSpecimenCurveFitterStepAcceptanceTests : RealSpecime
     protected override string MechanicalModelName => nameof(MechanicalModel.Fung);
 
     /// <inheritdoc/>
-    protected override int? ExpectedOutputCount(IReadOnlyList<SegmentType> targetSegments, int cycles) => 2 * cycles;
+    protected override int? ExpectedOutputCount(IReadOnlyList<SegmentType> targetSegments, int cycles) => 3 * cycles;
 
     /// <inheritdoc/>
     protected override void AssertConstitutiveParameters(IReadOnlyList<MechanicalModelCurveFitOutput> outputs)

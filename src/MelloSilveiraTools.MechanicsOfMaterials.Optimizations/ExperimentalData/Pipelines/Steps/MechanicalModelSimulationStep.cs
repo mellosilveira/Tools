@@ -74,17 +74,18 @@ public sealed class MechanicalModelSimulationStep(
             IMechanicalModelCalculatorFacade facade = null!;
             foreach (CurveSegment segment in curveFit.CurveSegments)
             {
-                GenericMechanicalModelInput input = baseInput with { Strain = BuildStrainParameter(segment), Stress = new MechanicalParameter(segment.ExperimentalStress[0]) };
+                ReadOnlyMemory<double> timePoints = segment.TimePoints;
+                GenericMechanicalModelInput input = baseInput with { Strain = BuildStrainParameter(segment), Stress = new MechanicalParameter(segment.ExperimentalStress.Span[0]) };
                 facade = calculatorFactory.CreateCalculatorFacade(mechanicalModelTypeResolver, input);
-                lastOutput = facade.Calculate(segment.TimePoints[0]);
+                lastOutput = facade.Calculate(timePoints.Span[0]);
 
                 if (segment.Type is SegmentType.Relaxation or SegmentType.Recovery)
                     initialOutput = lastOutput;
 
                 int asymptoteCount = 0;
-                for (int i = 1; i < segment.TimePoints.Length; i++)
+                for (int i = 1; i < timePoints.Length; i++)
                 {
-                    double time = segment.TimePoints[i];
+                    double time = timePoints.Span[i];
                     MechanicalModelOutput output = facade.Calculate(time);
                     if (asymptoteTime is null && HasReachedAsymptote(lastOutput, output, ref asymptoteCount))
                         asymptoteTime = time;
@@ -97,7 +98,7 @@ public sealed class MechanicalModelSimulationStep(
             if (finalSimulationTime is not null)
             {
                 int asymptoteCount = 0;
-                double time = curveFit.CurveSegments[^1].TimePoints[^1];
+                double time = curveFit.CurveSegments[^1].TimePoints.Span[^1];
                 while (time < finalSimulationTime + timeStep)
                 {
                     MechanicalModelOutput output = facade.Calculate(time);
@@ -126,11 +127,13 @@ public sealed class MechanicalModelSimulationStep(
 
     private static MechanicalParameter BuildStrainParameter(CurveSegment segment)
     {
-        double initialStrain = segment.ExperimentalStrain.Length > 0 ? segment.ExperimentalStrain[0] : 0.0;
+        ReadOnlySpan<double> strains = segment.ExperimentalStrain.Span;
+        double initialStrain = strains.Length > 0 ? strains[0] : 0.0;
 
         if (segment.Type is SegmentType.Ramp or SegmentType.Descent)
         {
-            double strainRate = (segment.ExperimentalStrain[^1] - initialStrain) / (segment.TimePoints[^1] - segment.TimePoints[0]);
+            ReadOnlySpan<double> times = segment.TimePoints.Span;
+            double strainRate = (strains[^1] - initialStrain) / (times[^1] - times[0]);
             return new MechanicalParameter(initialStrain, new PolynomialFunction([0, strainRate]));
         }
 

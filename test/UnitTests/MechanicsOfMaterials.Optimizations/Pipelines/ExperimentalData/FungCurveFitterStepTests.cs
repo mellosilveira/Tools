@@ -50,7 +50,7 @@ public sealed class FungCurveFitterStepTests
         params CurveSegment[] segments)
     {
         List<MechanicalModelCurveFitOutput> outputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(segments))
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(CurveCycle.Create(segments)))
             outputs.Add(item);
 
         return outputs;
@@ -223,16 +223,20 @@ public sealed class FungCurveFitterStepTests
         List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, relax);
 
         // Assert
-        Assert.Equal(2, outputs.Count);
+        Assert.Equal(3, outputs.Count);
+        Assert.Contains(outputs, static o => o.RampTimeConsideration == RampTimeConsideration.Disregard);
         Assert.Contains(outputs, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
         Assert.Contains(outputs, static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
 
         foreach (MechanicalModelCurveFitOutput output in outputs)
         {
             AssertValidOutput(output);
-            double rSquared = output.GoodnessOfFit.RSquared;
-            bool highRSquared = rSquared > 0.99;
-            Assert.True(highRSquared, $"Expected R² > 0.99, got {rSquared:F6}.");
+            if (output.RampTimeConsideration != RampTimeConsideration.Disregard)
+            {
+                double rSquared = output.GoodnessOfFit.RSquared;
+                bool highRSquared = rSquared > 0.99;
+                Assert.True(highRSquared, $"Expected R² > 0.99, got {rSquared:F6}.");
+            }
         }
     }
 
@@ -247,14 +251,14 @@ public sealed class FungCurveFitterStepTests
         FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
         const double peakStrain = 0.05;
         CurveSegment ramp = CreateSyntheticRamp(2.0, 10.0, peakStrain, rampDuration: 1.0, pointCount: 12);
-        double heldStress = ramp.ExperimentalStress[^1];
+        double heldStress = ramp.ExperimentalStress.Span[^1];
 
         CurveSegment flatRelaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.5, 3.0, 6.0, 12.0, 24.0],
-            ExperimentalStrain = [peakStrain, peakStrain, peakStrain, peakStrain, peakStrain],
-            ExperimentalStress = [heldStress, heldStress, heldStress, heldStress, heldStress]
+            TimePoints = new double[] { 1.5, 3.0, 6.0, 12.0, 24.0 },
+            ExperimentalStrain = new double[] { peakStrain, peakStrain, peakStrain, peakStrain, peakStrain },
+            ExperimentalStress = new double[] { heldStress, heldStress, heldStress, heldStress, heldStress }
         };
 
         await using FungCurveFitterStep step = new(calculator, _alglib, _goodnessOfFitCalculator, targetRSquared: 0.95);
@@ -263,7 +267,7 @@ public sealed class FungCurveFitterStepTests
         List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, flatRelaxation);
 
         // Assert
-        Assert.Equal(2, outputs.Count);
+        Assert.Equal(3, outputs.Count);
         foreach (MechanicalModelCurveFitOutput output in outputs)
             AssertValidOutput(output);
     }
@@ -279,14 +283,14 @@ public sealed class FungCurveFitterStepTests
         FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
         const double peakStrain = 0.05;
         CurveSegment ramp = CreateSyntheticRamp(2.0, 10.0, peakStrain, rampDuration: 1.0, pointCount: 12);
-        double peakStress = ramp.ExperimentalStress[^1];
+        double peakStress = ramp.ExperimentalStress.Span[^1];
 
         CurveSegment twoPointRelaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.5, 10.0],
-            ExperimentalStrain = [peakStrain, peakStrain],
-            ExperimentalStress = [peakStress * 0.95, peakStress * 0.80]
+            TimePoints = new double[] { 1.5, 10.0 },
+            ExperimentalStrain = new double[] { peakStrain, peakStrain },
+            ExperimentalStress = new double[] { peakStress * 0.95, peakStress * 0.80 }
         };
 
         await using FungCurveFitterStep step = new(calculator, _alglib, _goodnessOfFitCalculator, targetRSquared: 0.95);
@@ -295,7 +299,7 @@ public sealed class FungCurveFitterStepTests
         List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, twoPointRelaxation);
 
         // Assert
-        Assert.Equal(2, outputs.Count);
+        Assert.Equal(3, outputs.Count);
         foreach (MechanicalModelCurveFitOutput output in outputs)
             AssertValidOutput(output);
     }
@@ -312,7 +316,7 @@ public sealed class FungCurveFitterStepTests
         FungModelCalculator calculator = new(_gaussLegendre, _differentiation, _converter, _rootFinding);
         const double peakStrain = 0.05;
         CurveSegment ramp = CreateSyntheticRamp(2.0, 10.0, peakStrain, rampDuration: 1.0, pointCount: 12);
-        double peakStress = ramp.ExperimentalStress[^1];
+        double peakStress = ramp.ExperimentalStress.Span[^1];
 
         double[] expectedLowerBounds = [MinC, MinFastRelaxationTime, MinSlowRelaxationTime];
         double[] expectedUpperBounds = [MaxC, MaxFastRelaxationTime, MaxSlowRelaxationTime];
@@ -366,45 +370,51 @@ public sealed class FungCurveFitterStepTests
         CurveSegment flatRelaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 2.0, 5.0, 10.0, 20.0],
-            ExperimentalStrain = [peakStrain, peakStrain, peakStrain, peakStrain, peakStrain],
-            ExperimentalStress = [peakStress, peakStress, peakStress, peakStress, peakStress]
+            TimePoints = new double[] { 1.0, 2.0, 5.0, 10.0, 20.0 },
+            ExperimentalStrain = new double[] { peakStrain, peakStrain, peakStrain, peakStrain, peakStrain },
+            ExperimentalStress = new double[] { peakStress, peakStress, peakStress, peakStress, peakStress }
         };
 
         // 3. Insufficient points (< 3)
         CurveSegment twoPointRelaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 5.0],
-            ExperimentalStrain = [peakStrain, peakStrain],
-            ExperimentalStress = [peakStress, peakStress * 0.85]
+            TimePoints = new double[] { 1.0, 5.0 },
+            ExperimentalStrain = new double[] { peakStrain, peakStrain },
+            ExperimentalStress = new double[] { peakStress, peakStress * 0.85 }
         };
 
         await using FungCurveFitterStep step = new(calculator, mockFitter.Object, _goodnessOfFitCalculator, targetRSquared: 0.95);
 
-        // Act & Assert: Clean Fung decay -> adaptive bounded warm-start
+        // Act & Assert: Clean Fung decay -> adaptive bounded warm-start for both Disregard and ConsiderWithoutViscoelasticEffect
         _ = await RunSequenceAsync(step, ramp, cleanRelaxation);
-        CurveFitInput cleanRelaxFit = Assert.Single(capturedInputs, static inp => inp.InitialParameters.Length == 3);
-        Assert.Equal(expectedLowerBounds, cleanRelaxFit.LowerBounds);
-        Assert.Equal(expectedUpperBounds, cleanRelaxFit.UpperBounds);
-        Assert.InRange(cleanRelaxFit.InitialParameters[0], MinC, MaxC);
-        Assert.InRange(cleanRelaxFit.InitialParameters[1], MinFastRelaxationTime, MaxFastRelaxationTime);
-        Assert.InRange(cleanRelaxFit.InitialParameters[2], MinSlowRelaxationTime, MaxSlowRelaxationTime);
-        Assert.True(cleanRelaxFit.InitialParameters[1] < cleanRelaxFit.InitialParameters[2]);
-        Assert.Equal(trueTau1, cleanRelaxFit.InitialParameters[1], 2);
-        Assert.True(cleanRelaxFit.InitialParameters[2] >= 1000.0);
+        CurveFitInput[] cleanRelaxFits = [.. capturedInputs.Where(static inp => inp.InitialParameters.Length == 3)];
+        Assert.Equal(2, cleanRelaxFits.Length);
+        foreach (CurveFitInput cleanRelaxFit in cleanRelaxFits)
+        {
+            Assert.Equal(expectedLowerBounds, cleanRelaxFit.LowerBounds);
+            Assert.Equal(expectedUpperBounds, cleanRelaxFit.UpperBounds);
+            Assert.InRange(cleanRelaxFit.InitialParameters[0], MinC, MaxC);
+            Assert.InRange(cleanRelaxFit.InitialParameters[1], MinFastRelaxationTime, MaxFastRelaxationTime);
+            Assert.InRange(cleanRelaxFit.InitialParameters[2], MinSlowRelaxationTime, MaxSlowRelaxationTime);
+            Assert.True(cleanRelaxFit.InitialParameters[1] < cleanRelaxFit.InitialParameters[2]);
+            Assert.Equal(trueTau1, cleanRelaxFit.InitialParameters[1], 2);
+            Assert.True(cleanRelaxFit.InitialParameters[2] >= 1000.0);
+        }
 
         // Act & Assert: Flat non-decaying stress -> exact default fallback [0.1, 0.01, 1000.0]
         capturedInputs.Clear();
         _ = await RunSequenceAsync(step, ramp, flatRelaxation);
-        CurveFitInput flatRelaxFit = Assert.Single(capturedInputs, static inp => inp.InitialParameters.Length == 3);
-        Assert.Equal(expectedDefaults, flatRelaxFit.InitialParameters);
+        CurveFitInput[] flatRelaxFits = [.. capturedInputs.Where(static inp => inp.InitialParameters.Length == 3)];
+        Assert.Equal(2, flatRelaxFits.Length);
+        Assert.All(flatRelaxFits, fit => Assert.Equal(expectedDefaults, fit.InitialParameters));
 
         // Act & Assert: Insufficient points -> exact default fallback [0.1, 0.01, 1000.0]
         capturedInputs.Clear();
         _ = await RunSequenceAsync(step, ramp, twoPointRelaxation);
-        CurveFitInput twoPointRelaxFit = Assert.Single(capturedInputs, static inp => inp.InitialParameters.Length == 3);
-        Assert.Equal(expectedDefaults, twoPointRelaxFit.InitialParameters);
+        CurveFitInput[] twoPointRelaxFits = [.. capturedInputs.Where(static inp => inp.InitialParameters.Length == 3)];
+        Assert.Equal(2, twoPointRelaxFits.Length);
+        Assert.All(twoPointRelaxFits, fit => Assert.Equal(expectedDefaults, fit.InitialParameters));
     }
 
     /// <summary>
@@ -420,13 +430,13 @@ public sealed class FungCurveFitterStepTests
         const double elasticOffset = 7.5;
         const double peakStrain = 0.05;
         CurveSegment ramp = CreateSyntheticRamp(2.0, 10.0, peakStrain, rampDuration: 1.0, pointCount: 8);
-        double peakStress = ramp.ExperimentalStress[^1];
+        double peakStress = ramp.ExperimentalStress.Span[^1];
         CurveSegment relaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.5, 3.0, 6.0, 10.0, 15.0, 25.0],
-            ExperimentalStrain = [peakStrain, peakStrain, peakStrain, peakStrain, peakStrain, peakStrain],
-            ExperimentalStress = [peakStress * 0.95, peakStress * 0.88, peakStress * 0.82, peakStress * 0.77, peakStress * 0.73, peakStress * 0.69]
+            TimePoints = new double[] { 1.5, 3.0, 6.0, 10.0, 15.0, 25.0 },
+            ExperimentalStrain = new double[] { peakStrain, peakStrain, peakStrain, peakStrain, peakStrain, peakStrain },
+            ExperimentalStress = new double[] { peakStress * 0.95, peakStress * 0.88, peakStress * 0.82, peakStress * 0.77, peakStress * 0.73, peakStress * 0.69 }
         };
 
         List<(RampTimeConsideration Consideration, double Time, double ElasticA, double ElasticB)> elasticCalls = [];
@@ -459,7 +469,7 @@ public sealed class FungCurveFitterStepTests
             .Returns((CurveFitInput inp) =>
             {
                 capturedFitInputs.Add(inp);
-                double[] timeGrid = inp.IndependentVariables[0];
+                double[] timeGrid = inp.IndependentVariables[0].ToArray();
                 for (int i = 0; i < timeGrid.Length; i++)
                     _ = inp.Calculate(inp.InitialParameters, [timeGrid[i]]);
 
@@ -480,7 +490,7 @@ public sealed class FungCurveFitterStepTests
         List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, ramp, relaxation);
 
         // Assert
-        Assert.Equal(2, outputs.Count);
+        Assert.Equal(3, outputs.Count);
         Assert.NotEmpty(elasticCalls);
         Assert.All(elasticCalls, static call =>
         {
@@ -489,7 +499,7 @@ public sealed class FungCurveFitterStepTests
             Assert.True(call.ElasticB >= 0.0);
         });
 
-        foreach (double expectedRampTime in ramp.TimePoints)
+        foreach (double expectedRampTime in ramp.TimePoints.ToArray())
         {
             Assert.Contains(elasticCalls, call =>
             {
@@ -500,12 +510,13 @@ public sealed class FungCurveFitterStepTests
 
         CurveFitInput rampFitInput = capturedFitInputs[0];
         Assert.Equal(2, rampFitInput.InitialParameters.Length);
-        Assert.Equal(ramp.TimePoints, rampFitInput.IndependentVariables[0]);
+        Assert.Equal(ramp.TimePoints.ToArray(), rampFitInput.IndependentVariables[0].ToArray());
         double[] candidateParameters = [3.5, 4.0];
-        double evaluatedModifiedElastic = rampFitInput.Calculate(candidateParameters, [ramp.TimePoints[0]]);
-        double expectedModifiedElastic = (candidateParameters[0] * ramp.ExperimentalStrain[0]) + (candidateParameters[1] * 0.1) + elasticOffset;
+        double evaluatedModifiedElastic = rampFitInput.Calculate(candidateParameters, [ramp.TimePoints.Span[0]]);
+        double expectedModifiedElastic = (candidateParameters[0] * ramp.ExperimentalStrain.Span[0]) + (candidateParameters[1] * 0.1) + elasticOffset;
         Assert.Equal(expectedModifiedElastic, evaluatedModifiedElastic, 10);
 
+        Assert.Contains(stressCalls, static call => call.Consideration == RampTimeConsideration.Disregard);
         Assert.Contains(stressCalls, static call => call.Consideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
         Assert.Contains(stressCalls, static call => call.Consideration == RampTimeConsideration.ConsiderWithViscoelasticEffect);
     }
@@ -647,7 +658,7 @@ public sealed class FungCurveFitterStepTests
         List<MechanicalModelCurveFitOutput> outputs = await RunSequenceAsync(step, cycle);
 
         // Assert
-        Assert.Equal(2, outputs.Count);
+        Assert.Equal(3, outputs.Count);
         MechanicalModelCurveFitOutput withoutVeOutput = Assert.Single(
             outputs,
             static o => o.RampTimeConsideration == RampTimeConsideration.ConsiderWithoutViscoelasticEffect);
@@ -658,8 +669,9 @@ public sealed class FungCurveFitterStepTests
         Assert.Equal(14, withoutVeOutput.Iterations);
 
         List<(int ParamCount, int SampleCount)> sequentialCalls = [.. recordedFitCalls.TakeWhile(static c => c.ParamCount != 5)];
-        Assert.Equal(2, sequentialCalls.Count);
+        Assert.Equal(3, sequentialCalls.Count);
         Assert.Equal((2, cycle[0].TimePoints.Length), sequentialCalls[0]);
         Assert.Equal((3, cycle[1].TimePoints.Length), sequentialCalls[1]);
+        Assert.Equal((3, cycle[1].TimePoints.Length), sequentialCalls[2]);
     }
 }

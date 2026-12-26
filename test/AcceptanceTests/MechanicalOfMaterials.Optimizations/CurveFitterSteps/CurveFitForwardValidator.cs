@@ -28,6 +28,8 @@ public sealed class CurveFitForwardValidator(
     IMechanicalModelCalculatorFactory calculatorFactory,
     ServiceLocator serviceLocator)
 {
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private const string PointwiseCsvHeader =
         "CycleIndex,SegmentType,RawTime,NormalizedTime,ExperimentalStrain,ExperimentalStress,CalculatedStress,SignedError,AbsoluteError,PercentageError,PeakNormalizedPercentageError";
 
@@ -58,19 +60,15 @@ public sealed class CurveFitForwardValidator(
         CancellationToken cancellationToken = default)
     {
         IMechanicalModelTypeResolver typeResolver = serviceLocator.GetRequiredKeyedService<IMechanicalModelTypeResolver>(mechanicalModelName);
-        IReadOnlyList<CurveSegment[]> cycles = PartitionIntoCycles(output.CurveSegments, targetSegments);
+        IReadOnlyList<CurveSegment[]> cycles = PartitionIntoCycles(output.CurveSegments);
         List<CurveFitPointComparison> points = EvaluateAllCycles(typeResolver, cycles, output, cancellationToken);
 
         int pointCount = points.Count;
+        if (pointCount == 0)
+            throw new InvalidOperationException($"{mechanicalModelName} ({scenarioName}) output #{outputIndex} produced zero experimental points for forward validation.");
+
         double[] observedStresses = new double[pointCount];
         double[] calculatedStresses = new double[pointCount];
-        double[] absoluteErrors = new double[pointCount];
-
-        double sumAbsError = 0.0;
-        double sumSignedError = 0.0;
-        double maxAbsError = 0.0;
-        double sumPercentageError = 0.0;
-        int validPercentageCount = 0;
 
         double minObservedStress = double.PositiveInfinity;
         double maxObservedStress = double.NegativeInfinity;
@@ -81,18 +79,6 @@ public sealed class CurveFitForwardValidator(
             CurveFitPointComparison point = points[i];
             observedStresses[i] = point.ExperimentalStress;
             calculatedStresses[i] = point.CalculatedStress;
-            absoluteErrors[i] = point.AbsoluteError;
-
-            sumAbsError += point.AbsoluteError;
-            sumSignedError += point.SignedError;
-            if (point.AbsoluteError > maxAbsError)
-                maxAbsError = point.AbsoluteError;
-
-            if (point.PercentageError is double pctError)
-            {
-                sumPercentageError += pctError;
-                validPercentageCount++;
-            }
 
             if (point.ExperimentalStress < minObservedStress)
                 minObservedStress = point.ExperimentalStress;
@@ -104,14 +90,11 @@ public sealed class CurveFitForwardValidator(
             }
         }
 
-        int parameterCount = output.ConfidenceIntervals.Count;
+        int parameterCount = output.GoodnessOfFit.ParameterCount > 0 ? output.GoodnessOfFit.ParameterCount : output.ConfidenceIntervals.Count;
         GoodnessOfFitMetrics simulatedMetrics = goodnessOfFitCalculator.Calculate(observedStresses, calculatedStresses, parameterCount);
-        double simulatedRSquared = AcceptanceTestHelpers.CalculateRSquared(observedStresses, calculatedStresses);
+        double simulatedRSquared = simulatedMetrics.RSquared;
 
-        double meanAbsoluteError = pointCount > 0 ? sumAbsError / pointCount : 0.0;
-        double meanSignedError = pointCount > 0 ? sumSignedError / pointCount : 0.0;
-        double p95AbsoluteError = ComputePercentile(absoluteErrors, 0.95);
-        double? meanAbsolutePercentageError = validPercentageCount > 0 ? sumPercentageError / validPercentageCount : null;
+        (double meanAbsoluteError, double maxAbsError, double p95AbsoluteError, double meanSignedError, double? meanAbsolutePercentageError) = ComputeErrorStats(points);
 
         double stressRange = maxObservedStress - minObservedStress;
         double normalizedRmse = stressRange > MathematicConstants.Tolerance
@@ -179,45 +162,21 @@ public sealed class CurveFitForwardValidator(
         Directory.CreateDirectory(scenarioDirectory);
 
         string summaryPath = Path.Combine(scenarioDirectory, "summary.csv");
-        StringBuilder builder = new(capacity: 256 + (reports.Count * 256));
-        builder.AppendLine(SummaryCsvHeader);
+        await using StreamWriter writer = new(summaryPath, append: false, Utf8NoBom, bufferSize: 65536);
+        writer.WriteLine(SummaryCsvHeader);
+        StringBuilder lineBuilder = new(256);
 
         for (int i = 0; i < reports.Count; i++)
         {
             CurveFitValidationReport r = reports[i];
             double r2Delta = r.ReportedRSquared - r.SimulatedRSquared;
             string csvFileName = Path.GetFileName(r.PointwiseCsvPath);
-
-            builder
-                .Append(r.OutputIndex.ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(r.RampTimeConsideration).Append(',')
-                .Append(r.SimulatedMetrics.SampleCount.ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(r.SimulatedMetrics.ParameterCount.ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(FormatDouble(r.ReportedRSquared)).Append(',')
-                .Append(FormatDouble(r.SimulatedRSquared)).Append(',')
-                .Append(FormatDouble(r2Delta)).Append(',')
-                .Append(FormatDouble(r.ReportedMetrics.AdjustedRSquared)).Append(',')
-                .Append(FormatDouble(r.SimulatedMetrics.AdjustedRSquared)).Append(',')
-                .Append(FormatDouble(r.ReportedMetrics.ResidualSumOfSquares)).Append(',')
-                .Append(FormatDouble(r.SimulatedMetrics.ResidualSumOfSquares)).Append(',')
-                .Append(FormatDouble(r.ReportedMetrics.RootMeanSquaredError)).Append(',')
-                .Append(FormatDouble(r.SimulatedMetrics.RootMeanSquaredError)).Append(',')
-                .Append(FormatDouble(r.NormalizedRootMeanSquaredError)).Append(',')
-                .Append(FormatDouble(r.MeanAbsoluteError)).Append(',')
-                .Append(FormatDouble(r.MaxAbsoluteError)).Append(',')
-                .Append(FormatDouble(r.P95AbsoluteError)).Append(',')
-                .Append(FormatDouble(r.MeanSignedError)).Append(',')
-                .Append(FormatNullableDouble(r.MeanAbsolutePercentageError)).Append(',')
-                .Append(FormatDouble(r.PeakStressErrorPercent)).Append(',')
-                .Append(FormatDouble(r.FinalStressErrorPercent)).Append(',')
-                .Append(FormatDouble(r.ReportedMetrics.Aic)).Append(',')
-                .Append(FormatDouble(r.SimulatedMetrics.Aic)).Append(',')
-                .Append(FormatDouble(r.ReportedMetrics.Bic)).Append(',')
-                .Append(FormatDouble(r.SimulatedMetrics.Bic)).Append(',')
-                .AppendLine(csvFileName);
+            lineBuilder.Clear();
+            lineBuilder.Append(CultureInfo.InvariantCulture, $"{r.OutputIndex},{r.RampTimeConsideration},{r.SimulatedMetrics.SampleCount},{r.SimulatedMetrics.ParameterCount},{r.ReportedRSquared:G17},{r.SimulatedRSquared:G17},{r2Delta:G17},{r.ReportedMetrics.AdjustedRSquared:G17},{r.SimulatedMetrics.AdjustedRSquared:G17},{r.ReportedMetrics.ResidualSumOfSquares:G17},{r.SimulatedMetrics.ResidualSumOfSquares:G17},{r.ReportedMetrics.RootMeanSquaredError:G17},{r.SimulatedMetrics.RootMeanSquaredError:G17},{r.NormalizedRootMeanSquaredError:G17},{r.MeanAbsoluteError:G17},{r.MaxAbsoluteError:G17},{r.P95AbsoluteError:G17},{r.MeanSignedError:G17},{FormatNullableDouble(r.MeanAbsolutePercentageError)},{r.PeakStressErrorPercent:G17},{r.FinalStressErrorPercent:G17},{r.ReportedMetrics.Aic:G17},{r.SimulatedMetrics.Aic:G17},{r.ReportedMetrics.Bic:G17},{r.SimulatedMetrics.Bic:G17},{csvFileName}");
+            writer.WriteLine(lineBuilder);
         }
 
-        await File.WriteAllTextAsync(summaryPath, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken).ConfigureAwait(false);
+        await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         return summaryPath;
     }
 
@@ -227,18 +186,39 @@ public sealed class CurveFitForwardValidator(
         MechanicalModelCurveFitOutput output,
         CancellationToken cancellationToken)
     {
-        List<CurveFitPointComparison> points = [];
+        int expectedPointCount = 0;
+        for (int c = 0; c < cycles.Count; c++)
+        {
+            for (int s = 0; s < cycles[c].Length; s++)
+                expectedPointCount += cycles[c][s].TimePoints.Length;
+        }
+
+        List<CurveFitPointComparison> points = new(expectedPointCount);
         ParallelOptions parallelOptions = new() { CancellationToken = cancellationToken };
 
         for (int cycleIndex = 0; cycleIndex < cycles.Count; cycleIndex++)
         {
             CurveSegment[] cycle = cycles[cycleIndex];
             CurveSegment combinedSegment = cycle.Combine();
-            double? rampTime = cycle.GetFirstRampTime();
-            double? effectiveRampTime = output.RampTimeConsideration is RampTimeConsideration.Disregard ? null : rampTime;
+            double? effectiveRampTime = null;
+            if (output.RampTimeConsideration is not RampTimeConsideration.Disregard)
+            {
+                double rampTime = 0.0;
+                for (int s = 0; s < cycle.Length; s++)
+                {
+                    if (cycle[s].Type == SegmentType.Ramp)
+                    {
+                        rampTime = cycle[s].GetRampTime();
+                        break;
+                    }
+                }
 
-            double initialTime = combinedSegment.TimePoints[0];
-            double finalTime = combinedSegment.TimePoints[^1];
+                effectiveRampTime = rampTime;
+            }
+
+            ReadOnlySpan<double> combinedTimesSpan = combinedSegment.TimePoints.Span;
+            double initialTime = combinedTimesSpan[0];
+            double finalTime = combinedTimesSpan[^1];
             double timeSpan = finalTime - initialTime;
 
             GenericMechanicalModelInput modelInput = new()
@@ -250,13 +230,13 @@ public sealed class CurveFitForwardValidator(
                 RampTimeConsideration = output.RampTimeConsideration,
                 RampTime = effectiveRampTime,
                 Strain = CreateInterpolatedParameter(combinedSegment.TimePoints, combinedSegment.ExperimentalStrain),
-                Stress = new MechanicalParameter(combinedSegment.ExperimentalStress[0]),
-                TimeStep = CalculateIntegrationTimeStep(combinedSegment.TimePoints, timeSpan, effectiveRampTime),
+                Stress = new MechanicalParameter(combinedSegment.ExperimentalStress.Span[0]),
+                TimeStep = CalculateIntegrationTimeStep(combinedTimesSpan, timeSpan, effectiveRampTime),
                 ConstitutiveParameters = output.ConstitutiveParameters
             };
 
             IMechanicalModelCalculatorFacade facade = calculatorFactory.CreateCalculatorFacade(typeResolver, modelInput);
-            double peakStress = FindMaxAbsoluteStress(combinedSegment.ExperimentalStress);
+            double peakStress = FindMaxAbsoluteStress(combinedSegment.ExperimentalStress.Span);
 
             int totalPoints = combinedSegment.TimePoints.Length;
             (SegmentType Type, double RawTime)[] pointMetadata = BuildCyclePointMetadata(cycle, totalPoints);
@@ -266,9 +246,9 @@ public sealed class CurveFitForwardValidator(
             Parallel.For(0, totalPoints, parallelOptions, index =>
             {
                 (SegmentType segmentType, double rawTime) = pointMetadata[index];
-                double normalizedTime = combinedSegment.TimePoints[index];
-                double experimentalStrain = combinedSegment.ExperimentalStrain[index];
-                double experimentalStress = combinedSegment.ExperimentalStress[index];
+                double normalizedTime = combinedSegment.TimePoints.Span[index];
+                double experimentalStrain = combinedSegment.ExperimentalStrain.Span[index];
+                double experimentalStress = combinedSegment.ExperimentalStress.Span[index];
                 double calculatedStress = facade.CalculateStress(modelInput, normalizedTime);
 
                 double signedError = calculatedStress - experimentalStress;
@@ -309,9 +289,10 @@ public sealed class CurveFitForwardValidator(
         for (int segIdx = 0; segIdx < cycle.Length; segIdx++)
         {
             CurveSegment rawSegment = cycle[segIdx];
-            for (int ptIdx = 0; ptIdx < rawSegment.TimePoints.Length && offset < totalPoints; ptIdx++)
+            ReadOnlySpan<double> rawTimes = rawSegment.TimePoints.Span;
+            for (int ptIdx = 0; ptIdx < rawTimes.Length && offset < totalPoints; ptIdx++)
             {
-                metadata[offset] = (rawSegment.Type, rawSegment.TimePoints[ptIdx]);
+                metadata[offset] = (rawSegment.Type, rawTimes[ptIdx]);
                 offset++;
             }
         }
@@ -319,28 +300,27 @@ public sealed class CurveFitForwardValidator(
         return metadata;
     }
 
-    private static IReadOnlyList<CurveSegment[]> PartitionIntoCycles(
-        IReadOnlyList<CurveSegment> segments,
-        IReadOnlyList<SegmentType> targetSegments)
+    private static IReadOnlyList<CurveSegment[]> PartitionIntoCycles(IReadOnlyList<CurveSegment> segments)
     {
-        if (targetSegments.Count == 0 || segments.Count <= targetSegments.Count)
-            return [[.. segments]];
+        if (segments.Count == 0)
+            return [];
 
-        if (segments.Count % targetSegments.Count != 0)
-            return [[.. segments]];
-
-        int cycleLength = targetSegments.Count;
-        int cycleCount = segments.Count / cycleLength;
-        CurveSegment[][] cycles = new CurveSegment[cycleCount][];
-
-        for (int c = 0; c < cycleCount; c++)
+        List<CurveSegment[]> cycles = [];
+        List<CurveSegment> current = [];
+        for (int i = 0; i < segments.Count; i++)
         {
-            CurveSegment[] cycle = new CurveSegment[cycleLength];
-            for (int k = 0; k < cycleLength; k++)
-                cycle[k] = segments[(c * cycleLength) + k];
+            CurveSegment segment = segments[i];
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
+            {
+                cycles.Add([.. current]);
+                current.Clear();
+            }
 
-            cycles[c] = cycle;
+            current.Add(segment);
         }
+
+        if (current.Count > 0)
+            cycles.Add([.. current]);
 
         return cycles;
     }
@@ -363,36 +343,42 @@ public sealed class CurveFitForwardValidator(
         List<PhaseErrorSummary> summaries = new(grouped.Count);
         foreach ((SegmentType segmentType, List<CurveFitPointComparison> phasePoints) in grouped.OrderBy(static kv => (int)kv.Key))
         {
-            int count = phasePoints.Count;
-            double[] absErrors = new double[count];
-            double sumAbs = 0.0;
-            double sumSigned = 0.0;
-            double maxAbs = 0.0;
-            double sumPct = 0.0;
-            int validPctCount = 0;
-
-            for (int i = 0; i < count; i++)
-            {
-                CurveFitPointComparison pt = phasePoints[i];
-                absErrors[i] = pt.AbsoluteError;
-                sumAbs += pt.AbsoluteError;
-                sumSigned += pt.SignedError;
-                if (pt.AbsoluteError > maxAbs)
-                    maxAbs = pt.AbsoluteError;
-
-                if (pt.PercentageError is double pct)
-                {
-                    sumPct += pct;
-                    validPctCount++;
-                }
-            }
-
-            double p95 = ComputePercentile(absErrors, 0.95);
-            double? mape = validPctCount > 0 ? sumPct / validPctCount : null;
-            summaries.Add(new PhaseErrorSummary(segmentType, count, sumAbs / count, maxAbs, p95, sumSigned / count, mape));
+            (double mae, double maxAbs, double p95, double meanSigned, double? mape) = ComputeErrorStats(phasePoints);
+            summaries.Add(new PhaseErrorSummary(segmentType, phasePoints.Count, mae, maxAbs, p95, meanSigned, mape));
         }
 
         return summaries;
+    }
+
+    private static (double Mae, double MaxAbs, double P95, double MeanSigned, double? Mape) ComputeErrorStats(IReadOnlyList<CurveFitPointComparison> points)
+    {
+        int count = points.Count;
+        double[] absErrors = new double[count];
+        double sumAbs = 0.0;
+        double sumSigned = 0.0;
+        double maxAbs = 0.0;
+        double sumPct = 0.0;
+        int validPctCount = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            CurveFitPointComparison pt = points[i];
+            absErrors[i] = pt.AbsoluteError;
+            sumAbs += pt.AbsoluteError;
+            sumSigned += pt.SignedError;
+            if (pt.AbsoluteError > maxAbs)
+                maxAbs = pt.AbsoluteError;
+
+            if (pt.PercentageError is double pct)
+            {
+                sumPct += pct;
+                validPctCount++;
+            }
+        }
+
+        double p95 = ComputePercentileInPlace(absErrors, 0.95);
+        double? mape = validPctCount > 0 ? sumPct / validPctCount : null;
+        return (sumAbs / count, maxAbs, p95, sumSigned / count, mape);
     }
 
     private static async Task WritePointwiseCsvAsync(
@@ -400,48 +386,39 @@ public sealed class CurveFitForwardValidator(
         IReadOnlyList<CurveFitPointComparison> points,
         CancellationToken cancellationToken)
     {
-        StringBuilder builder = new(capacity: 256 + (points.Count * 160));
-        builder.AppendLine(PointwiseCsvHeader);
+        await using StreamWriter writer = new(csvPath, append: false, Utf8NoBom, bufferSize: 65536);
+        writer.WriteLine(PointwiseCsvHeader);
+        StringBuilder lineBuilder = new(192);
 
         for (int i = 0; i < points.Count; i++)
         {
             CurveFitPointComparison p = points[i];
-            builder
-                .Append(p.CycleIndex.ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(p.SegmentType).Append(',')
-                .Append(FormatDouble(p.RawTime)).Append(',')
-                .Append(FormatDouble(p.NormalizedTime)).Append(',')
-                .Append(FormatDouble(p.ExperimentalStrain)).Append(',')
-                .Append(FormatDouble(p.ExperimentalStress)).Append(',')
-                .Append(FormatDouble(p.CalculatedStress)).Append(',')
-                .Append(FormatDouble(p.SignedError)).Append(',')
-                .Append(FormatDouble(p.AbsoluteError)).Append(',')
-                .Append(FormatNullableDouble(p.PercentageError)).Append(',')
-                .AppendLine(FormatDouble(p.PeakNormalizedPercentageError));
+            lineBuilder.Clear();
+            lineBuilder.Append(CultureInfo.InvariantCulture, $"{p.CycleIndex},{p.SegmentType},{p.RawTime:G17},{p.NormalizedTime:G17},{p.ExperimentalStrain:G17},{p.ExperimentalStress:G17},{p.CalculatedStress:G17},{p.SignedError:G17},{p.AbsoluteError:G17},{FormatNullableDouble(p.PercentageError)},{p.PeakNormalizedPercentageError:G17}");
+            writer.WriteLine(lineBuilder);
         }
 
-        await File.WriteAllTextAsync(csvPath, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken).ConfigureAwait(false);
+        await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static double ComputePercentile(double[] values, double percentile)
+    private static double ComputePercentileInPlace(double[] values, double percentile)
     {
         if (values.Length == 0)
             return 0.0;
 
-        double[] sorted = [.. values];
-        Array.Sort(sorted);
+        Array.Sort(values);
 
-        double rank = percentile * (sorted.Length - 1);
+        double rank = percentile * (values.Length - 1);
         int lowerIndex = (int)Math.Floor(rank);
         int upperIndex = (int)Math.Ceiling(rank);
         if (lowerIndex == upperIndex)
-            return sorted[lowerIndex];
+            return values[lowerIndex];
 
         double weight = rank - lowerIndex;
-        return sorted[lowerIndex] + (weight * (sorted[upperIndex] - sorted[lowerIndex]));
+        return values[lowerIndex] + (weight * (values[upperIndex] - values[lowerIndex]));
     }
 
-    private static double FindMaxAbsoluteStress(double[] stresses)
+    private static double FindMaxAbsoluteStress(ReadOnlySpan<double> stresses)
     {
         double max = 0.0;
         for (int i = 0; i < stresses.Length; i++)
@@ -454,7 +431,7 @@ public sealed class CurveFitForwardValidator(
         return max;
     }
 
-    private static double CalculateIntegrationTimeStep(double[] timePoints, double timeSpan, double? rampTime)
+    private static double CalculateIntegrationTimeStep(ReadOnlySpan<double> timePoints, double timeSpan, double? rampTime)
     {
         if (timePoints.Length <= 1 || timeSpan <= 0.0)
             return 0.0;
@@ -467,32 +444,34 @@ public sealed class CurveFitForwardValidator(
                 minPositiveStep = dt;
         }
 
-        double maxStep = timeSpan / 150.0;
+        double targetStep = Math.Max(minPositiveStep, timeSpan / 150.0);
         if (rampTime is > 0.0)
-            maxStep = Math.Min(maxStep, rampTime.Value / 4.0);
+            targetStep = Math.Min(targetStep, rampTime.Value / 4.0);
 
-        return Math.Max(minPositiveStep, maxStep);
+        return targetStep;
     }
 
-    private static MechanicalParameter CreateInterpolatedParameter(double[] timePoints, double[] values)
+    private static MechanicalParameter CreateInterpolatedParameter(ReadOnlyMemory<double> timePoints, ReadOnlyMemory<double> values)
     {
-        double initialValue = values[0];
+        ReadOnlySpan<double> timeSpan = timePoints.Span;
+        ReadOnlySpan<double> valueSpan = values.Span;
+        double initialValue = valueSpan[0];
 
         bool hasActiveDerivative = false;
         double activeDerivativeStart = 0.0;
         double activeDerivativeEnd = 0.0;
-        for (int i = 1; i < timePoints.Length; i++)
+        for (int i = 1; i < timeSpan.Length; i++)
         {
-            if (values[i] == values[i - 1])
+            if (valueSpan[i] == valueSpan[i - 1])
                 continue;
 
             if (!hasActiveDerivative)
             {
-                activeDerivativeStart = timePoints[i - 1];
+                activeDerivativeStart = timeSpan[i - 1];
                 hasActiveDerivative = true;
             }
 
-            activeDerivativeEnd = timePoints[i];
+            activeDerivativeEnd = timeSpan[i];
         }
 
         GenericFunction deltaExpression = new(
@@ -500,15 +479,15 @@ public sealed class CurveFitForwardValidator(
             null,
             time =>
             {
-                double interpolatedValue = EvaluatePiecewiseLinear(timePoints, values, time);
+                double interpolatedValue = EvaluatePiecewiseLinear(timePoints.Span, values.Span, time);
                 return interpolatedValue - initialValue;
             },
-            time => EvaluatePiecewiseLinearDerivative(timePoints, values, time, hasActiveDerivative, activeDerivativeStart, activeDerivativeEnd));
+            time => EvaluatePiecewiseLinearDerivative(timePoints.Span, values.Span, time, hasActiveDerivative, activeDerivativeStart, activeDerivativeEnd));
 
         return new MechanicalParameter(initialValue, deltaExpression);
     }
 
-    private static double EvaluatePiecewiseLinear(double[] timePoints, double[] values, double time)
+    private static double EvaluatePiecewiseLinear(ReadOnlySpan<double> timePoints, ReadOnlySpan<double> values, double time)
     {
         if (time <= timePoints[0])
             return values[0];
@@ -516,7 +495,7 @@ public sealed class CurveFitForwardValidator(
         if (time >= timePoints[^1])
             return values[^1];
 
-        int index = Array.BinarySearch(timePoints, time);
+        int index = timePoints.BinarySearch(time);
         if (index >= 0)
             return values[index];
 
@@ -531,8 +510,8 @@ public sealed class CurveFitForwardValidator(
     }
 
     private static double EvaluatePiecewiseLinearDerivative(
-        double[] timePoints,
-        double[] values,
+        ReadOnlySpan<double> timePoints,
+        ReadOnlySpan<double> values,
         double time,
         bool hasActiveDerivative,
         double activeDerivativeStart,
@@ -541,7 +520,7 @@ public sealed class CurveFitForwardValidator(
         if (!hasActiveDerivative || time < activeDerivativeStart || time > activeDerivativeEnd)
             return 0.0;
 
-        int index = Array.BinarySearch(timePoints, time);
+        int index = timePoints.BinarySearch(time);
         int lowerIndex;
         int upperIndex;
         if (index >= 0)

@@ -374,12 +374,34 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
         IRepository repository = _serviceProvider.GetRequiredService<IRepository>();
         ILoggerFactory loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
 
-        (IMechanicalModelCurveFitterStep fitterStep, _) = stepFactory.CreateCurveFitterStep(
+        IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
             modelName,
-            [SegmentType.Relaxation],
             CurveFitterType.Alglib,
             targetRSquared: 0.85,
             confidenceLevel: 0.95);
+        List<CurveCycle> cycles = [];
+        List<CurveSegment> current = [];
+        foreach (CurveSegment segment in segments)
+        {
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
+            {
+                CurveCycle? filtered = CurveCycle.Create(current).Filter([SegmentType.Relaxation]);
+                if (filtered is not null)
+                    cycles.Add(filtered);
+
+                current.Clear();
+            }
+
+            current.Add(segment);
+        }
+
+        if (current.Count > 0)
+        {
+            CurveCycle? filtered = CurveCycle.Create(current).Filter([SegmentType.Relaxation]);
+            if (filtered is not null)
+                cycles.Add(filtered);
+        }
+
         MechanicalModelCurveFitOutput selectedFit;
         await using (fitterStep)
         {
@@ -391,10 +413,15 @@ public sealed class BatchAndParametricSweepStepByStepAcceptanceTests : IAsyncLif
                 modelName);
 
             List<MechanicalModelCurveFitOutput> outputs = [];
-            await foreach (MechanicalModelCurveFitOutput fitOutput in fitterStep.ExecuteAsync(segments, CancellationToken.None))
+            IAsyncEnumerable<MechanicalModelCurveFitOutput> stream = fitterStep switch
             {
+                ISingleCycleCurveFitterStep single => single.ExecuteAsync(cycles[0], CancellationToken.None),
+                IMultiCycleCurveFitterStep multi => multi.ExecuteAsync([.. cycles], CancellationToken.None),
+                _ => throw new NotSupportedException($"Unsupported curve fitter step '{fitterStep.GetType().Name}'.")
+            };
+
+            await foreach (MechanicalModelCurveFitOutput fitOutput in stream)
                 outputs.Add(fitOutput);
-            }
 
             Assert.NotEmpty(outputs);
             selectedFit = outputs[^1];

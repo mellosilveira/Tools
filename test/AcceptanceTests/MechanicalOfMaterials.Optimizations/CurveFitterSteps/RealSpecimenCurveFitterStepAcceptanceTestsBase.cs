@@ -86,13 +86,14 @@ public abstract class RealSpecimenCurveFitterStepAcceptanceTestsBase
     private async Task RunScenarioAsync(SegmentType[] targetSegments)
     {
         CurveSegment[] segments = await LoadSegmentsAsync();
-        int cycles = RealSpecimenCycles.Count(segments, targetSegments);
+        CurveCycle[] matchedCycles = BuildFilteredCycles(segments, targetSegments);
+        int cycles = matchedCycles.Length;
         Assert.True(cycles > 0, $"The real specimen must contain at least one [{string.Join(", ", targetSegments)}] cycle.");
 
         MechanicalModelStepFactory factory = GlobalServiceProvider.Provider.GetRequiredService<MechanicalModelStepFactory>();
         List<MechanicalModelCurveFitOutput> outputs = ConsolidatesAllCycles
-            ? await ExecuteConsolidatedStepAsync(factory, segments, targetSegments)
-            : await ExecuteCyclesInParallelAsync(factory, segments, targetSegments);
+            ? await ExecuteStepAsync(factory, matchedCycles, CancellationToken.None)
+            : await ExecuteCyclesInParallelAsync(factory, matchedCycles);
 
         string scenarioKey = string.Join("_", targetSegments);
         string scenarioLabel = $"{MechanicalModelName} [{string.Join(", ", targetSegments)}]";
@@ -157,18 +158,25 @@ public abstract class RealSpecimenCurveFitterStepAcceptanceTestsBase
         AssertConstitutiveParameters(outputs);
     }
 
-    private async Task<List<MechanicalModelCurveFitOutput>> ExecuteConsolidatedStepAsync(
+    private async Task<List<MechanicalModelCurveFitOutput>> ExecuteStepAsync(
         MechanicalModelStepFactory factory,
-        CurveSegment[] segments,
-        SegmentType[] targetSegments)
+        CurveCycle[] cycles,
+        CancellationToken cancellationToken)
     {
-        (IMechanicalModelCurveFitterStep step, _) =
-            factory.CreateCurveFitterStep(MechanicalModelName, targetSegments, CurveFitterType.Alglib, MinimumAcceptableRSquared);
+        IMechanicalModelCurveFitterStep step =
+            factory.CreateCurveFitterStep(MechanicalModelName, CurveFitterType.Alglib, MinimumAcceptableRSquared);
 
         List<MechanicalModelCurveFitOutput> outputs = [];
         await using (step)
         {
-            await foreach (MechanicalModelCurveFitOutput output in step.ExecuteAsync(segments))
+            IAsyncEnumerable<MechanicalModelCurveFitOutput> stream = step switch
+            {
+                ISingleCycleCurveFitterStep single => single.ExecuteAsync(cycles[0], cancellationToken),
+                IMultiCycleCurveFitterStep multi => multi.ExecuteAsync(cycles, cancellationToken),
+                _ => throw new NotSupportedException($"Unsupported curve fitter step '{step.GetType().Name}'.")
+            };
+
+            await foreach (MechanicalModelCurveFitOutput output in stream)
                 outputs.Add(output);
         }
 
@@ -177,63 +185,51 @@ public abstract class RealSpecimenCurveFitterStepAcceptanceTestsBase
 
     private async Task<List<MechanicalModelCurveFitOutput>> ExecuteCyclesInParallelAsync(
         MechanicalModelStepFactory factory,
-        CurveSegment[] segments,
-        SegmentType[] targetSegments)
+        CurveCycle[] matchedCycles)
     {
-        (IMechanicalModelCurveFitterStep initialStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) =
-            factory.CreateCurveFitterStep(MechanicalModelName, targetSegments, CurveFitterType.Alglib, MinimumAcceptableRSquared);
+        if (matchedCycles.Length == 1)
+            return await ExecuteStepAsync(factory, [matchedCycles[0]], CancellationToken.None);
 
-        List<CurveSegment[]> matchedCycles = [];
-        foreach (CurveSegment segment in segments)
-        {
-            CurveSegment[]? completedCycle = aggregateSegments(segment);
-            if (completedCycle is not null)
-                matchedCycles.Add(completedCycle);
-        }
+        List<MechanicalModelCurveFitOutput>[] outputsPerCycle = new List<MechanicalModelCurveFitOutput>[matchedCycles.Length];
+        ParallelOptions parallelOptions = new() { MaxDegreeOfParallelism = Math.Min(matchedCycles.Length, Environment.ProcessorCount) };
 
-        if (matchedCycles.Count == 0)
-        {
-            await initialStep.DisposeAsync();
-            return [];
-        }
-
-        if (matchedCycles.Count == 1)
-        {
-            List<MechanicalModelCurveFitOutput> singleOutputs = [];
-            await using (initialStep)
-            {
-                await foreach (MechanicalModelCurveFitOutput output in initialStep.ExecuteAsync(matchedCycles[0]))
-                    singleOutputs.Add(output);
-            }
-
-            return singleOutputs;
-        }
-
-        await initialStep.DisposeAsync();
-
-        List<MechanicalModelCurveFitOutput>[] outputsPerCycle = new List<MechanicalModelCurveFitOutput>[matchedCycles.Count];
-        ParallelOptions parallelOptions = new() { MaxDegreeOfParallelism = Math.Min(matchedCycles.Count, Environment.ProcessorCount) };
-
-        await Parallel.ForEachAsync(Enumerable.Range(0, matchedCycles.Count), parallelOptions, async (cycleIndex, ct) =>
-        {
-            (IMechanicalModelCurveFitterStep cycleStep, _) =
-                factory.CreateCurveFitterStep(MechanicalModelName, targetSegments, CurveFitterType.Alglib, MinimumAcceptableRSquared);
-
-            List<MechanicalModelCurveFitOutput> cycleOutputs = [];
-            await using (cycleStep)
-            {
-                await foreach (MechanicalModelCurveFitOutput output in cycleStep.ExecuteAsync(matchedCycles[cycleIndex], ct))
-                    cycleOutputs.Add(output);
-            }
-
-            outputsPerCycle[cycleIndex] = cycleOutputs;
-        });
+        await Parallel.ForEachAsync(Enumerable.Range(0, matchedCycles.Length), parallelOptions, async (cycleIndex, ct) =>
+            outputsPerCycle[cycleIndex] = await ExecuteStepAsync(factory, [matchedCycles[cycleIndex]], ct));
 
         List<MechanicalModelCurveFitOutput> orderedOutputs = [];
         for (int i = 0; i < outputsPerCycle.Length; i++)
             orderedOutputs.AddRange(outputsPerCycle[i]);
 
         return orderedOutputs;
+    }
+
+    private static CurveCycle[] BuildFilteredCycles(CurveSegment[] segments, IReadOnlyList<SegmentType> targetSegments)
+    {
+        List<CurveCycle> cycles = [];
+        List<CurveSegment> current = [];
+        for (int i = 0; i < segments.Length; i++)
+        {
+            CurveSegment segment = segments[i];
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
+            {
+                CurveCycle? filtered = CurveCycle.Create(current).Filter(targetSegments);
+                if (filtered is not null)
+                    cycles.Add(filtered);
+
+                current.Clear();
+            }
+
+            current.Add(segment);
+        }
+
+        if (current.Count > 0)
+        {
+            CurveCycle? filtered = CurveCycle.Create(current).Filter(targetSegments);
+            if (filtered is not null)
+                cycles.Add(filtered);
+        }
+
+        return [.. cycles];
     }
 
     private static bool ShouldWritePointwiseCsv()

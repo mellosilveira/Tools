@@ -643,7 +643,7 @@
             <summary>
             Produces the chronological <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> stream of the full real specimen
             <c>LCA_02_07_21_L38_D11</c> (anterior cruciate ligament, multi-strain stress-relaxation protocol) by running the
-            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveSegmentBuilderStep"/> over the raw CSV pair,
+            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveCycleBuilderStep"/> over the raw CSV pair,
             exactly as <c>ExperimentalDataProcessingPipeline</c> does before the curve fitter step.
             </summary>
             <remarks>
@@ -658,7 +658,7 @@
             <summary>
             Produces the chronological <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveSegment"/> stream of the full real specimen
             <c>LCA_02_07_21_L38_D11</c> (anterior cruciate ligament, multi-strain stress-relaxation protocol) by running the
-            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveSegmentBuilderStep"/> over the raw CSV pair,
+            production <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.ExperimentalDataSegmenterStep"/> and <see cref="T:MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Steps.CurveCycleBuilderStep"/> over the raw CSV pair,
             exactly as <c>ExperimentalDataProcessingPipeline</c> does before the curve fitter step.
             </summary>
             <remarks>

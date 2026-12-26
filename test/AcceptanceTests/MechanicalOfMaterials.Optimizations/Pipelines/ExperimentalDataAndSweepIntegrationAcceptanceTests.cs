@@ -217,11 +217,33 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
         ILoggerFactory loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
 
         string expId = $"softtissue-fung-{Guid.NewGuid():N}";
-        (IMechanicalModelCurveFitterStep fitterStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) = stepFactory.CreateCurveFitterStep(
+        IMechanicalModelCurveFitterStep fitterStep = stepFactory.CreateCurveFitterStep(
             nameof(MechanicalModel.Fung),
-            [SegmentType.Ramp, SegmentType.Relaxation],
             CurveFitterType.Alglib,
             targetRSquared: 0.85);
+        List<CurveCycle> cycles = [];
+        List<CurveSegment> current = [];
+        foreach (CurveSegment segment in segments)
+        {
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
+            {
+                CurveCycle? filtered = CurveCycle.Create(current).Filter([SegmentType.Ramp, SegmentType.Relaxation]);
+                if (filtered is not null)
+                    cycles.Add(filtered);
+
+                current.Clear();
+            }
+
+            current.Add(segment);
+        }
+
+        if (current.Count > 0)
+        {
+            CurveCycle? filtered = CurveCycle.Create(current).Filter([SegmentType.Ramp, SegmentType.Relaxation]);
+            if (filtered is not null)
+                cycles.Add(filtered);
+        }
+
         List<MechanicalModelCurveFitOutput> outputs = [];
         await using (fitterStep)
         {
@@ -232,13 +254,10 @@ public sealed class ExperimentalDataAndSweepIntegrationAcceptanceTests : IDispos
                 expId,
                 nameof(MechanicalModel.Fung));
 
-            foreach (CurveSegment segment in segments)
+            ISingleCycleCurveFitterStep singleFitter = Assert.IsAssignableFrom<ISingleCycleCurveFitterStep>(fitterStep);
+            foreach (CurveCycle cycle in cycles)
             {
-                CurveSegment[]? completedCycle = aggregateSegments(segment);
-                if (completedCycle is null)
-                    continue;
-
-                await foreach (MechanicalModelCurveFitOutput output in fitterStep.ExecuteAsync(completedCycle, CancellationToken.None))
+                await foreach (MechanicalModelCurveFitOutput output in singleFitter.ExecuteAsync(cycle, CancellationToken.None))
                 {
                     outputs.Add(output);
                     string fitId = idBuilder.Execute(output);

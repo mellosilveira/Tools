@@ -75,27 +75,19 @@ public abstract class MechanicalModelCurveFitterStepBase(
     /// <param name="rampTimeConsideration">The loading ramp consideration strategy.</param>
     /// <param name="rampTime">Optional loading ramp duration.</param>
     /// <returns>A populated model input ready for numerical evaluation.</returns>
-    protected MechanicalModelInput<TConstitutiveParameters> CreateModelInput<TConstitutiveParameters>(CurveSegment segment, RampTimeConsideration rampTimeConsideration = RampTimeConsideration.Disregard, double? rampTime = null) where TConstitutiveParameters : ConstitutiveParameters
+    protected MechanicalModelInput<TConstitutiveParameters> CreateModelInput<TConstitutiveParameters>(CurveSegment segment, RampTimeConsideration rampTimeConsideration = RampTimeConsideration.Disregard, double? rampTime = null) where TConstitutiveParameters : ConstitutiveParameters => new()
     {
-        ReadOnlySpan<double> times = segment.TimePoints.Span;
-        double initialTime = times[0];
-        double finalTime = times[^1];
-        double timeSpan = finalTime - initialTime;
-
-        return new()
-        {
-            MechanicalModelName = MechanicalModelName,
-            AcceptedStrainRange = segment.GetAcceptedStrainRange(),
-            LoadResponseRelationship = LoadResponseRelationship,
-            ViscoelasticEffect = ViscoelasticEffect,
-            RampTimeConsideration = rampTimeConsideration,
-            RampTime = rampTime,
-            Strain = CreateInterpolatedParameter(segment.TimePoints, segment.ExperimentalStrain),
-            Stress = new MechanicalParameter(segment.ExperimentalStress.Span[0]),
-            TimeStep = CalculateIntegrationTimeStep(times, timeSpan, rampTime),
-            ConstitutiveParameters = default!,
-        };
-    }
+        MechanicalModelName = MechanicalModelName,
+        AcceptedStrainRange = segment.GetAcceptedStrainRange(),
+        LoadResponseRelationship = LoadResponseRelationship,
+        ViscoelasticEffect = ViscoelasticEffect,
+        RampTimeConsideration = rampTimeConsideration,
+        RampTime = rampTime,
+        Strain = CreateInterpolatedParameter(segment.TimePoints, segment.ExperimentalStrain),
+        Stress = new MechanicalParameter(segment.ExperimentalStress.Span[0]),
+        TimeStep = CalculateIntegrationTimeStep(segment.TimePoints.Span, segment.GetTimeSpan(), rampTime),
+        ConstitutiveParameters = default!,
+    };
 
     /// <summary>
     /// Creates a new <see cref="MechanicalModelCurveFitOutput"/> with model metadata, statistical comparison metrics (<c>R²</c>, <c>Adjusted R²</c>, <c>RMSE</c>, <c>AIC</c>, <c>BIC</c>, <c>RSS</c>, <c>TSS</c>),

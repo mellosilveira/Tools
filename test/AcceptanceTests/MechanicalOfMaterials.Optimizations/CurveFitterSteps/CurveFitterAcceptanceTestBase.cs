@@ -85,10 +85,39 @@ public abstract class CurveFitterAcceptanceTestBase<TStep> where TStep : notnull
     protected async Task<List<MechanicalModelCurveFitOutput>> ExecuteStepPipelineAsync(CurveSegment[] segments, CancellationToken cancellationToken = default)
     {
         List<MechanicalModelCurveFitOutput> outputs = [];
-
-        await foreach (MechanicalModelCurveFitOutput output in Step.ExecuteAsync(segments, cancellationToken))
+        List<CurveCycle> cycles = [];
+        List<CurveSegment> current = [];
+        foreach (CurveSegment segment in segments)
         {
-            outputs.Add(output);
+            if (current.Count > 0 && (int)segment.Type <= (int)current[^1].Type)
+            {
+                cycles.Add(CurveCycle.Create(current));
+                current.Clear();
+            }
+
+            current.Add(segment);
+        }
+
+        if (current.Count > 0)
+            cycles.Add(CurveCycle.Create(current));
+
+        switch (Step)
+        {
+            case ISingleCycleCurveFitterStep single:
+                foreach (CurveCycle cycle in cycles)
+                {
+                    await foreach (MechanicalModelCurveFitOutput output in single.ExecuteAsync(cycle, cancellationToken))
+                        outputs.Add(output);
+                }
+
+                break;
+            case IMultiCycleCurveFitterStep multi:
+                await foreach (MechanicalModelCurveFitOutput output in multi.ExecuteAsync([.. cycles], cancellationToken))
+                    outputs.Add(output);
+
+                break;
+            default:
+                throw new NotSupportedException($"Unsupported curve fitter step '{Step.GetType().Name}'.");
         }
 
         return outputs;

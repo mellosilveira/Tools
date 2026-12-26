@@ -71,6 +71,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         {
             MechanicalModelName = nameof(MechanicalModel.Fung),
             TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [500.0, 50.0],
             ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
             {
                 Identifier = " ",
@@ -85,6 +86,7 @@ public sealed class OptimizationsControllersAndCommandsTests
         await singleDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.NotNull(singleCaptured);
         Assert.False(string.IsNullOrWhiteSpace(singleCaptured.Identifier));
+        Assert.Equal([500.0, 50.0], singleCaptured.CoarseTimeStepScales);
 
         // Batch: first group succeeds, second throws (isolated)
         int callCount = 0;
@@ -415,9 +417,39 @@ public sealed class OptimizationsControllersAndCommandsTests
             SimulationTimeStep = double.NaN,
             FinalSimulationTime = double.NaN,
             DownsamplingSkipTimeStep = double.NaN,
+            CoarseTimeStepScales = [],
             TargetSegments = [SegmentType.Ramp]
         });
         Assert.False(badSingleExpNanBounds.Success);
+        Assert.Contains(badSingleExpNanBounds.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
+
+        Result badSingleExpInvalidScales = await singleExpValidator.ValidateAsync(new ExecuteExperimentalDataPipelineRequest
+        {
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainFileLocation = "strain.csv",
+                StressFileLocation = "stress.csv"
+            },
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [100.0, 0.0]
+        });
+        Assert.False(badSingleExpInvalidScales.Success);
+        Assert.Contains(badSingleExpInvalidScales.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
+
+        Result badSingleExpNanScales = await singleExpValidator.ValidateAsync(new ExecuteExperimentalDataPipelineRequest
+        {
+            ExperimentalDataGroupRequest = new ExperimentalDataGroupRequest
+            {
+                StrainFileLocation = "strain.csv",
+                StressFileLocation = "stress.csv"
+            },
+            MechanicalModelName = nameof(MechanicalModel.Fung),
+            TargetSegments = [SegmentType.Ramp, SegmentType.Relaxation],
+            CoarseTimeStepScales = [double.NaN]
+        });
+        Assert.False(badSingleExpNanScales.Success);
+        Assert.Contains(badSingleExpNanScales.Messages, static message => message.Contains("CoarseTimeStepScales", StringComparison.Ordinal));
 
         ExecuteParametricSweepValidator sweepValidator = new();
         Result badSweep1 = await sweepValidator.ValidateAsync(new ExecuteParametricSweepPipelineRequest

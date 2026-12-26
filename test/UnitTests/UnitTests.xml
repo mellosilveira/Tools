@@ -1102,9 +1102,9 @@
             and emits only strictly monotonic normalized points followed by end-of-stream Unknown.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.DownsamplerAndCurveSegmentBuilder_FilterAndGroupCorrectly">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.DownsamplerAndCurveCycleBuilder_FilterAndGroupCorrectly">
             <summary>
-            Verifies ExperimentalDataDownsamplerStep and CurveSegmentBuilderStep filter, group, and emit segments accurately.
+            Verifies ExperimentalDataDownsamplerStep and CurveCycleBuilderStep filter, group, normalize, and pass through EOF accurately.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.ExperimentalDataStepsTests.ExperimentalDataFileWriterStep_WritesHeaderAndRows">
@@ -1145,12 +1145,12 @@
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_QlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type,MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models.CurveFitterType,System.Double,System.Double)">
             <summary>
-            Verifies QLV models (Fung and SimplifiedFung) return their unified step across [Ramp, Relaxation] and [Ramp, Relaxation, Descent, Recovery].
+            Verifies QLV models (Fung and SimplifiedFung) return their unified step with expected options.
             </summary>
         </member>
-        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_NonQlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type)">
+        <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_NonQlvSupportedCombinations_ReturnsExpectedStep(System.String,System.Type,System.Type)">
             <summary>
-            Verifies Maxwell, Schapery, and ModifiedSuperpositionMethod accept [Ramp], [Relaxation], [Ramp, Relaxation], and multi-phase combinations.
+            Verifies Maxwell, Schapery, and ModifiedSuperpositionMethod return their expected steps and cycle-batching interface.
             </summary>
         </member>
         <member name="M:UnitTests.MechanicsOfMaterials.Optimizations.Pipelines.ExperimentalData.Factories.MechanicalModelStepFactoryTests.CreateCurveFitterStep_UnsupportedConfiguration_ThrowsArgumentException">

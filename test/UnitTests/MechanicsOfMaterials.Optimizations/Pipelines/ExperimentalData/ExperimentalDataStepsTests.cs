@@ -178,41 +178,45 @@ public sealed class ExperimentalDataStepsTests
     }
 
     /// <summary>
-    /// Verifies ExperimentalDataDownsamplerStep and CurveSegmentBuilderStep filter, group, and emit segments accurately.
+    /// Verifies ExperimentalDataDownsamplerStep and CurveCycleBuilderStep filter, group, normalize, and pass through EOF accurately.
     /// </summary>
     [Fact]
-    public async Task DownsamplerAndCurveSegmentBuilder_FilterAndGroupCorrectly()
+    public async Task DownsamplerAndCurveCycleBuilder_FilterAndGroupCorrectly()
     {
         await using ExperimentalDataDownsamplerStep downsampler = new(skipTimeStep: 2.0);
-        await using CurveSegmentBuilderStep builder = new();
+        await using CurveCycleBuilderStep builder = new();
 
         Assert.Equal(nameof(ExperimentalDataDownsamplerStep), downsampler.Name);
-        Assert.Equal(nameof(CurveSegmentBuilderStep), builder.Name);
+        Assert.Equal(nameof(CurveCycleBuilderStep), builder.Name);
 
         SegmentedDataPoint[] raw =
         [
-            new(SegmentType.Ramp, new ProcessedDataPoint(0.0, 0.01, 0.01, 0, 1.0, 1.0, 0)),
-            new(SegmentType.Ramp, new ProcessedDataPoint(1.0, 0.02, 0.01, 0, 2.0, 1.0, 0)), // skipped by 2.0 step
-            new(SegmentType.Ramp, new ProcessedDataPoint(2.0, 0.03, 0.01, 0, 3.0, 1.0, 0)),
-            new(SegmentType.Relaxation, new ProcessedDataPoint(4.0, 0.03, 0, 0, 2.5, -0.1, 0.01)),
+            new(SegmentType.Ramp, new ProcessedDataPoint(10.0, 0.01, 0.01, 0, 1.0, 1.0, 0)),
+            new(SegmentType.Ramp, new ProcessedDataPoint(11.0, 0.02, 0.01, 0, 2.0, 1.0, 0)), // skipped by 2.0 step
+            new(SegmentType.Ramp, new ProcessedDataPoint(12.0, 0.03, 0.01, 0, 3.0, 1.0, 0)),
+            new(SegmentType.Relaxation, new ProcessedDataPoint(14.0, 0.03, 0, 0, 2.5, -0.1, 0.01)),
             new(SegmentType.Unknown, default)
         ];
 
-        List<CurveSegment> segments = [];
+        List<CurveCycle> cycles = [];
         foreach (SegmentedDataPoint p in raw)
         {
             await foreach (SegmentedDataPoint ds in downsampler.ExecuteAsync(p, CancellationToken.None))
             {
-                await foreach (CurveSegment seg in builder.ExecuteAsync(ds, CancellationToken.None))
-                    segments.Add(seg);
+                await foreach (CurveCycle cycle in builder.ExecuteAsync(ds, CancellationToken.None))
+                    cycles.Add(cycle);
             }
         }
 
-        Assert.Equal(2, segments.Count);
-        Assert.Equal(SegmentType.Ramp, segments[0].Type);
-        Assert.Equal([0.0, 2.0], segments[0].TimePoints);
-        Assert.Equal(SegmentType.Relaxation, segments[1].Type);
-        Assert.Equal([4.0], segments[1].TimePoints);
+        CurveCycle built = Assert.Single(cycles);
+        Assert.Equal(10.0, built.OriginTime);
+        Assert.Equal(2, built.Segments.Length);
+        Assert.NotNull(built.Ramp);
+        Assert.NotNull(built.Relaxation);
+        Assert.Null(built.Descent);
+        Assert.Null(built.Recovery);
+        Assert.Equal([0.0, 2.0], built.Ramp.TimePoints.ToArray());
+        Assert.Equal([4.0], built.Relaxation.TimePoints.ToArray());
     }
 
     /// <summary>
@@ -398,16 +402,16 @@ public sealed class ExperimentalDataStepsTests
         CurveSegment ramp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.05],
-            ExperimentalStress = [0.0, 5.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.05 },
+            ExperimentalStress = new double[] { 0.0, 5.0 }
         };
         CurveSegment relaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 2.0, 3.0],
-            ExperimentalStrain = [0.05, 0.05, 0.05],
-            ExperimentalStress = [5.0, 5.0, 5.0]
+            TimePoints = new double[] { 1.0, 2.0, 3.0 },
+            ExperimentalStrain = new double[] { 0.05, 0.05, 0.05 },
+            ExperimentalStress = new double[] { 5.0, 5.0, 5.0 }
         };
 
         MechanicalModelCurveFitOutput fitOutput = new(
@@ -482,7 +486,7 @@ public sealed class ExperimentalDataStepsTests
         fitterMock.Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
             .Returns((CurveFitInput i) =>
             {
-                _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0]);
+                _ = i.Calculate(i.InitialParameters, i.IndependentVariables[0].ToArray());
                 _ = i.ValidateParameters?.Invoke(i.InitialParameters);
                 List<ParameterConfidenceInterval> cis = [.. i.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v * 0.9 + 0.1, 0.0, 20.0, 0.01, 0.95))];
                 return new CurveFitOutput(
@@ -494,23 +498,23 @@ public sealed class ExperimentalDataStepsTests
         CurveSegment ramp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.03],
-            ExperimentalStress = [0.0, 1.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.03 },
+            ExperimentalStress = new double[] { 0.0, 1.0 }
         };
         CurveSegment descent = new()
         {
             Type = SegmentType.Descent,
-            TimePoints = [1.0, 2.0],
-            ExperimentalStrain = [0.03, 0.01],
-            ExperimentalStress = [1.0, 0.2]
+            TimePoints = new double[] { 1.0, 2.0 },
+            ExperimentalStrain = new double[] { 0.03, 0.01 },
+            ExperimentalStress = new double[] { 1.0, 0.2 }
         };
         CurveSegment relaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [2.0, 3.0, 4.0],
-            ExperimentalStrain = [0.03, 0.03, 0.03],
-            ExperimentalStress = [1.0, 0.8, 0.7]
+            TimePoints = new double[] { 2.0, 3.0, 4.0 },
+            ExperimentalStrain = new double[] { 0.03, 0.03, 0.03 },
+            ExperimentalStress = new double[] { 1.0, 0.8, 0.7 }
         };
 
         Mock<IFungModelCalculator> fungCalcMock = new();
@@ -518,9 +522,9 @@ public sealed class ExperimentalDataStepsTests
         await using FungCurveFitterStep fungStep = new(fungCalcMock.Object, fitterMock.Object, goodnessOfFitCalculator, 0.90);
 
         List<MechanicalModelCurveFitOutput> fungOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync([ramp, relaxation]))
+        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(CurveCycle.Create([ramp, relaxation])))
             fungOutputs.Add(item);
-        Assert.Equal(2, fungOutputs.Count);
+        Assert.Equal(3, fungOutputs.Count);
 
         Mock<ISimplifiedFungModelCalculator> simplifiedCalcMock = new();
         await using SimplifiedFungCurveFitterStep simplifiedStep = new(
@@ -530,9 +534,9 @@ public sealed class ExperimentalDataStepsTests
             0.90);
 
         List<MechanicalModelCurveFitOutput> simplifiedOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in simplifiedStep.ExecuteAsync([ramp, relaxation]))
+        await foreach (MechanicalModelCurveFitOutput item in simplifiedStep.ExecuteAsync(CurveCycle.Create([ramp, relaxation])))
             simplifiedOutputs.Add(item);
-        Assert.Equal(2, simplifiedOutputs.Count);
+        Assert.Equal(3, simplifiedOutputs.Count);
 
         // Schapery edge branches: empty input, single coupled cycle, and all Helmholtz fitters fail
         Mock<ISchaperyModelCalculator> schaperyCalcMock = new();
@@ -552,7 +556,6 @@ public sealed class ExperimentalDataStepsTests
             schaperyCalcMock.Object,
             fitterMock.Object,
             goodnessOfFitCalculator,
-            [SegmentType.Ramp, SegmentType.Relaxation],
             new FunctionFactory(),
             fnFactory,
             0.90);
@@ -565,16 +568,16 @@ public sealed class ExperimentalDataStepsTests
 
         // Single coupled cycle -> single ConsiderWithViscoelasticEffect output
         List<MechanicalModelCurveFitOutput> singleOut = [];
-        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync([ramp, relaxation]))
+        await foreach (MechanicalModelCurveFitOutput item in schaperySingle.ExecuteAsync([CurveCycle.Create([ramp, relaxation])]))
             singleOut.Add(item);
         Assert.Single(singleOut);
 
         // Multi-strain when all Helmholtz fitters fail -> throws InvalidOperationException
-        CurveSegment rampHigher = ramp with { ExperimentalStrain = [0.0, 0.05] };
-        CurveSegment relaxHigher = relaxation with { ExperimentalStrain = [0.05, 0.05, 0.05] };
+        CurveSegment rampHigher = ramp with { ExperimentalStrain = new double[] { 0.0, 0.05 } };
+        CurveSegment relaxHigher = relaxation with { ExperimentalStrain = new double[] { 0.05, 0.05, 0.05 } };
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
-            await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync([ramp, relaxation, rampHigher, relaxHigher]))
+            await foreach (MechanicalModelCurveFitOutput _ in schaperySingle.ExecuteAsync([CurveCycle.Create([ramp, relaxation]), CurveCycle.Create([rampHigher, relaxHigher])]))
             {
             }
         });
@@ -627,7 +630,7 @@ public sealed class ExperimentalDataStepsTests
         };
 
         List<MechanicalModelCurveFitOutput> outputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync([rampSegment, relaxationSegment]))
+        await foreach (MechanicalModelCurveFitOutput item in step.ExecuteAsync(CurveCycle.Create([rampSegment, relaxationSegment])))
             outputs.Add(item);
 
         Assert.Equal(2, outputs.Count);
@@ -647,7 +650,7 @@ public sealed class ExperimentalDataStepsTests
             .Setup(f => f.Fit(It.IsAny<CurveFitInput>()))
             .Returns((CurveFitInput inp) =>
             {
-                _ = inp.Calculate(inp.InitialParameters, [inp.IndependentVariables[0][0]]);
+                _ = inp.Calculate(inp.InitialParameters, [inp.IndependentVariables[0].Span[0]]);
                 return new CurveFitOutput(
                     [
                         new ParameterConfidenceInterval(0, inp.InitialParameters[0], 0.0, 1000.0, 0.1, 0.95),
@@ -661,13 +664,13 @@ public sealed class ExperimentalDataStepsTests
         CurveSegment flatRelaxation = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [5.0, 6.0, 7.0],
-            ExperimentalStrain = [0.02, 0.02, 0.02],
-            ExperimentalStress = [4.0, 4.0, 4.0]
+            TimePoints = new double[] { 5.0, 6.0, 7.0 },
+            ExperimentalStrain = new double[] { 0.02, 0.02, 0.02 },
+            ExperimentalStress = new double[] { 4.0, 4.0, 4.0 }
         };
 
         List<MechanicalModelCurveFitOutput> fallbackOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in fallbackStep.ExecuteAsync([rampSegment, flatRelaxation]))
+        await foreach (MechanicalModelCurveFitOutput item in fallbackStep.ExecuteAsync(CurveCycle.Create([rampSegment, flatRelaxation])))
             fallbackOutputs.Add(item);
 
         Assert.Equal(2, fallbackOutputs.Count);

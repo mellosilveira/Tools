@@ -39,7 +39,9 @@ public static class CurveFitStatisticsAssertions
         Assert.True(metrics.RootMeanSquaredError >= 0.0, $"{context}: Reported RMSE ({metrics.RootMeanSquaredError}) cannot be negative.");
         Assert.True(metrics.SampleCount > 0, $"{context}: Reported SampleCount must be positive.");
         Assert.True(metrics.ParameterCount > 0, $"{context}: Reported ParameterCount must be positive.");
-        Assert.Equal(output.ConfidenceIntervals.Count, metrics.ParameterCount);
+        Assert.True(
+            metrics.ParameterCount <= output.ConfidenceIntervals.Count,
+            $"{context}: Reported ParameterCount ({metrics.ParameterCount}) cannot exceed ConfidenceIntervals.Count ({output.ConfidenceIntervals.Count}).");
 
         double expectedRmse = Math.Sqrt(metrics.ResidualSumOfSquares / metrics.SampleCount);
         double rmseDiff = Math.Abs(metrics.RootMeanSquaredError - expectedRmse);

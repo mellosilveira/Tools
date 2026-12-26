@@ -24,7 +24,7 @@ public sealed class RealSpecimenSegmentLoaderAcceptanceTests(ITestOutputHelper o
         for (int i = 0; i < segments.Length; i++)
         {
             CurveSegment s = segments[i];
-            output.WriteLine($"{i,3} {s.Type,-10} n={s.TimePoints.Length,4} t=[{s.TimePoints[0]:F3}..{s.TimePoints[^1]:F3}] strain=[{s.ExperimentalStrain[0]:F5}..{s.ExperimentalStrain[^1]:F5}] stress=[{s.ExperimentalStress[0]:F4}..{s.ExperimentalStress[^1]:F4}]");
+            output.WriteLine($"{i,3} {s.Type,-10} n={s.TimePoints.Length,4} t=[{s.TimePoints.Span[0]:F3}..{s.TimePoints.Span[^1]:F3}] strain=[{s.ExperimentalStrain.Span[0]:F5}..{s.ExperimentalStrain.Span[^1]:F5}] stress=[{s.ExperimentalStress.Span[0]:F4}..{s.ExperimentalStress.Span[^1]:F4}]");
         }
 
         Assert.NotEmpty(segments);

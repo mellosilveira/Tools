@@ -40,23 +40,23 @@ public sealed class OptimizationsExtensionsTests
         CurveSegment ramp1 = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [1.0, 2.0, 3.5],
-            ExperimentalStrain = [0.0, 0.01, 0.02],
-            ExperimentalStress = [0.0, 0.5, 1.0]
+            TimePoints = new double[] { 1.0, 2.0, 3.5 },
+            ExperimentalStrain = new double[] { 0.0, 0.01, 0.02 },
+            ExperimentalStress = new double[] { 0.0, 0.5, 1.0 }
         };
 
         CurveSegment relax1 = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [3.5, 10.0],
-            ExperimentalStrain = [0.02, 0.02],
-            ExperimentalStress = [1.0, 0.8]
+            TimePoints = new double[] { 3.5, 10.0 },
+            ExperimentalStrain = new double[] { 0.02, 0.02 },
+            ExperimentalStress = new double[] { 1.0, 0.8 }
         };
 
-        double[][] times = ((IReadOnlyList<CurveSegment>)[ramp1, relax1]).GetTimePoints();
+        ReadOnlyMemory<double>[] times = ((IReadOnlyList<CurveSegment>)[ramp1, relax1]).GetTimePoints();
         Assert.Equal(2, times.Length);
-        Assert.Equal([1.0, 2.0, 3.5], times[0]);
-        Assert.Equal([3.5, 10.0], times[1]);
+        Assert.Equal([1.0, 2.0, 3.5], times[0].ToArray());
+        Assert.Equal([3.5, 10.0], times[1].ToArray());
 
         Assert.Equal(2.5, new CurveSegment[] { relax1, ramp1 }.GetFirstRampTime());
         Assert.Throws<InvalidOperationException>(() => new CurveSegment[] { relax1 }.GetFirstRampTime());
@@ -64,9 +64,9 @@ public sealed class OptimizationsExtensionsTests
         CurveSegment zeroDurationRamp = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [1.0],
-            ExperimentalStrain = [0.01],
-            ExperimentalStress = [1.0]
+            TimePoints = new double[] { 1.0 },
+            ExperimentalStrain = new double[] { 0.01 },
+            ExperimentalStress = new double[] { 1.0 }
         };
         Assert.Equal(0.0, new CurveSegment[] { zeroDurationRamp }.GetFirstRampTime());
     }
@@ -113,9 +113,9 @@ public sealed class OptimizationsExtensionsTests
         CurveSegment singlePointSegment = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0],
-            ExperimentalStrain = [0.01],
-            ExperimentalStress = [1.0]
+            TimePoints = new double[] { 1.0 },
+            ExperimentalStrain = new double[] { 0.01 },
+            ExperimentalStress = new double[] { 1.0 }
         };
         Assert.Equal(0.0, new[] { singlePointSegment }.CalculateAverageTimeStep());
     }

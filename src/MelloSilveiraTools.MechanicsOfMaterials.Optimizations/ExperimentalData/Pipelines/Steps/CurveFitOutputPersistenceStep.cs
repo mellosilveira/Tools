@@ -41,7 +41,7 @@ public sealed class CurveFitOutputPersistenceStep(
             RampTimeConsideration = curveFitOutput.RampTimeConsideration,
             ViscoelasticEffect = curveFitOutput.ViscoelasticEffect,
             ResidualSumOfSquares = curveFitOutput.GoodnessOfFit.ResidualSumOfSquares,
-            RSquared = curveFitOutput.RSquared,
+            RSquared = curveFitOutput.GoodnessOfFit.RSquared,
             AdjustedRSquared = curveFitOutput.GoodnessOfFit.AdjustedRSquared,
             RootMeanSquaredError = curveFitOutput.GoodnessOfFit.RootMeanSquaredError,
             Aic = curveFitOutput.GoodnessOfFit.Aic,

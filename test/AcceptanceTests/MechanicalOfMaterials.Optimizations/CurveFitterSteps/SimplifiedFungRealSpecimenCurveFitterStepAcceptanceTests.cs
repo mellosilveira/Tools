@@ -15,7 +15,7 @@ public sealed class SimplifiedFungRealSpecimenCurveFitterStepAcceptanceTests : R
     protected override string MechanicalModelName => nameof(MechanicalModel.SimplifiedFung);
 
     /// <inheritdoc/>
-    protected override int? ExpectedOutputCount(IReadOnlyList<SegmentType> targetSegments, int cycles) => 2 * cycles;
+    protected override int? ExpectedOutputCount(IReadOnlyList<SegmentType> targetSegments, int cycles) => 3 * cycles;
 
     /// <inheritdoc/>
     protected override void AssertConstitutiveParameters(IReadOnlyList<MechanicalModelCurveFitOutput> outputs)

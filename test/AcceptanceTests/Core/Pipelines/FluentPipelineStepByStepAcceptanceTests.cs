@@ -55,9 +55,26 @@ public sealed class FluentPipelineStepByStepAcceptanceTests
                 ct.ThrowIfCancellationRequested();
                 ledger.Add("Step2_ExtractRelaxationMetricsAsync");
 
-                double peakStress = segments.SelectMany(s => s.ExperimentalStress).Max();
-                double maxStrain = segments.SelectMany(s => s.ExperimentalStrain).Max();
-                double finalStress = segments[^1].ExperimentalStress[^1];
+                double peakStress = double.NegativeInfinity;
+                double maxStrain = double.NegativeInfinity;
+                for (int s = 0; s < segments.Length; s++)
+                {
+                    ReadOnlySpan<double> stresses = segments[s].ExperimentalStress.Span;
+                    for (int i = 0; i < stresses.Length; i++)
+                    {
+                        if (stresses[i] > peakStress)
+                            peakStress = stresses[i];
+                    }
+
+                    ReadOnlySpan<double> strains = segments[s].ExperimentalStrain.Span;
+                    for (int i = 0; i < strains.Length; i++)
+                    {
+                        if (strains[i] > maxStrain)
+                            maxStrain = strains[i];
+                    }
+                }
+
+                double finalStress = segments[^1].ExperimentalStress.Span[^1];
                 return new SegmentSummary(datasetPrefix, segments.Length, peakStress, finalStress, maxStrain, [.. ledger]);
             })
             .AddStep("Step3_AppendAuditTrail", summary =>

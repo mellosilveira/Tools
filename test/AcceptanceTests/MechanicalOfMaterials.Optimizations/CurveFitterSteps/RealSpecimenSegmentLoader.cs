@@ -10,7 +10,7 @@ namespace AcceptanceTests.MechanicalOfMaterials.Optimizations.CurveFitterSteps;
 /// <summary>
 /// Produces the chronological <see cref="CurveSegment"/> stream of the full real specimen
 /// <c>LCA_02_07_21_L38_D11</c> (anterior cruciate ligament, multi-strain stress-relaxation protocol) by running the
-/// production <see cref="ExperimentalDataSegmenterStep"/> and <see cref="CurveSegmentBuilderStep"/> over the raw CSV pair,
+/// production <see cref="ExperimentalDataSegmenterStep"/> and <see cref="CurveCycleBuilderStep"/> over the raw CSV pair,
 /// exactly as <c>ExperimentalDataProcessingPipeline</c> does before the curve fitter step.
 /// </summary>
 /// <remarks>
@@ -66,43 +66,62 @@ public sealed class RealSpecimenSegmentLoader(
             Path.Combine(directory, "LCA_02_07_21_L38_D11_stress.csv"),
             new ExperimentalDataProcessingOptions(BufferSize: 10, AccelerationTolerance: 2.0));
 
-        ExperimentalDataSegmenterStep segmenterStep = new(NullLogger<ExperimentalDataSegmenterStep>.Instance, differentiation, fileStorageService);
-        CurveSegmentBuilderStep builderStep = new();
+        await using ExperimentalDataSegmenterStep segmenterStep = new(NullLogger<ExperimentalDataSegmenterStep>.Instance, differentiation, fileStorageService);
+        await using CurveCycleBuilderStep builderStep = new();
 
         List<CurveSegment> segments = [];
         await foreach (SegmentedDataPoint point in segmenterStep.ExecuteAsync(input, CancellationToken.None).ConfigureAwait(false))
         {
-            await foreach (CurveSegment segment in builderStep.ExecuteAsync(point, CancellationToken.None).ConfigureAwait(false))
-                segments.Add(Thin(segment));
+            await foreach (CurveCycle cycle in builderStep.ExecuteAsync(point, CancellationToken.None).ConfigureAwait(false))
+            {
+                double origin = cycle.OriginTime;
+                foreach (CurveSegment segment in cycle.Segments)
+                    segments.Add(Thin(segment, origin));
+            }
         }
 
         return [.. segments];
     }
 
-    private static CurveSegment Thin(CurveSegment segment)
+    private static CurveSegment Thin(CurveSegment segment, double origin)
     {
-        int lastIndex = segment.TimePoints.Length - 1;
+        ReadOnlySpan<double> sourceTimes = segment.TimePoints.Span;
+        ReadOnlySpan<double> sourceStrains = segment.ExperimentalStrain.Span;
+        ReadOnlySpan<double> sourceStresses = segment.ExperimentalStress.Span;
+        int lastIndex = sourceTimes.Length - 1;
         List<int> kept = [0];
-        double lastKeptTime = segment.TimePoints[0];
+        double lastKeptTime = sourceTimes[0];
         for (int i = 1; i < lastIndex; i++)
         {
-            double elapsed = segment.TimePoints[i] - segment.TimePoints[0];
+            double elapsed = sourceTimes[i] - sourceTimes[0];
             double requiredStep = Math.Max(MinimumTimeStep, RelativeTimeStep * elapsed);
-            if (segment.TimePoints[i] - lastKeptTime < requiredStep)
+            if (sourceTimes[i] - lastKeptTime < requiredStep)
                 continue;
 
             kept.Add(i);
-            lastKeptTime = segment.TimePoints[i];
+            lastKeptTime = sourceTimes[i];
         }
 
         if (lastIndex > 0)
             kept.Add(lastIndex);
 
+        int count = kept.Count;
+        double[] times = new double[count];
+        double[] strains = new double[count];
+        double[] stresses = new double[count];
+        for (int i = 0; i < count; i++)
+        {
+            int idx = kept[i];
+            times[i] = sourceTimes[idx] + origin;
+            strains[i] = sourceStrains[idx];
+            stresses[i] = sourceStresses[idx];
+        }
+
         return segment with
         {
-            TimePoints = [.. kept.Select(i => segment.TimePoints[i])],
-            ExperimentalStrain = [.. kept.Select(i => segment.ExperimentalStrain[i])],
-            ExperimentalStress = [.. kept.Select(i => segment.ExperimentalStress[i])]
+            TimePoints = times,
+            ExperimentalStrain = strains,
+            ExperimentalStress = stresses
         };
     }
 }

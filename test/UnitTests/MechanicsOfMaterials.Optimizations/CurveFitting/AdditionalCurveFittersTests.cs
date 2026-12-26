@@ -83,7 +83,7 @@ public sealed class AdditionalCurveFittersTests
             .Returns((CurveFitInput input) =>
             {
                 // Invoke Calculate to ensure both ZeroBased delegate shapes are exercised
-                double val = input.Calculate(input.InitialParameters, [input.IndependentVariables[0][0]]);
+                double val = input.Calculate(input.InitialParameters, [input.IndependentVariables[0].Span[0]]);
                 Assert.False(double.IsNaN(val));
                 return new CurveFitOutput(
                     [.. Enumerable.Range(0, input.InitialParameters.Length).Select(i => new ParameterConfidenceInterval(i, input.InitialParameters[i], 0, 2, 0.1, input.ConfidenceLevel))],
@@ -174,8 +174,8 @@ public sealed class AdditionalCurveFittersTests
 
         CurveFitInput baseInput = new()
         {
-            IndependentVariables = [[0.0, 1.0, 2.0]],
-            DependentVariable = [1.0, 2.0, 3.0],
+            IndependentVariables = [new double[] { 0.0, 1.0, 2.0 }],
+            DependentVariable = new double[] { 1.0, 2.0, 3.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [1.0, 1.0],
             LowerBounds = [0.0, 0.0],
@@ -277,8 +277,8 @@ public sealed class AdditionalCurveFittersTests
         MathNetCurveFitter fitter = new(GoodnessOfFitCalculator);
         CurveFitOutput output = fitter.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0]],
-            DependentVariable = [2.0, 4.0],
+            IndependentVariables = [new double[] { 1.0, 2.0 }],
+            DependentVariable = new double[] { 2.0, 4.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [1.9, 0.1],
             LowerBounds = [-10.0, -10.0],
@@ -348,8 +348,8 @@ public sealed class AdditionalCurveFittersTests
         MathNetCurveFitter mathNet = new(GoodnessOfFitCalculator);
         CurveFitOutput boundedFit = mathNet.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]],
-            DependentVariable = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0],
+            IndependentVariables = [new double[] { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }],
+            DependentVariable = new double[] { 2.0, 4.0, 6.0, 8.0, 10.0, 12.0 },
             Calculate = (p, x) => p[0] * x[0] + p[1],
             InitialParameters = [2.0, 0.0],
             LowerBounds = [0.0, -10.0],
@@ -363,8 +363,8 @@ public sealed class AdditionalCurveFittersTests
         // Constant dependent variable in CalculateRSquared (sumOfSquaresTotal == 0.0 -> 1.0)
         CurveFitOutput constantYMathNet = mathNet.Fit(new CurveFitInput
         {
-            IndependentVariables = [[1.0, 2.0, 3.0]],
-            DependentVariable = [5.0, 5.0, 5.0],
+            IndependentVariables = [new double[] { 1.0, 2.0, 3.0 }],
+            DependentVariable = new double[] { 5.0, 5.0, 5.0 },
             Calculate = (p, _) => p[0],
             InitialParameters = [5.0],
             LowerBounds = [0.0],
@@ -378,8 +378,8 @@ public sealed class AdditionalCurveFittersTests
         TestableCurveFitter testableBase = new();
         CurveFitInput gradInput = new()
         {
-            IndependentVariables = [[1.0, 2.0]],
-            DependentVariable = [2.0, 4.0],
+            IndependentVariables = [new double[] { 1.0, 2.0 }],
+            DependentVariable = new double[] { 2.0, 4.0 },
             Calculate = (p, x) => p[0] > 10.0 ? double.NaN : p[0] * x[0],
             InitialParameters = [1.0, 1.0, 1.0, 1.0, 11.0],
             LowerBounds = [0.0, 1.0, 1.0 - 1e-9, 1.0],

@@ -33,9 +33,9 @@ public sealed class CurveCycleBuilderStep : IAsyncEnumerablePipelineStep<Segment
                 CurveSegment completedSegment = new()
                 {
                     Type = _currentType,
-                    TimePoints = [.. _timePoints],
-                    ExperimentalStrain = [.. _strainPoints],
-                    ExperimentalStress = [.. _stressPoints]
+                    TimePoints = _timePoints.ToArray(),
+                    ExperimentalStrain = _strainPoints.ToArray(),
+                    ExperimentalStress = _stressPoints.ToArray()
                 };
 
                 _timePoints.Clear();

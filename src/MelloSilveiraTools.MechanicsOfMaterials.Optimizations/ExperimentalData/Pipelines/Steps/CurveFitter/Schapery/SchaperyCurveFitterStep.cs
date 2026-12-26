@@ -10,7 +10,6 @@ using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Algorit
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.MathematicalFunctions;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.CurveFitting.Models;
 using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData.Pipelines.Models;
-using MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExtensionMethods;
 using Microsoft.Extensions.Logging;
 using System.Runtime.CompilerServices;
 
@@ -25,22 +24,22 @@ namespace MelloSilveiraTools.MechanicsOfMaterials.Optimizations.ExperimentalData
 /// <param name="mechanicalModelCalculator">The calculator for Schapery viscoelastic constitutive equations.</param>
 /// <param name="curveFitter">The optimization engine for non-linear regression.</param>
 /// <param name="goodnessOfFitCalculator">Calculator computing Adjusted R², RMSE, AIC, and BIC goodness-of-fit metrics.</param>
-/// <param name="targetSegments">Target segment types forming each cycle to consolidate.</param>
 /// <param name="functionFactory">Factory constructing mathematical functions.</param>
 /// <param name="functionCurveFitterFactory">Factory resolving <see cref="IFunctionCurveFitter"/> instances by <see cref="MelloSilveiraTools.Mathematics.Models.FunctionType"/>.</param>
 /// <param name="targetRSquared">Mandatory target R² determination coefficient for early-exit and precision monitoring.</param>
 /// <param name="confidenceLevel">Desired confidence level for parameter interval estimation (e.g. 0.95 for 95%). Defaults to 0.95.</param>
+/// <param name="coarseTimeStepScales">Optional coarse-to-fine time-step scale multipliers. When <see langword="null"/>, defaults to the step base values.</param>
 public sealed class SchaperyCurveFitterStep(
     ILogger<SchaperyCurveFitterStep> logger,
     ISchaperyModelCalculator mechanicalModelCalculator,
     ICurveFitter curveFitter,
     IGoodnessOfFitCalculator goodnessOfFitCalculator,
-    IReadOnlyList<SegmentType> targetSegments,
     FunctionFactory functionFactory,
     FunctionCurveFitterFactory functionCurveFitterFactory,
     double targetRSquared,
-    double confidenceLevel = 0.95)
-    : StrainDependentCurveFitterStepBase(logger, goodnessOfFitCalculator, targetSegments, functionFactory, functionCurveFitterFactory, targetRSquared, confidenceLevel)
+    double confidenceLevel = 0.95,
+    IReadOnlyList<double>? coarseTimeStepScales = null)
+    : StrainDependentCurveFitterStepBase(logger, goodnessOfFitCalculator, functionFactory, functionCurveFitterFactory, targetRSquared, confidenceLevel, coarseTimeStepScales)
 {
     private static readonly double[] LinearLowerBounds = [1e-6, 1e-6, 1e-4];
     private static readonly double[] LinearUpperBounds = [1e5, 1e3, 0.95];
@@ -78,31 +77,34 @@ public sealed class SchaperyCurveFitterStep(
     protected override ViscoelasticEffect ViscoelasticEffect => ViscoelasticEffect.Relaxation;
 
     /// <inheritdoc />
-    public override async IAsyncEnumerable<MechanicalModelCurveFitOutput> ExecuteAsync(CurveSegment[] segments, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public override async IAsyncEnumerable<MechanicalModelCurveFitOutput> ExecuteAsync(CurveCycle[] cycles, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        List<CurveSegment[]> cycles = ExtractCycles(segments);
-        CurveSegment[] combinedCycles = [.. cycles.Select(static c => c.Combine())];
-        double[] peakStrains = [.. combinedCycles.Select(static s => s.ExperimentalStrain.Max())];
-        CurveSegment[] allOriginalSegments = [.. cycles.SelectMany(static c => c)];
+        if (cycles.Length == 0)
+            yield break;
 
-        RampTimeConsideration[] rampTimeConsiderations = [RampTimeConsideration.ConsiderWithViscoelasticEffect, RampTimeConsideration.ConsiderWithoutViscoelasticEffect];
-        foreach (RampTimeConsideration rampTimeConsideration in rampTimeConsiderations)
+        (CurveCycle[] orderedCycles, double[] peakStrains, _, _, CurveSegment[] allOriginalSegments) = PrepareOrderedCycles(cycles);
+        RampTimeConsideration rampTimeConsideration = RampTimeConsideration.ConsiderWithViscoelasticEffect;
+
+        if (orderedCycles.Length == 1)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            for (int i = 0; i < cycles.Count; i++)
+            (MechanicalModelCurveFitOutput anchorOutput, _) = FitAnchorLinear(orderedCycles[0], rampTimeConsideration);
+            yield return anchorOutput;
+        }
+        else
+        {
+            for (int i = 0; i < orderedCycles.Length; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                (MechanicalModelCurveFitOutput anchorOutput, IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals) = FitAnchorLinear(cycles[i], combinedCycles[i], rampTimeConsideration);
+                (MechanicalModelCurveFitOutput anchorOutput, IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals) = FitAnchorLinear(orderedCycles[i], rampTimeConsideration);
                 yield return anchorOutput;
 
-                (double Strain, double He, double H2)[] helmholtzValues = new (double Strain, double He, double H2)[cycles.Count];
+                (double Strain, double He, double H2)[] helmholtzValues = new (double Strain, double He, double H2)[orderedCycles.Length];
                 int totalIterations = anchorOutput.Iterations;
 
-                for (int j = 0; j < cycles.Count; j++)
+                for (int j = 0; j < orderedCycles.Length; j++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
@@ -112,7 +114,7 @@ public sealed class SchaperyCurveFitterStep(
                         continue;
                     }
 
-                    (MechanicalModelCurveFitOutput remainingOutput, double he, double h2) = FitRemainingHelmholtz(cycles[j], combinedCycles[j], rampTimeConsideration, linearConfidenceIntervals);
+                    (MechanicalModelCurveFitOutput remainingOutput, double he, double h2) = FitRemainingHelmholtz(orderedCycles[j], rampTimeConsideration, linearConfidenceIntervals);
                     yield return remainingOutput;
 
                     helmholtzValues[j] = (peakStrains[j], he, h2);
@@ -120,8 +122,7 @@ public sealed class SchaperyCurveFitterStep(
                 }
 
                 yield return BuildConsolidatedOutput(
-                    cycles,
-                    combinedCycles,
+                    orderedCycles,
                     allOriginalSegments,
                     rampTimeConsideration,
                     linearConfidenceIntervals,
@@ -133,41 +134,37 @@ public sealed class SchaperyCurveFitterStep(
         await Task.CompletedTask;
     }
 
-    private (MechanicalModelCurveFitOutput Output, IReadOnlyList<MechanicalModelParameterConfidenceInterval> LinearParameters) FitAnchorLinear(CurveSegment[] cycle, CurveSegment combinedCycle, RampTimeConsideration consideration)
+    private (MechanicalModelCurveFitOutput Output, IReadOnlyList<MechanicalModelParameterConfidenceInterval> LinearParameters) FitAnchorLinear(CurveCycle cycle, RampTimeConsideration consideration)
     {
-        double rampTime = cycle.GetFirstRampTime();
+        CurveSegment combinedCycle = cycle.Combined;
+        double rampTime = cycle.RampTime;
 
-        double initialStrain = combinedCycle.ExperimentalStrain.Min();
-        double finalStrain = combinedCycle.ExperimentalStrain.Max();
+        double initialStrain = cycle.MinStrain;
+        double finalStrain = cycle.PeakStrain;
 
-        double initialGe = combinedCycle.ExperimentalStress[^1] / finalStrain;
+        double rawInitialGe = Math.Abs(finalStrain) > DegenerateStrainSpanTolerance
+            ? combinedCycle.ExperimentalStress.Span[^1] / finalStrain
+            : 1.0;
+        double initialGe = double.IsFinite(rawInitialGe)
+            ? Math.Clamp(rawInitialGe, LinearLowerBounds[0], LinearUpperBounds[0])
+            : 1.0;
         MechanicalModelInput<SchaperyConstitutiveParameters> baseInput = CreateModelInput<SchaperyConstitutiveParameters>(combinedCycle, consideration, rampTime);
-
-        double[]? cachedParams = null;
-        MechanicalModelInput<SchaperyConstitutiveParameters>? cachedInput = null;
 
         CurveFitInput anchorInput = new()
         {
             IndependentVariables = [combinedCycle.TimePoints],
             DependentVariable = combinedCycle.ExperimentalStress,
-            Calculate = (parameters, xValues) =>
-            {
-                if (cachedInput is null || cachedParams is null || !parameters.AsSpan().SequenceEqual(cachedParams))
+            Calculate = CreateModelEvaluator(
+                baseInput,
+                static parameters => new SchaperyConstitutiveParameters
                 {
-                    cachedParams = (double[])parameters.Clone();
-                    SchaperyConstitutiveParameters candidate = new()
-                    {
-                        Ge = cachedParams[0],
-                        TransientRelaxationFunction = new PowerLaw([cachedParams[1], cachedParams[2]]),
-                        He = AnchorHelmholtzFunction,
-                        H1 = AnchorHelmholtzFunction,
-                        H2 = AnchorHelmholtzFunction
-                    };
-                    cachedInput = baseInput with { ConstitutiveParameters = candidate };
-                }
-
-                return mechanicalModelCalculator.CalculateStress(cachedInput, xValues[0]);
-            },
+                    Ge = parameters[0],
+                    TransientRelaxationFunction = new PowerLaw([parameters[1], parameters[2]]),
+                    He = AnchorHelmholtzFunction,
+                    H1 = AnchorHelmholtzFunction,
+                    H2 = AnchorHelmholtzFunction
+                },
+                mechanicalModelCalculator.CalculateStress),
             InitialParameters = [initialGe, 0.1, 0.05],
             LowerBounds = LinearLowerBounds,
             UpperBounds = LinearUpperBounds,
@@ -177,67 +174,45 @@ public sealed class SchaperyCurveFitterStep(
         };
 
         CurveFitOutput anchorOutput = curveFitter.Fit(anchorInput);
-        if (anchorOutput.RSquared < TargetRSquared)
+        if (anchorOutput.GoodnessOfFit.RSquared < TargetRSquared)
             anchorOutput = AlternativeFit(combinedCycle, initialGe, anchorInput, anchorOutput);
 
         List<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals =
         [
-            new(anchorOutput.ConfidenceIntervals[0], nameof(SchaperyConstitutiveParameters.Ge)),
-            new(anchorOutput.ConfidenceIntervals[1], $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C"),
-            new(anchorOutput.ConfidenceIntervals[2], $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n")
+            new(nameof(SchaperyConstitutiveParameters.Ge), anchorOutput.ConfidenceIntervals[0]),
+            new($"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C", anchorOutput.ConfidenceIntervals[1]),
+            new($"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n", anchorOutput.ConfidenceIntervals[2])
         ];
 
+        ConstantFunction unitHelmholtz = new(1.0, initialStrain, finalStrain);
         SchaperyConstitutiveParameters anchorParameters = CreateSchaperyParameters(
             anchorOutput.ConfidenceIntervals[0].Value,
             anchorOutput.ConfidenceIntervals[1].Value,
             anchorOutput.ConfidenceIntervals[2].Value,
-            new ConstantFunction(1.0, initialStrain, finalStrain),
-            new ConstantFunction(1.0, initialStrain, finalStrain),
+            unitHelmholtz,
+            unitHelmholtz,
             initialStrain,
             finalStrain);
 
         MechanicalModelCurveFitOutput output = CreateCurveFitOutput(
-            cycle,
+            cycle.Segments,
             linearConfidenceIntervals,
             anchorParameters,
             new AcceptedRange(initialStrain, finalStrain),
             consideration,
-            anchorOutput.RSquared,
-            anchorOutput.ResidualSumOfSquares,
+            anchorOutput.GoodnessOfFit.ResidualSumOfSquares,
+            anchorOutput.GoodnessOfFit.TotalSumOfSquares,
             anchorOutput.Iterations);
 
         return (output, linearConfidenceIntervals);
     }
 
-    private CurveFitOutput FitWithAlternativeStarts(CurveFitInput baseInput, CurveFitOutput bestOutput, double[][] alternativeStarts, string failureMessage)
-    {
-        foreach (double[] alternativeStart in alternativeStarts)
-        {
-            if (bestOutput.RSquared >= TargetRSquared)
-                return bestOutput;
-
-            double[] clampedStart = new double[alternativeStart.Length];
-            for (int k = 0; k < alternativeStart.Length; k++)
-                clampedStart[k] = Math.Clamp(alternativeStart[k], baseInput.LowerBounds[k], baseInput.UpperBounds[k]);
-
-            try
-            {
-                CurveFitOutput altOutput = curveFitter.Fit(baseInput with { InitialParameters = clampedStart });
-                if (altOutput.RSquared > bestOutput.RSquared)
-                    bestOutput = altOutput with { Iterations = bestOutput.Iterations + altOutput.Iterations };
-            }
-            catch (Exception ex)
-            {
-                Logger.LogDebug(ex, "{FailureMessage}", failureMessage);
-            }
-        }
-
-        return bestOutput;
-    }
-
     private CurveFitOutput AlternativeFit(CurveSegment combinedCycle, double initialGe, CurveFitInput anchorInput, CurveFitOutput anchorOutput)
     {
-        double preStrainInitialGe = combinedCycle.ExperimentalStress[0] / combinedCycle.ExperimentalStrain[0];
+        double rawPreStrainGe = Math.Abs(combinedCycle.ExperimentalStrain.Span[0]) > DegenerateStrainSpanTolerance
+            ? combinedCycle.ExperimentalStress.Span[0] / combinedCycle.ExperimentalStrain.Span[0]
+            : initialGe;
+        double preStrainInitialGe = double.IsFinite(rawPreStrainGe) ? rawPreStrainGe : initialGe;
         double[][] altStarts =
         [
             [preStrainInitialGe, 2.0, 0.05],
@@ -245,27 +220,28 @@ public sealed class SchaperyCurveFitterStep(
             [initialGe * 0.5, 1.0, 0.03]
         ];
 
-        return FitWithAlternativeStarts(anchorInput, anchorOutput, altStarts, "Alternative Schapery anchor initial start failed; retaining best fit so far.");
+        return FitWithAlternativeStarts(curveFitter, anchorInput, anchorOutput, altStarts, "Alternative Schapery anchor initial start failed; retaining best fit so far.");
     }
 
-    private (MechanicalModelCurveFitOutput Output, double He, double H2) FitRemainingHelmholtz(CurveSegment[] cycle, CurveSegment combinedCycle, RampTimeConsideration consideration, IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals)
+    private (MechanicalModelCurveFitOutput Output, double He, double H2) FitRemainingHelmholtz(CurveCycle cycle, RampTimeConsideration consideration, IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals)
     {
-        double rampTime = cycle.GetFirstRampTime();
+        CurveSegment combinedCycle = cycle.Combined;
+        double rampTime = cycle.RampTime;
         double ge = linearConfidenceIntervals[0].Value;
         double c = linearConfidenceIntervals[1].Value;
         double n = linearConfidenceIntervals[2].Value;
         PowerLaw transientRelaxationFunction = new([c, n]);
 
-        double minStrain = combinedCycle.ExperimentalStrain.Min();
-        double maxStrain = combinedCycle.ExperimentalStrain.Max();
+        double minStrain = cycle.MinStrain;
+        double maxStrain = cycle.PeakStrain;
         double strainSpan = maxStrain - minStrain;
 
         MechanicalModelInput<SchaperyConstitutiveParameters> baseInput = CreateModelInput<SchaperyConstitutiveParameters>(combinedCycle, consideration, rampTime);
 
-        if (strainSpan <= 1e-12)
-            return FitScalarHelmholtz(cycle, combinedCycle, consideration, baseInput, ge, c, n, transientRelaxationFunction, minStrain, maxStrain);
+        if (strainSpan <= DegenerateStrainSpanTolerance)
+            return FitScalarHelmholtz(cycle.Segments, combinedCycle, consideration, baseInput, ge, c, n, transientRelaxationFunction, minStrain, maxStrain);
 
-        return FitLinearEndpointHelmholtz(cycle, combinedCycle, consideration, baseInput, ge, c, n, transientRelaxationFunction, minStrain, maxStrain);
+        return FitLinearEndpointHelmholtz(cycle.Segments, combinedCycle, consideration, baseInput, ge, c, n, transientRelaxationFunction, minStrain, maxStrain);
     }
 
     private (MechanicalModelCurveFitOutput Output, double He, double H2) FitScalarHelmholtz(
@@ -280,31 +256,21 @@ public sealed class SchaperyCurveFitterStep(
         double minStrain,
         double maxStrain)
     {
-        double[]? cachedParams = null;
-        MechanicalModelInput<SchaperyConstitutiveParameters>? cachedInput = null;
-
         CurveFitInput segmentInput = new()
         {
             IndependentVariables = [combinedCycle.TimePoints],
             DependentVariable = combinedCycle.ExperimentalStress,
-            Calculate = (parameters, xValues) =>
-            {
-                if (cachedInput is null || cachedParams is null || !parameters.AsSpan().SequenceEqual(cachedParams))
+            Calculate = CreateModelEvaluator(
+                baseInput,
+                parameters => new SchaperyConstitutiveParameters
                 {
-                    cachedParams = (double[])parameters.Clone();
-                    SchaperyConstitutiveParameters candidate = new()
-                    {
-                        Ge = ge,
-                        TransientRelaxationFunction = transientRelaxationFunction,
-                        He = new ConstantFunction(cachedParams[0]),
-                        H1 = AnchorHelmholtzFunction,
-                        H2 = new ConstantFunction(cachedParams[1])
-                    };
-                    cachedInput = baseInput with { ConstitutiveParameters = candidate };
-                }
-
-                return mechanicalModelCalculator.CalculateStress(cachedInput, xValues[0]);
-            },
+                    Ge = ge,
+                    TransientRelaxationFunction = transientRelaxationFunction,
+                    He = new ConstantFunction(parameters[0]),
+                    H1 = AnchorHelmholtzFunction,
+                    H2 = new ConstantFunction(parameters[1])
+                },
+                mechanicalModelCalculator.CalculateStress),
             InitialParameters = HelmholtzInitialParameters,
             LowerBounds = HelmholtzLowerBounds,
             UpperBounds = HelmholtzUpperBounds,
@@ -314,6 +280,7 @@ public sealed class SchaperyCurveFitterStep(
         };
 
         CurveFitOutput segmentOutput = FitWithAlternativeStarts(
+            curveFitter,
             segmentInput,
             curveFitter.Fit(segmentInput),
             ScalarHelmholtzAltStarts,
@@ -332,8 +299,8 @@ public sealed class SchaperyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> labeledConfidenceIntervals =
         [
-            new(segmentOutput.ConfidenceIntervals[0], nameof(SchaperyConstitutiveParameters.He)),
-            new(segmentOutput.ConfidenceIntervals[1], nameof(SchaperyConstitutiveParameters.H2))
+            new(nameof(SchaperyConstitutiveParameters.He), segmentOutput.ConfidenceIntervals[0]),
+            new(nameof(SchaperyConstitutiveParameters.H2), segmentOutput.ConfidenceIntervals[1])
         ];
 
         MechanicalModelCurveFitOutput output = CreateCurveFitOutput(
@@ -342,8 +309,8 @@ public sealed class SchaperyCurveFitterStep(
             constitutiveParameters,
             new AcceptedRange(minStrain, maxStrain),
             consideration,
-            segmentOutput.RSquared,
-            segmentOutput.ResidualSumOfSquares,
+            segmentOutput.GoodnessOfFit.ResidualSumOfSquares,
+            segmentOutput.GoodnessOfFit.TotalSumOfSquares,
             segmentOutput.Iterations);
 
         return (output, he, h2);
@@ -361,31 +328,21 @@ public sealed class SchaperyCurveFitterStep(
         double minStrain,
         double maxStrain)
     {
-        double[]? cachedParams = null;
-        MechanicalModelInput<SchaperyConstitutiveParameters>? cachedInput = null;
-
         CurveFitInput linearHeInput = new()
         {
             IndependentVariables = [combinedCycle.TimePoints],
             DependentVariable = combinedCycle.ExperimentalStress,
-            Calculate = (parameters, xValues) =>
-            {
-                if (cachedInput is null || cachedParams is null || !parameters.AsSpan().SequenceEqual(cachedParams))
+            Calculate = CreateModelEvaluator(
+                baseInput,
+                parameters => new SchaperyConstitutiveParameters
                 {
-                    cachedParams = (double[])parameters.Clone();
-                    SchaperyConstitutiveParameters candidate = new()
-                    {
-                        Ge = ge,
-                        TransientRelaxationFunction = transientRelaxationFunction,
-                        He = BuildEndpointLinearFunction(cachedParams[0], cachedParams[1], minStrain, maxStrain),
-                        H1 = AnchorHelmholtzFunction,
-                        H2 = new ConstantFunction(cachedParams[2])
-                    };
-                    cachedInput = baseInput with { ConstitutiveParameters = candidate };
-                }
-
-                return mechanicalModelCalculator.CalculateStress(cachedInput, xValues[0]);
-            },
+                    Ge = ge,
+                    TransientRelaxationFunction = transientRelaxationFunction,
+                    He = BuildEndpointLinearFunction(parameters[0], parameters[1], minStrain, maxStrain),
+                    H1 = AnchorHelmholtzFunction,
+                    H2 = new ConstantFunction(parameters[2])
+                },
+                mechanicalModelCalculator.CalculateStress),
             InitialParameters = LinearEndpointInitialParameters,
             LowerBounds = LinearEndpointLowerBounds,
             UpperBounds = LinearEndpointUpperBounds,
@@ -395,6 +352,7 @@ public sealed class SchaperyCurveFitterStep(
         };
 
         CurveFitOutput stageAOutput = FitWithAlternativeStarts(
+            curveFitter,
             linearHeInput,
             curveFitter.Fit(linearHeInput),
             LinearEndpointHelmholtzAltStarts,
@@ -405,45 +363,31 @@ public sealed class SchaperyCurveFitterStep(
         double h2Scalar = stageAOutput.ConfidenceIntervals[2].Value;
         int totalIterations = stageAOutput.Iterations;
 
-        if (stageAOutput.RSquared < TargetRSquared)
+        if (stageAOutput.GoodnessOfFit.RSquared < TargetRSquared)
         {
-            cachedParams = null;
-            cachedInput = null;
-            CurveFitInput dualLinearInput = new()
+            CurveFitInput dualLinearInput = linearHeInput with
             {
-                IndependentVariables = [combinedCycle.TimePoints],
-                DependentVariable = combinedCycle.ExperimentalStress,
-                Calculate = (parameters, xValues) =>
-                {
-                    if (cachedInput is null || cachedParams is null || !parameters.AsSpan().SequenceEqual(cachedParams))
+                Calculate = CreateModelEvaluator(
+                    baseInput,
+                    parameters => new SchaperyConstitutiveParameters
                     {
-                        cachedParams = (double[])parameters.Clone();
-                        SchaperyConstitutiveParameters candidate = new()
-                        {
-                            Ge = ge,
-                            TransientRelaxationFunction = transientRelaxationFunction,
-                            He = BuildEndpointLinearFunction(cachedParams[0], cachedParams[1], minStrain, maxStrain),
-                            H1 = AnchorHelmholtzFunction,
-                            H2 = BuildEndpointLinearFunction(cachedParams[2], cachedParams[3], minStrain, maxStrain)
-                        };
-                        cachedInput = baseInput with { ConstitutiveParameters = candidate };
-                    }
-
-                    return mechanicalModelCalculator.CalculateStress(cachedInput, xValues[0]);
-                },
+                        Ge = ge,
+                        TransientRelaxationFunction = transientRelaxationFunction,
+                        He = BuildEndpointLinearFunction(parameters[0], parameters[1], minStrain, maxStrain),
+                        H1 = AnchorHelmholtzFunction,
+                        H2 = BuildEndpointLinearFunction(parameters[2], parameters[3], minStrain, maxStrain)
+                    },
+                    mechanicalModelCalculator.CalculateStress),
                 InitialParameters = [heMin, heMax, h2Scalar, h2Scalar],
                 LowerBounds = DualLinearLowerBounds,
-                UpperBounds = DualLinearUpperBounds,
-                Profile = CurveFitProfile.Automatic,
-                TargetRSquared = TargetRSquared,
-                ConfidenceLevel = ConfidenceLevel
+                UpperBounds = DualLinearUpperBounds
             };
 
             try
             {
                 CurveFitOutput stageBOutput = curveFitter.Fit(dualLinearInput);
                 totalIterations += stageBOutput.Iterations;
-                if (stageBOutput.RSquared > stageAOutput.RSquared)
+                if (IsBetterRSquared(stageBOutput.GoodnessOfFit.RSquared, stageAOutput.GoodnessOfFit.RSquared))
                 {
                     double stageBHeMin = stageBOutput.ConfidenceIntervals[0].Value;
                     double stageBHeMax = stageBOutput.ConfidenceIntervals[1].Value;
@@ -487,8 +431,8 @@ public sealed class SchaperyCurveFitterStep(
                         dualParameters,
                         new AcceptedRange(minStrain, maxStrain),
                         consideration,
-                        stageBOutput.RSquared,
-                        stageBOutput.ResidualSumOfSquares,
+                        stageBOutput.GoodnessOfFit.ResidualSumOfSquares,
+                        stageBOutput.GoodnessOfFit.TotalSumOfSquares,
                         totalIterations);
 
                     return (dualOutput, stageBHeMax, stageBH2Max);
@@ -512,7 +456,7 @@ public sealed class SchaperyCurveFitterStep(
         List<MechanicalModelParameterConfidenceInterval> labeledCis =
         [
             .. CreateIndexedConfidenceIntervals(heCis, nameof(SchaperyConstitutiveParameters.He), 0),
-            new(stageAOutput.ConfidenceIntervals[2] with { Index = heCis.Count }, nameof(SchaperyConstitutiveParameters.H2))
+            new(nameof(SchaperyConstitutiveParameters.H2), stageAOutput.ConfidenceIntervals[2] with { Index = heCis.Count })
         ];
 
         SchaperyConstitutiveParameters constitutiveParameters = CreateSchaperyParameters(
@@ -530,16 +474,15 @@ public sealed class SchaperyCurveFitterStep(
             constitutiveParameters,
             new AcceptedRange(minStrain, maxStrain),
             consideration,
-            stageAOutput.RSquared,
-            stageAOutput.ResidualSumOfSquares,
+            stageAOutput.GoodnessOfFit.ResidualSumOfSquares,
+            stageAOutput.GoodnessOfFit.TotalSumOfSquares,
             totalIterations);
 
         return (output, heMax, h2Scalar);
     }
 
     private MechanicalModelCurveFitOutput BuildConsolidatedOutput(
-        IReadOnlyList<CurveSegment[]> cycles,
-        IReadOnlyList<CurveSegment> combinedCycles,
+        IReadOnlyList<CurveCycle> cycles,
         IReadOnlyList<CurveSegment> allSegments,
         RampTimeConsideration consideration,
         IReadOnlyList<MechanicalModelParameterConfidenceInterval> linearConfidenceIntervals,
@@ -556,8 +499,16 @@ public sealed class SchaperyCurveFitterStep(
             h2Points[i] = helmholtzValues[i].H2;
         }
 
-        double minStrain = allSegments.Min(static s => s.ExperimentalStrain.Min());
-        double maxStrain = allSegments.Max(static s => s.ExperimentalStrain.Max());
+        double minStrain = cycles[0].MinStrain;
+        double maxStrain = cycles[0].PeakStrain;
+        for (int i = 1; i < cycles.Count; i++)
+        {
+            if (cycles[i].MinStrain < minStrain)
+                minStrain = cycles[i].MinStrain;
+
+            if (cycles[i].PeakStrain > maxStrain)
+                maxStrain = cycles[i].PeakStrain;
+        }
 
         (Function heFn, _, _, int heIterations, IReadOnlyList<ParameterConfidenceInterval> heCis) =
             FitStrainDependentFunction(strains, hePoints, minStrain, maxStrain);
@@ -575,18 +526,18 @@ public sealed class SchaperyCurveFitterStep(
 
         List<MechanicalModelParameterConfidenceInterval> combinedConfidenceIntervals =
         [
-            .. linearConfidenceIntervals.Select(static (ci, idx) => ci with { Index = idx }),
+            .. linearConfidenceIntervals,
             .. CreateIndexedConfidenceIntervals(heCis, nameof(SchaperyConstitutiveParameters.He), linearConfidenceIntervals.Count),
             .. CreateIndexedConfidenceIntervals(h2Cis, nameof(SchaperyConstitutiveParameters.H2), linearConfidenceIntervals.Count + heCis.Count)
         ];
 
-        (GoodnessOfFitMetrics metrics, double rSquared) = EvaluateConsolidatedFit(
+        GoodnessOfFitMetrics metrics = EvaluateConsolidatedFit(
             mechanicalModelCalculator,
             cycles,
-            combinedCycles,
             constitutiveParameters,
             consideration,
             combinedConfidenceIntervals.Count);
+        double rSquared = metrics.RSquared;
 
         int cumulativeIterations = totalIterations + heIterations + h2Iterations;
 
@@ -598,7 +549,6 @@ public sealed class SchaperyCurveFitterStep(
              double polishedRSquared,
              int polishIterations) = TryPolishConsolidatedFit(
                 cycles,
-                combinedCycles,
                 consideration,
                 constitutiveParameters,
                 strains,
@@ -606,13 +556,12 @@ public sealed class SchaperyCurveFitterStep(
                 maxStrain,
                 rSquared);
 
-            if (polishedParams is not null && polishedCis is not null && polishedRSquared > rSquared)
+            cumulativeIterations += polishIterations;
+            if (polishedParams is not null && polishedCis is not null && IsBetterRSquared(polishedRSquared, rSquared))
             {
                 constitutiveParameters = polishedParams;
                 combinedConfidenceIntervals = polishedCis;
                 metrics = polishedMetrics;
-                rSquared = polishedRSquared;
-                cumulativeIterations += polishIterations;
             }
         }
 
@@ -622,8 +571,8 @@ public sealed class SchaperyCurveFitterStep(
             constitutiveParameters,
             new AcceptedRange(minStrain, maxStrain),
             consideration,
-            rSquared,
             metrics.ResidualSumOfSquares,
+            metrics.TotalSumOfSquares,
             cumulativeIterations);
     }
 
@@ -632,8 +581,7 @@ public sealed class SchaperyCurveFitterStep(
              GoodnessOfFitMetrics Metrics,
              double RSquared,
              int Iterations) TryPolishConsolidatedFit(
-        IReadOnlyList<CurveSegment[]> cycles,
-        IReadOnlyList<CurveSegment> combinedCycles,
+        IReadOnlyList<CurveCycle> cycles,
         RampTimeConsideration consideration,
         SchaperyConstitutiveParameters initialParameters,
         double[] peakStrains,
@@ -646,8 +594,6 @@ public sealed class SchaperyCurveFitterStep(
             HelmholtzParameterization heSpec = BuildHelmholtzParameterization(initialParameters.He, minStrain, maxStrain);
             HelmholtzParameterization h2Spec = BuildHelmholtzParameterization(initialParameters.H2, minStrain, maxStrain);
 
-            double[] linearLower = LinearLowerBounds;
-            double[] linearUpper = LinearUpperBounds;
             double[] initialVector =
             [
                 initialParameters.Ge,
@@ -656,8 +602,8 @@ public sealed class SchaperyCurveFitterStep(
                 .. heSpec.InitialValues,
                 .. h2Spec.InitialValues
             ];
-            double[] lowerBounds = [.. linearLower, .. heSpec.LowerBounds, .. h2Spec.LowerBounds];
-            double[] upperBounds = [.. linearUpper, .. heSpec.UpperBounds, .. h2Spec.UpperBounds];
+            double[] lowerBounds = [.. LinearLowerBounds, .. heSpec.LowerBounds, .. h2Spec.LowerBounds];
+            double[] upperBounds = [.. LinearUpperBounds, .. heSpec.UpperBounds, .. h2Spec.UpperBounds];
             for (int k = 0; k < initialVector.Length; k++)
                 initialVector[k] = Math.Clamp(initialVector[k], lowerBounds[k], upperBounds[k]);
 
@@ -665,39 +611,23 @@ public sealed class SchaperyCurveFitterStep(
             int h2Offset = 3 + heSpec.ParameterCount;
 
             (double[] cycleIndices, double[] timePoints, double[] observedStresses, MechanicalModelInput<SchaperyConstitutiveParameters>[] baseInputs) =
-                BuildMultiCycleOptimizationData<SchaperyConstitutiveParameters>(cycles, combinedCycles, consideration, maxPointsPerCycle: 50);
-
-            double[]? cachedParams = null;
-            MechanicalModelInput<SchaperyConstitutiveParameters>[]? cachedInputs = null;
+                BuildMultiCycleOptimizationData<SchaperyConstitutiveParameters>(cycles, consideration, maxPointsPerCycle: 50);
 
             CurveFitInput polishInput = new()
             {
                 IndependentVariables = [cycleIndices, timePoints],
                 DependentVariable = observedStresses,
-                Calculate = (parameters, xValues) =>
-                {
-                    if (cachedInputs is null || cachedParams is null || !parameters.AsSpan().SequenceEqual(cachedParams))
-                    {
-                        cachedParams = (double[])parameters.Clone();
-                        Function he = heSpec.BuildFunction(cachedParams.AsSpan(heOffset, heSpec.ParameterCount));
-                        Function h2 = h2Spec.BuildFunction(cachedParams.AsSpan(h2Offset, h2Spec.ParameterCount));
-                        SchaperyConstitutiveParameters candidate = CreateSchaperyParameters(
-                            cachedParams[0],
-                            cachedParams[1],
-                            cachedParams[2],
-                            he,
-                            h2,
-                            minStrain,
-                            maxStrain);
-
-                        cachedInputs = new MechanicalModelInput<SchaperyConstitutiveParameters>[baseInputs.Length];
-                        for (int c = 0; c < baseInputs.Length; c++)
-                            cachedInputs[c] = baseInputs[c] with { ConstitutiveParameters = candidate };
-                    }
-
-                    int cycleIndex = (int)xValues[0];
-                    return mechanicalModelCalculator.CalculateStress(cachedInputs[cycleIndex], xValues[1]);
-                },
+                Calculate = CreateMultiCycleModelEvaluator(
+                    baseInputs,
+                    parameters => CreateSchaperyParameters(
+                        parameters[0],
+                        parameters[1],
+                        parameters[2],
+                        heSpec.BuildFunction(parameters.AsSpan(heOffset, heSpec.ParameterCount)),
+                        h2Spec.BuildFunction(parameters.AsSpan(h2Offset, h2Spec.ParameterCount)),
+                        minStrain,
+                        maxStrain),
+                    mechanicalModelCalculator.CalculateStress),
                 InitialParameters = initialVector,
                 LowerBounds = lowerBounds,
                 UpperBounds = upperBounds,
@@ -733,22 +663,22 @@ public sealed class SchaperyCurveFitterStep(
 
             List<MechanicalModelParameterConfidenceInterval> labeledCis =
             [
-                new(polishOutput.ConfidenceIntervals[0] with { Index = 0 }, nameof(SchaperyConstitutiveParameters.Ge)),
-                new(polishOutput.ConfidenceIntervals[1] with { Index = 1 }, $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C"),
-                new(polishOutput.ConfidenceIntervals[2] with { Index = 2 }, $"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n"),
+                new(nameof(SchaperyConstitutiveParameters.Ge), polishOutput.ConfidenceIntervals[0] with { Index = 0 }),
+                new($"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_C", polishOutput.ConfidenceIntervals[1] with { Index = 1 }),
+                new($"{nameof(SchaperyConstitutiveParameters.TransientRelaxationFunction)}_n", polishOutput.ConfidenceIntervals[2] with { Index = 2 }),
                 .. CreateIndexedConfidenceIntervals(heCis, nameof(SchaperyConstitutiveParameters.He), 3),
                 .. CreateIndexedConfidenceIntervals(h2Cis, nameof(SchaperyConstitutiveParameters.H2), 3 + heCis.Count)
             ];
 
-            (GoodnessOfFitMetrics metrics, double rSquared) = EvaluateConsolidatedFit(
+            GoodnessOfFitMetrics metrics = EvaluateConsolidatedFit(
                 mechanicalModelCalculator,
                 cycles,
-                combinedCycles,
                 polishedParams,
                 consideration,
-                labeledCis.Count);
+                3 + heSpec.ParameterCount + h2Spec.ParameterCount);
+            double rSquared = metrics.RSquared;
 
-            if (!double.IsFinite(rSquared) || rSquared <= baselineRSquared)
+            if (!IsBetterRSquared(rSquared, baselineRSquared))
                 return (null, null, default!, baselineRSquared, polishOutput.Iterations);
 
             return (polishedParams, labeledCis, metrics, rSquared, polishOutput.Iterations);
@@ -763,7 +693,7 @@ public sealed class SchaperyCurveFitterStep(
     private static HelmholtzParameterization BuildHelmholtzParameterization(Function function, double minStrain, double maxStrain)
     {
         double strainSpan = maxStrain - minStrain;
-        if (function is ConstantFunction or PolynomialFunction && strainSpan > 1e-12)
+        if (function is ConstantFunction or PolynomialFunction && strainSpan > DegenerateStrainSpanTolerance)
         {
             double vMin = Math.Clamp(function.Calculate(minStrain), 1e-3, 1e3);
             double vMax = Math.Clamp(function.Calculate(maxStrain), 1e-3, 1e3);
@@ -823,48 +753,6 @@ public sealed class SchaperyCurveFitterStep(
         Func<IReadOnlyList<ParameterConfidenceInterval>, int, double, double, IReadOnlyList<ParameterConfidenceInterval>> MapConfidenceIntervals)
     {
         public int ParameterCount => InitialValues.Length;
-    }
-
-    private static PolynomialFunction BuildEndpointLinearFunction(double vMin, double vMax, double minStrain, double maxStrain)
-    {
-        double strainSpan = maxStrain - minStrain;
-        double a1 = (vMax - vMin) / strainSpan;
-        double a0 = vMin - (a1 * minStrain);
-        return new PolynomialFunction([a0, a1], minStrain, maxStrain);
-    }
-
-    private static IReadOnlyList<ParameterConfidenceInterval> PropagateEndpointLinearConfidenceIntervals(
-        ParameterConfidenceInterval minCi,
-        ParameterConfidenceInterval maxCi,
-        double minStrain,
-        double maxStrain,
-        double tCrit,
-        double confidenceLevel)
-    {
-        double strainSpan = maxStrain - minStrain;
-        double a1 = (maxCi.Value - minCi.Value) / strainSpan;
-        double a0 = minCi.Value - (a1 * minStrain);
-        double seMin = minCi.StandardError;
-        double seMax = maxCi.StandardError;
-        double seHypotenuse = Math.Sqrt((seMin * seMin) + (seMax * seMax));
-        double seA1 = seHypotenuse / strainSpan;
-        double minTerm = (maxStrain / strainSpan) * seMin;
-        double maxTerm = (minStrain / strainSpan) * seMax;
-        double seA0 = Math.Sqrt((minTerm * minTerm) + (maxTerm * maxTerm));
-        double rawMarginA0 = tCrit * seA0;
-        double rawMarginA1 = tCrit * seA1;
-        bool isMarginA0Finite = double.IsFinite(rawMarginA0);
-        bool isMarginA1Finite = double.IsFinite(rawMarginA1);
-        bool isSeA0Finite = double.IsFinite(seA0);
-        bool isSeA1Finite = double.IsFinite(seA1);
-        double marginA0 = isMarginA0Finite ? rawMarginA0 : 0.0;
-        double marginA1 = isMarginA1Finite ? rawMarginA1 : 0.0;
-
-        return
-        [
-            new ParameterConfidenceInterval(0, a0, a0 - marginA0, a0 + marginA0, isSeA0Finite ? seA0 : 0.0, confidenceLevel),
-            new ParameterConfidenceInterval(1, a1, a1 - marginA1, a1 + marginA1, isSeA1Finite ? seA1 : 0.0, confidenceLevel)
-        ];
     }
 
     private static SchaperyConstitutiveParameters CreateSchaperyParameters(double ge, double c, double n, Function he, Function h2, double minStrain, double maxStrain) => new()

@@ -56,15 +56,15 @@ public sealed class ExperimentalDataProcessingPipeline(
             ExperimentalDataSegmenterStep segmenterStep = new(loggerFactory.CreateLogger<ExperimentalDataSegmenterStep>(), differentiation, fileStorageService);
             (string experimentalDataFileLocation, ExperimentalDataFileWriterStep experimentalDataFileWriterStep) = await ExperimentalDataFileWriterStep.CreateAsync(fileStorageService, input.Identifier, cancellationToken).ConfigureAwait(false);
             ExperimentalDataDownsamplerStep downsamplerStep = new(input.DownsamplingSkipTimeStep);
-            CurveSegmentBuilderStep curveSegmentBuilderStep = new();
-            (IMechanicalModelCurveFitterStep curveFitterStep, Func<CurveSegment, CurveSegment[]?> aggregateSegments) = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.TargetSegments, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel);
+            CurveCycleBuilderStep curveCycleBuilderStep = new();
+            IMechanicalModelCurveFitterStep curveFitterStep = mechanicalModelStepFactory.CreateCurveFitterStep(input.MechanicalModelName, input.CurveFitterType, input.TargetRSquared, input.ConfidenceLevel, input.CoarseTimeStepScales);
             CurveFitOutputIdentifierBuilderStep curveFitOutputIdentifierBuilderStep = new();
             MechanicalModelSimulationStep mechanicalModelSimulationStep = new(fileStorageService, mechanicalModelTypeResolver, mechanicalModelCalculatorFactory, input.Identifier, input.SimulationTimeStep, input.FinalSimulationTime, input.AsymptoteConsecutivePointsThreshold);
             CurveFitOutputPersistenceStep curveFitPersistenceStep = new(loggerFactory.CreateLogger<CurveFitOutputPersistenceStep>(), repository, input.Identifier, input.MechanicalModelName);
             MechanicalModelOutputPersistenceStep mechanicalModelOutputPersistenceStep = new(loggerFactory.CreateLogger<MechanicalModelOutputPersistenceStep>(), fileStorageService, repository, input.Identifier, input.MechanicalModelName);
 
             PipelineStepOptions fileWriterOptions = ResolveSequentialStepOptions(logger, nameof(ExperimentalDataFileWriterStep), settings.FileWriterOptions);
-            PipelineStepOptions segmentBuilderOptions = ResolveSequentialStepOptions(logger, nameof(CurveSegmentBuilderStep), settings.SegmentBuilderOptions);
+            PipelineStepOptions segmentBuilderOptions = ResolveSequentialStepOptions(logger, nameof(CurveCycleBuilderStep), settings.SegmentBuilderOptions);
             PipelineStepOptions curveFitterOptions = ResolveSequentialStepOptions(logger, curveFitterStep.GetType().Name, settings.CurveFitterOptions);
 
             IDataflowPipeline<ExperimentalDataSegmenterInput> pipeline = pipelineFactory
@@ -73,15 +73,16 @@ public sealed class ExperimentalDataProcessingPipeline(
                 .AddStep(segmenterStep, settings.SegmenterOptions)
                 .AddBroadcastStep(experimentalDataFileWriterStep, options: fileWriterOptions)
                 .AddStep(downsamplerStep, PipelineStepOptions.Synchronous)
-                .AddStep(curveSegmentBuilderStep, segmentBuilderOptions)
-                .AddConditionalStep(
-                    curveFitterStep is StrainDependentCurveFitterStepBase,
-                    whenTrue: branch => branch.AddCollectAllStep(segmentBuilderOptions),
-                    whenFalse: branch => branch
-                        .AddDataMapping(aggregateSegments, segmentBuilderOptions)
-                        .AddFilterStep(static cycle => cycle is not null, segmentBuilderOptions)
-                        .AddDataMapping(static cycle => cycle!, segmentBuilderOptions))
-                .AddStep(curveFitterStep, curveFitterOptions)
+                .AddStep(curveCycleBuilderStep, segmentBuilderOptions)
+                .AddDataMapping(cycle => cycle.Filter(input.TargetSegments), segmentBuilderOptions)
+                .AddFilterStep(static cycle => cycle is not null, segmentBuilderOptions)
+                .AddDataMapping(static cycle => cycle!, segmentBuilderOptions)
+                .Apply(branch => curveFitterStep switch
+                {
+                    ISingleCycleCurveFitterStep single => branch.AddStep(single, curveFitterOptions),
+                    IMultiCycleCurveFitterStep multi => branch.AddCollectAllStep(segmentBuilderOptions).AddStep(multi, curveFitterOptions),
+                    _ => throw new NotSupportedException($"Unsupported curve fitter step '{curveFitterStep.GetType().Name}'.")
+                })
                 .Fork(
                     originalBranch => originalBranch,
                     identifierBranch => identifierBranch.AddStep(curveFitOutputIdentifierBuilderStep),

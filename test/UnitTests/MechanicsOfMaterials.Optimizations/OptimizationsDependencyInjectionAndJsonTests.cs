@@ -309,7 +309,7 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             .Returns((CurveFitInput inp) =>
             {
                 _ = inp.ValidateParameters?.Invoke(inp.InitialParameters);
-                double[] xSample = [.. inp.IndependentVariables.Select(v => v[0])];
+                double[] xSample = [.. inp.IndependentVariables.Select(v => v.Span[0])];
                 _ = inp.Calculate(inp.InitialParameters, xSample);
                 List<ParameterConfidenceInterval> cis = [.. inp.InitialParameters.Select((v, idx) => new ParameterConfidenceInterval(idx, v, v, v, 0.0, 0.95))];
                 return new CurveFitOutput(
@@ -321,23 +321,23 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
         CurveSegment rampSeg = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [0.0, 1.0],
-            ExperimentalStrain = [0.0, 0.05],
-            ExperimentalStress = [0.0, 10.0]
+            TimePoints = new double[] { 0.0, 1.0 },
+            ExperimentalStrain = new double[] { 0.0, 0.05 },
+            ExperimentalStress = new double[] { 0.0, 10.0 }
         };
         CurveSegment zeroSpanRampSeg = new()
         {
             Type = SegmentType.Ramp,
-            TimePoints = [1.0],
-            ExperimentalStrain = [0.05],
-            ExperimentalStress = [10.0]
+            TimePoints = new double[] { 1.0 },
+            ExperimentalStrain = new double[] { 0.05 },
+            ExperimentalStress = new double[] { 10.0 }
         };
         CurveSegment relaxSeg = new()
         {
             Type = SegmentType.Relaxation,
-            TimePoints = [1.0, 2.0, 5.0, 10.0],
-            ExperimentalStrain = [0.05, 0.05, 0.05, 0.05],
-            ExperimentalStress = [10.0, 8.0, 7.0, 6.5]
+            TimePoints = new double[] { 1.0, 2.0, 5.0, 10.0 },
+            ExperimentalStrain = new double[] { 0.05, 0.05, 0.05, 0.05 },
+            ExperimentalStress = new double[] { 10.0, 8.0, 7.0, 6.5 }
         };
 
         GoodnessOfFitCalculator goodnessOfFitCalculator = new(new StatisticsCalculator());
@@ -349,9 +349,9 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             0.95);
 
         List<MechanicalModelCurveFitOutput> fungRampOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync([rampSeg, relaxSeg]))
+        await foreach (MechanicalModelCurveFitOutput item in fungStep.ExecuteAsync(CurveCycle.Create([rampSeg, relaxSeg])))
             fungRampOutputs.Add(item);
-        Assert.Equal(2, fungRampOutputs.Count);
+        Assert.Equal(3, fungRampOutputs.Count);
 
         SimplifiedFungCurveFitterStep simpFungStep = new(
             provider.GetRequiredService<MelloSilveiraTools.MechanicsOfMaterials.Calculators.MechanicalModels.Viscoelasticity.QuasiLinear.SimplifiedFung.ISimplifiedFungModelCalculator>(),
@@ -361,8 +361,8 @@ public sealed class OptimizationsDependencyInjectionAndJsonTests
             0.95);
 
         List<MechanicalModelCurveFitOutput> simpFungRampOutputs = [];
-        await foreach (MechanicalModelCurveFitOutput item in simpFungStep.ExecuteAsync([zeroSpanRampSeg, relaxSeg]))
+        await foreach (MechanicalModelCurveFitOutput item in simpFungStep.ExecuteAsync(CurveCycle.Create([zeroSpanRampSeg, relaxSeg])))
             simpFungRampOutputs.Add(item);
-        Assert.Equal(2, simpFungRampOutputs.Count);
+        Assert.Equal(3, simpFungRampOutputs.Count);
     }
 }

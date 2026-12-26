@@ -183,7 +183,7 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         AssertStepStates(events, "ExperimentalDataSegmenter", PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, nameof(ExperimentalDataFileWriterStep), PipelineStepState.Started, PipelineStepState.Running);
         AssertStepStates(events, nameof(ExperimentalDataDownsamplerStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
-        AssertStepStates(events, nameof(CurveSegmentBuilderStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
+        AssertStepStates(events, nameof(CurveCycleBuilderStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, curveFitterStepName, PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(events, nameof(CurveFitOutputIdentifierBuilderStep), PipelineStepState.Started, PipelineStepState.Running);
         AssertStepStates(events, nameof(MechanicalModelSimulationStep), PipelineStepState.Started, PipelineStepState.Running);
@@ -303,17 +303,17 @@ public sealed class ExperimentalDataPipelineStepByStepAcceptanceTests : IAsyncLi
         AssertStepStates(downsampledEvents, nameof(ExperimentalDataDownsamplerStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
         AssertStepStates(downsampledEvents, nameof(SimplifiedFungCurveFitterStep), PipelineStepState.Started, PipelineStepState.Running, PipelineStepState.Completed);
 
-        // Downsampling must forward strictly fewer items out of Downsampler into CurveSegmentBuilder than the baseline run
+        // Downsampling must forward strictly fewer items out of Downsampler into CurveCycleBuilder than the baseline run
         int baselineSegmentBuilderMaxReceived = baselineEvents
-            .Where(e => e.StepName == nameof(CurveSegmentBuilderStep))
+            .Where(e => e.StepName == nameof(CurveCycleBuilderStep))
             .Max(e => e.ReceivedItems);
         int downsampledSegmentBuilderMaxReceived = downsampledEvents
-            .Where(e => e.StepName == nameof(CurveSegmentBuilderStep))
+            .Where(e => e.StepName == nameof(CurveCycleBuilderStep))
             .Max(e => e.ReceivedItems);
 
         Assert.True(
             downsampledSegmentBuilderMaxReceived < baselineSegmentBuilderMaxReceived,
-            $"Expected downsampling (0.5s skip) to pass fewer points to CurveSegmentBuilderStep ({downsampledSegmentBuilderMaxReceived}) than baseline ({baselineSegmentBuilderMaxReceived}).");
+            $"Expected downsampling (0.5s skip) to pass fewer points to CurveCycleBuilderStep ({downsampledSegmentBuilderMaxReceived}) than baseline ({baselineSegmentBuilderMaxReceived}).");
 
         Assert.Contains(_persistedCurveFits, c => c.ExternalIdentifier == downsampledIdentifier && c.MechanicalModelName == "SimplifiedFung");
         Assert.Contains(_persistedSimulations, s => s.ExternalIdentifier == downsampledIdentifier && s.MechanicalModelName == "SimplifiedFung");
